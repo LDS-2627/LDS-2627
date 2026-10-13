@@ -1,8 +1,27 @@
-﻿# DockIn — Backend
+# DockIn — Monorepositório
 
-Estrutura inicial do backend, organizada segundo a arquitetura definida em m2.
+Repositório de implementação do DockIn, organizado por componente. A estrutura
+inicial do backend segue a arquitetura definida em m2.
 
-## Projetos e dependências
+## Organização do repositório
+
+| Diretório | Componente | Estado atual |
+|---|---|---|
+| `DockIn.Backend/` | Backend ASP.NET Core/.NET 10, solução e testes | Estrutura inicial criada; funcionalidades por implementar. |
+| `DockIn.Web/` | Frontend Angular | Previsto; diretório e projeto ainda não criados. |
+| `DockIn.Mobile/` | Aplicação Android/Kotlin | Previsto; diretório e projeto ainda não criados. |
+
+O `.gitignore` da raiz abrange os três componentes. Cada componente terá a sua
+configuração de ferramentas; o `global.json` pertence ao backend.
+
+A opção por um único repositório deve ficar refletida na secção 10.1 do
+Regulamento Interno, cuja v02 ainda identifica repositórios separados. Este
+README descreve a organização técnica adotada e não substitui esse registo formal.
+
+Este guia de implementação complementa o README cumulativo de submissão,
+conservado em `00-indice-e-submissao` na estrutura documental do projeto.
+
+## Backend: projetos e dependências
 
 | Projeto | Responsabilidade | Referências diretas |
 |---|---|---|
@@ -35,7 +54,7 @@ A Api referencia Infrastructure para configurar as implementações através de
 injeção de dependências. Application utiliza os contratos que Infrastructure
 implementará. Domain permanece independente dos restantes projetos.
 
-## Convenção de organização interna
+## Backend: convenção de organização interna
 
 A documentação de arquitetura m2, secção 6, define as fronteiras e dependências
 dos quatro projetos e declara que não impõe uma estrutura de pastas ou classes
@@ -80,7 +99,7 @@ A separação em pastas não cria novos projetos nem autoriza referências contr
 à arquitetura. Não acrescentar abstrações, DTOs, exceções ou serviços sem uma
 necessidade concreta da Issue e dos modelos aplicáveis.
 
-## Compilar e executar
+## Backend: compilar e executar
 
 Requer um SDK .NET 10 estável. O `DockIn.Backend/global.json` permite utilizar as versões
 atualizadas do SDK 10.0, incluindo novas feature bands.
@@ -99,7 +118,7 @@ Nesta versão, a Api inicia o servidor, mas ainda não tem endpoints funcionais.
 Um pedido à raiz recebe HTTP 404. As funcionalidades serão acrescentadas nas
 respetivas Issues.
 
-## Testes
+## Backend: testes
 
 | Projeto | Finalidade | Referência direta |
 |---|---|---|
@@ -132,7 +151,7 @@ dotnet test tests/DockIn.Api.IntegrationTests
 Quando existirem cenários implementados, a cobertura pode ser recolhida com
 `dotnet test DockIn.Backend.sln --collect:"XPlat Code Coverage"`.
 
-## Configuração local
+## Backend: configuração local
 
 O appsettings.json versionado contém apenas configuração não sensível.
 Fornecer segredos e parâmetros específicos do ambiente através de variáveis
