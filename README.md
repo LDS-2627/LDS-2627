@@ -1,93 +1,153 @@
-# LDS 2526
+﻿# DockIn — Backend
 
+Estrutura inicial do backend, organizada segundo a arquitetura definida em m2.
 
+## Projetos e dependências
 
-## Getting started
+| Projeto | Responsabilidade | Referências diretas |
+|---|---|---|
+| DockIn.Domain | Entidades e regras de negócio | Nenhuma |
+| DockIn.Application | Casos de uso e contratos de persistência | Domain |
+| DockIn.Infrastructure | Persistência e serviços técnicos | Application, Domain |
+| DockIn.Api | Entrada HTTP e configuração da aplicação | Application, Infrastructure |
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+Os projetos encontram-se em `DockIn.Backend/src/` e pertencem à solução
+`DockIn.Backend/DockIn.Backend.sln`. A pasta `tests/` fica ao lado de `src/`
+e contém os projetos xUnit preparados para as Issues de implementação.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
-
+```text
+DockIn.Backend/
+├── DockIn.Backend.sln
+├── global.json
+├── src/
+│   ├── DockIn.Api/
+│   ├── DockIn.Application/
+│   ├── DockIn.Domain/
+│   └── DockIn.Infrastructure/
+└── tests/
+    ├── DockIn.Domain.UnitTests/
+    ├── DockIn.Application.UnitTests/
+    ├── DockIn.Infrastructure.IntegrationTests/
+    └── DockIn.Api.IntegrationTests/
 ```
-cd existing_repo
-git remote add origin https://gitlab.estg.ipp.pt/lds_8240128_8230153_8230256/LDS-2526.git
-git branch -M master
-git push -uf origin master
+
+A Api referencia Infrastructure para configurar as implementações através de
+injeção de dependências. Application utiliza os contratos que Infrastructure
+implementará. Domain permanece independente dos restantes projetos.
+
+## Convenção de organização interna
+
+A documentação de arquitetura m2, secção 6, define as fronteiras e dependências
+dos quatro projetos e declara que não impõe uma estrutura de pastas ou classes
+além dessas fronteiras. A organização abaixo é uma convenção de implementação
+para orientar as Issues; não corresponde a uma estrutura já prescrita em m2.
+
+Criar subpastas quando existirem ficheiros para colocar nelas. O Executor de
+cada Issue organiza os ficheiros que implementa segundo esta convenção e os
+modelos de classes aplicáveis; o Revisor verifica a localização e as dependências.
+
+| Projeto | Subpastas, quando necessárias | Conteúdo |
+|---|---|---|
+| DockIn.Domain | `Entities/`, `Enums/`, `ValueObjects/`, `Exceptions/` | Entidades, estados, objetos de valor e exceções de negócio. |
+| DockIn.Application | `Abstractions/`, `Features/<Area>/` | Interfaces de persistência/serviços técnicos e casos de uso agrupados por área funcional, com os respetivos pedidos e resultados. |
+| DockIn.Infrastructure | `Persistence/`, `Services/` | Acesso a dados, configurações e implementações dos contratos técnicos definidos na Application. |
+| DockIn.Api | `Contracts/<Area>/`, `Middleware/`, `Controllers/` ou `Endpoints/` | Pedidos/respostas HTTP, middleware e operações expostas. Escolher a abordagem HTTP na implementação e mantê-la consistente. |
+| Projetos de testes | Subpastas por área funcional | Testes agrupados pelas regras e casos de uso que verificam. |
+
+Dentro das pastas que crescerem, agrupar por área funcional, como `Stock`,
+`Transferencias` ou `Licitacoes`, mantendo os nomes das classes definidos nos
+modelos técnicos. Os namespaces acompanham o projeto e a organização das pastas.
+
+### Localização dos objetos e serviços
+
+- Entidades de negócio pertencem a Domain. Evitar uma pasta genérica `Models/`
+  para misturar entidades, contratos HTTP e objetos de persistência.
+- Enums de negócio pertencem a Domain; enums específicos de transporte ou de
+  infraestrutura ficam na camada a que pertencem.
+- Pedidos e resultados de casos de uso pertencem à respetiva área em Application.
+  Se houver vários DTOs nessa área, podem ser agrupados numa subpasta `Dtos/`.
+- DTOs de pedidos e respostas HTTP pertencem a `Api/Contracts/<Area>/`. Não expor
+  diretamente entidades do domínio ou detalhes de persistência no contrato HTTP.
+- Interfaces de persistência e serviços técnicos utilizados pelos casos de uso
+  pertencem a Application/Abstractions; as implementações pertencem a Infrastructure.
+- Serviços que coordenam casos de uso pertencem à respetiva área de Application;
+  uma pasta chamada `Services` não altera a responsabilidade ou a camada do serviço.
+- Exceções de negócio pertencem a Domain quando fizerem parte do modelo aprovado.
+  Tratamento HTTP de exceções pertence a Api; detalhes de erros de persistência
+  pertencem a Infrastructure.
+
+A separação em pastas não cria novos projetos nem autoriza referências contrárias
+à arquitetura. Não acrescentar abstrações, DTOs, exceções ou serviços sem uma
+necessidade concreta da Issue e dos modelos aplicáveis.
+
+## Compilar e executar
+
+Requer um SDK .NET 10 estável. O `DockIn.Backend/global.json` permite utilizar as versões
+atualizadas do SDK 10.0, incluindo novas feature bands.
+
+Entrar na pasta do backend antes de executar os comandos, para que a seleção
+do SDK respeite o global.json:
+
+```powershell
+cd DockIn.Backend
+dotnet restore DockIn.Backend.sln
+dotnet build DockIn.Backend.sln --no-restore
+dotnet run --project src/DockIn.Api --no-launch-profile --urls http://localhost:5040
 ```
 
-## Integrate with your tools
+Nesta versão, a Api inicia o servidor, mas ainda não tem endpoints funcionais.
+Um pedido à raiz recebe HTTP 404. As funcionalidades serão acrescentadas nas
+respetivas Issues.
 
-- [ ] [Set up project integrations](https://gitlab.estg.ipp.pt/lds_8240128_8230153_8230256/LDS-2526/-/settings/integrations)
+## Testes
 
-## Collaborate with your team
+| Projeto | Finalidade | Referência direta |
+|---|---|---|
+| DockIn.Domain.UnitTests | Regras e invariantes sem I/O | Domain |
+| DockIn.Application.UnitTests | Casos de uso com dependências substituídas | Application |
+| DockIn.Infrastructure.IntegrationTests | Persistência e transações | Infrastructure |
+| DockIn.Api.IntegrationTests | Contratos HTTP e integração da API | Api |
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+Os quatro projetos usam xUnit, Microsoft.NET.Test.Sdk e coverlet.collector.
+Domain concede acesso aos seus tipos e membros internal exclusivamente a
+DockIn.Domain.UnitTests através de InternalsVisibleTo. Isto permite testar
+construtores ou fábricas internal quando implementados, sem os tornar públicos.
+Membros private continuam privados; as regras e invariantes continuam aplicáveis.
+O projeto da Api inclui Microsoft.AspNetCore.Mvc.Testing e a classe
+DockInApiFactory, que inicia a aplicação no ambiente Testing.
+A preparação da base de dados isolada e os cenários de teste serão feitos
+nas respetivas Issues. Atualmente não há testes funcionais implementados;
+uma execução sem testes descobertos não demonstra qualidade das funcionalidades.
 
-## Test and Deploy
+Na pasta `DockIn.Backend/`:
 
-Use the built-in continuous integration in GitLab.
+```powershell
+dotnet test DockIn.Backend.sln
+dotnet test tests/DockIn.Domain.UnitTests
+dotnet test tests/DockIn.Application.UnitTests
+dotnet test tests/DockIn.Infrastructure.IntegrationTests
+dotnet test tests/DockIn.Api.IntegrationTests
+```
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+Quando existirem cenários implementados, a cobertura pode ser recolhida com
+`dotnet test DockIn.Backend.sln --collect:"XPlat Code Coverage"`.
 
-***
+## Configuração local
 
-# Editing this README
+O appsettings.json versionado contém apenas configuração não sensível.
+Fornecer segredos e parâmetros específicos do ambiente através de variáveis
+de ambiente ou User Secrets quando configurados na Issue correspondente.
+Por exemplo, uma futura connection string pode ser fornecida por
+ConnectionStrings__DockIn; não colocar credenciais reais nos ficheiros versionados.
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+O .gitignore exclui resultados de compilação, caches de editores, relatórios
+gerados, ficheiros .env, configuração local, certificados privados e dados
+locais de PostgreSQL. Ficheiros .env.example podem ser versionados desde
+que contenham apenas valores fictícios.
 
-## Suggestions for a good README
+## Fluxo de trabalho
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+As branches permanentes são master e development. As branches de trabalho
+seguem <tipo>/<numero-issue>-<descricao-curta>, com feature ou bugfix.
+A integração passa por Merge Request e pelo fluxo de revisão, auditoria,
+autorização e aceitação definido nos regulamentos.
