@@ -33,6 +33,37 @@ _ReSharper*/
 # Outros editores
 .vscode/
 
+# Angular / Node.js
+node_modules/
+.angular/
+dist/
+out-tsc/
+.npm/
+.eslintcache
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Android / Kotlin / Gradle
+.gradle/
+.kotlin/
+build/
+local.properties
+*.iml
+.cxx/
+.externalNativeBuild/
+captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.hprof
+*.jks
+*.keystore
+keystore.properties
+
 # Resultados gerados de testes, cobertura e análise
 **/TestResults/
 **/coverage/
