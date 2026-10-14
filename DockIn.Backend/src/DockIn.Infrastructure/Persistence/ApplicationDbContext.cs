@@ -2,7 +2,7 @@ using DockIn.Domain.Entities;
 using DockIn.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
-namespace DockIn.Infrastructure;
+namespace DockIn.Infrastructure.Persistence;
 
 /// <summary>
 /// I019: mapeamento de 13 relações persistentes: 12 classes de domínio e o catálogo unidade_medida.
