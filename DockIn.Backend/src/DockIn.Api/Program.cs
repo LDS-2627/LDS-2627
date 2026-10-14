@@ -1,4 +1,4 @@
-using DockIn.Infrastructure.Persistence;
+using DockIn.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
