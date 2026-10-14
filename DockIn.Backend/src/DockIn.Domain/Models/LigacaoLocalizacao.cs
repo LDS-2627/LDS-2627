@@ -1,0 +1,24 @@
+namespace DockIn.Domain.Entities;
+
+public class LigacaoLocalizacao
+{
+    public long ArmazemId { get; private set; }
+    public long LocalizacaoAId { get; private set; }
+    public long LocalizacaoBId { get; private set; }
+
+    public LigacaoLocalizacao(Localizacao origem, Localizacao destino)
+    {
+        ArgumentNullException.ThrowIfNull(origem);
+        ArgumentNullException.ThrowIfNull(destino);
+        if (origem.LocalizacaoId <= 0 || destino.LocalizacaoId <= 0)
+            throw new DomainException("As localizações têm de existir.");
+        if (origem.LocalizacaoId == destino.LocalizacaoId)
+            throw new DomainException("Uma localização não pode ligar a si própria.");
+        if (origem.ArmazemId != destino.ArmazemId)
+            throw new DomainException("As localizações devem pertencer ao mesmo armazém.");
+
+        ArmazemId = origem.ArmazemId;
+        LocalizacaoAId = Math.Min(origem.LocalizacaoId, destino.LocalizacaoId);
+        LocalizacaoBId = Math.Max(origem.LocalizacaoId, destino.LocalizacaoId);
+    }
+}
