@@ -1,4 +1,6 @@
-using DockIn.Application.Dtos;
+using DockIn.Application.Dtos.Ligacao;
+using DockIn.Application.Dtos.Localizacao;
+using DockIn.Domain.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -16,7 +18,7 @@ public class LigacaoController(LigacaoService service) : ControllerBase
     [HttpPost]
     public async Task<ActionResult<LigacaoDto>> Criar(long armazemId,CriarLigacaoDto dto)
     {
-        if (dto.ArmazemId != armazemId) throw new DomainException("O armazém do pedido difere da rota.");
+        if (dto.ArmazemId != armazemId) throw new LigacaoInvalidaException("O armazém do pedido difere da rota.");
         var criada = await service.CriarAsync(dto);
         return CreatedAtAction(nameof(Listar),new { armazemId },criada);
     }

@@ -1,3 +1,4 @@
+using DockIn.Domain.Exceptions;
 namespace DockIn.Domain.Entities;
 
 public class Localizacao
@@ -12,7 +13,7 @@ public class Localizacao
 
     public Localizacao(long armazemId, string codigo, string tipo)
     {
-        if (armazemId <= 0) throw new DomainException("O armazém associado é obrigatório.");
+        if (armazemId <= 0) throw new LocalizacaoInvalidaException("O armazém associado é obrigatório.");
         ValidarDados(codigo, tipo);
         ArmazemId = armazemId;
         Codigo = codigo.Trim();
@@ -23,7 +24,7 @@ public class Localizacao
     internal Localizacao(long localizacaoId, long armazemId, string codigo, string tipo, bool ativo)
         : this(armazemId, codigo, tipo)
     {
-        if (localizacaoId <= 0) throw new DomainException("Identificador inválido.");
+        if (localizacaoId <= 0) throw new LocalizacaoInvalidaException("Identificador inválido.");
         LocalizacaoId = localizacaoId;
         Ativo = ativo;
     }
@@ -40,7 +41,7 @@ public class Localizacao
 
     private static void ValidarDados(string codigo, string tipo)
     {
-        if (string.IsNullOrWhiteSpace(codigo)) throw new DomainException("O código da localização é obrigatório.");
-        if (string.IsNullOrWhiteSpace(tipo)) throw new DomainException("O tipo da localização é obrigatório.");
+        if (string.IsNullOrWhiteSpace(codigo)) throw new LocalizacaoInvalidaException("O código da localização é obrigatório.");
+        if (string.IsNullOrWhiteSpace(tipo)) throw new LocalizacaoInvalidaException("O tipo da localização é obrigatório.");
     }
 }

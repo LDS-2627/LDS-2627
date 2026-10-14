@@ -1,3 +1,4 @@
+using DockIn.Domain.Exceptions;
 namespace DockIn.Domain.Entities;
 
 public class LigacaoLocalizacao
@@ -8,14 +9,14 @@ public class LigacaoLocalizacao
 
     public LigacaoLocalizacao(Localizacao origem, Localizacao destino)
     {
-        ArgumentNullException.ThrowIfNull(origem);
-        ArgumentNullException.ThrowIfNull(destino);
+        if (origem is null || destino is null)
+            throw new LigacaoInvalidaException("As duas localizações são obrigatórias.");
         if (origem.LocalizacaoId <= 0 || destino.LocalizacaoId <= 0)
-            throw new DomainException("As localizações têm de existir.");
+            throw new LigacaoInvalidaException("As localizações têm de existir.");
         if (origem.LocalizacaoId == destino.LocalizacaoId)
-            throw new DomainException("Uma localização não pode ligar a si própria.");
+            throw new LigacaoInvalidaException("Uma localização não pode ligar a si própria.");
         if (origem.ArmazemId != destino.ArmazemId)
-            throw new DomainException("As localizações devem pertencer ao mesmo armazém.");
+            throw new LigacaoInvalidaException("As localizações devem pertencer ao mesmo armazém.");
 
         ArmazemId = origem.ArmazemId;
         LocalizacaoAId = Math.Min(origem.LocalizacaoId, destino.LocalizacaoId);

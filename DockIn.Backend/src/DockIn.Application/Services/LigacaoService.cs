@@ -1,5 +1,7 @@
+using DockIn.Domain.Exceptions;
 using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos.Ligacao;
+using DockIn.Application.Dtos.Localizacao;
 using DockIn.Application.Mappers;
 using DockIn.Domain.Entities;
 
@@ -19,13 +21,13 @@ public class LigacaoService
 
     public async Task<LigacaoDto> CriarAsync(CriarLigacaoDto dto)
     {
-        ArgumentNullException.ThrowIfNull(dto);
+        if (dto is null) throw new LigacaoInvalidaException("Os dados são obrigatórios.");
         await ExigirArmazem(dto.ArmazemId, exigirAtivo: true);
         var origem = await ExigirLocalizacao(dto.ArmazemId, dto.LocalizacaoAId);
         var destino = await ExigirLocalizacao(dto.ArmazemId, dto.LocalizacaoBId);
         var ligacao = new LigacaoLocalizacao(origem, destino);
         if (await _ligacoes.ObterLigacao(ligacao.LocalizacaoAId, ligacao.LocalizacaoBId) != null)
-            throw new DomainException("A ligação já existe.");
+            throw new LigacaoDuplicadaException("A ligação já existe.");
         await _ligacoes.CriarLigacao(ligacao);
         return ligacao.ToDto();
     }
@@ -43,7 +45,7 @@ public class LigacaoService
         var destino = await ExigirLocalizacao(armazemId, destinoId);
         var par = new LigacaoLocalizacao(origem, destino);
         var ligacao = await _ligacoes.ObterLigacao(par.LocalizacaoAId, par.LocalizacaoBId)
-            ?? throw new NotFoundException("Ligação não encontrada.");
+            ?? throw new LigacaoNaoEncontradaException("Ligação não encontrada.");
         await _ligacoes.RemoverLigacao(ligacao);
     }
 
@@ -62,9 +64,9 @@ public class LigacaoService
 
     private async Task<Localizacao> ExigirLocalizacao(long armazemId, long id)
     {
-        if (id <= 0) throw new DomainException("Localização inválida.");
+        if (id <= 0) throw new LocalizacaoInvalidaException("Localização inválida.");
         return await _localizacoes.ObterLocalizacao(armazemId, id)
-            ?? throw new NotFoundException("Localização não encontrada neste armazém.");
+            ?? throw new LocalizacaoNaoEncontradaException("Localização não encontrada neste armazém.");
     }
 
     private async Task ExigirArmazem(long id, bool exigirAtivo)

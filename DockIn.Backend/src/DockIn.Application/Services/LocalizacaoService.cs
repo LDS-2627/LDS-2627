@@ -1,3 +1,4 @@
+using DockIn.Domain.Exceptions;
 using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos.Localizacao;
 using DockIn.Application.Mappers;
@@ -22,31 +23,31 @@ public class LocalizacaoService
     public async Task<IEnumerable<LocalizacaoDto>> ListarAsync(int pagina = 1, int tamanho = 5)
     {
         if (pagina < 1 || tamanho < 1 || tamanho > 100 || ((long)pagina - 1) * tamanho > int.MaxValue)
-            throw new DomainException("Página positiva e tamanho entre 1 e 100 obrigatórios.");
+            throw new LocalizacaoInvalidaException("Página positiva e tamanho entre 1 e 100 obrigatórios.");
         return (await _localizacoes.ObterLocalizacaoPaginada(pagina, tamanho))
             .Select(localizacao => localizacao.ToDto()).ToList();
     }
 
     public async Task<LocalizacaoDto> CriarAsync(CriarLocalizacaoDto dto)
     {
-        ArgumentNullException.ThrowIfNull(dto);
+        if (dto is null) throw new LocalizacaoInvalidaException("Os dados são obrigatórios.");
         await ExigirArmazemAtivo(dto.ArmazemId);
         var localizacao = new Localizacao(dto.ArmazemId, dto.Codigo, dto.Tipo);
         if (await _localizacoes.CodigoExiste(dto.ArmazemId, localizacao.Codigo))
-            throw new DomainException("O código já existe neste armazém.");
+            throw new CodigoLocalizacaoDuplicadoException("O código já existe neste armazém.");
         var criada = await _localizacoes.CriarLocalizacao(localizacao);
         return criada.ToDto();
     }
 
     public async Task<LocalizacaoDto> AlterarAsync(long armazemId, long id, AlterarLocalizacaoDto dto)
     {
-        ArgumentNullException.ThrowIfNull(dto);
+        if (dto is null) throw new LocalizacaoInvalidaException("Os dados são obrigatórios.");
         var localizacao = await ExigirLocalizacao(armazemId, id);
         await ExigirArmazemAtivo(armazemId);
         // Validar todos os dados antes de alterar o objeto existente.
         var dados = new Localizacao(armazemId, dto.Codigo, dto.Tipo);
         if (await _localizacoes.CodigoExiste(armazemId, dados.Codigo, id))
-            throw new DomainException("O código já existe neste armazém.");
+            throw new CodigoLocalizacaoDuplicadoException("O código já existe neste armazém.");
         localizacao.AlterarDados(dados.Codigo, dados.Tipo);
         await _localizacoes.GuardarAlteracoes();
         return localizacao.ToDto();
@@ -63,9 +64,9 @@ public class LocalizacaoService
 
     private async Task<Localizacao> ExigirLocalizacao(long armazemId, long id)
     {
-        if (armazemId <= 0 || id <= 0) throw new DomainException("Identificadores inválidos.");
+        if (armazemId <= 0 || id <= 0) throw new LocalizacaoInvalidaException("Identificadores inválidos.");
         return await _localizacoes.ObterLocalizacao(armazemId, id)
-            ?? throw new NotFoundException("Localização não encontrada.");
+            ?? throw new LocalizacaoNaoEncontradaException("Localização não encontrada.");
     }
 
     private async Task ExigirArmazemAtivo(long id)

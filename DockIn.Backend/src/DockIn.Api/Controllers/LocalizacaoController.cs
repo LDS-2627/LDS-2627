@@ -1,4 +1,5 @@
-using DockIn.Application.Dtos;
+using DockIn.Application.Dtos.Localizacao;
+using DockIn.Domain.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,7 +21,7 @@ public class LocalizacaoController(LocalizacaoService service) : ControllerBase
     [HttpPost]
     public async Task<ActionResult<LocalizacaoDto>> Criar(long armazemId,CriarLocalizacaoDto dto)
     {
-        if (dto.ArmazemId != armazemId) throw new DomainException("O armazém do pedido difere da rota.");
+        if (dto.ArmazemId != armazemId) throw new LocalizacaoInvalidaException("O armazém do pedido difere da rota.");
         var criada = await service.CriarAsync(dto);
         return CreatedAtAction(nameof(Obter),new { armazemId,id=criada.LocalizacaoId },criada);
     }
@@ -32,7 +33,7 @@ public class LocalizacaoController(LocalizacaoService service) : ControllerBase
     [HttpPut("{id:long}/estado")]
     public async Task<ActionResult<LocalizacaoDto>> Estado(long armazemId,long id,EstadoLocalizacaoDto dto)
     {
-        if (dto.Ativo is null) throw new DomainException("O estado é obrigatório.");
+        if (dto.Ativo is null) throw new LocalizacaoInvalidaException("O estado é obrigatório.");
         return Ok(await service.AlterarEstadoAsync(armazemId,id,dto.Ativo.Value));
     }
 }
