@@ -1,4 +1,5 @@
-﻿using DockIn.Application.DTOs;
+﻿using Application.DTOs;
+using DockIn.Application.DTOs;
 using DockIn.Application.Interfaces;
 using DockIn.Domain.Entidades;
 using Microsoft.AspNetCore.Identity;
@@ -129,5 +130,67 @@ public async Task AlterarPerfil(long id, Domain.Enums.Perfil perfil)
         utilizador.Desativar();
 
         await _utilizadorRepository.GuardarAlteracoes();
+    }
+    
+    public async Task AtivarConta(long id)
+    {
+        if (id <= 0)
+            throw new ArgumentException("ID inválido."); // Middleware -> 400 Bad Request
+
+        var utilizador = await _utilizadorRepository.ObterUserId(id);
+
+        if (utilizador == null)
+            throw new KeyNotFoundException("Utilizador não encontrado."); // Middleware -> 404 Not Found
+
+        if (utilizador.Ativo)
+            throw new InvalidOperationException("A conta já está ativa."); // Middleware -> 400 ou 409 Conflict
+
+        utilizador.Ativar();
+
+        await _utilizadorRepository.GuardarAlteracoes();
+    }
+    
+    public async Task<UtilizadorRespostaDTO> ObterUtilizador(long id)
+    {
+        if (id <= 0)
+            throw new ArgumentException("ID inválido.", nameof(id));
+
+        var utilizador = await _utilizadorRepository.ObterUserId(id);
+
+        if (utilizador == null)
+            throw new KeyNotFoundException("Utilizador não encontrado.");
+
+        return new UtilizadorRespostaDTO
+        {
+            Id = utilizador.Id,
+            Nome = utilizador.Nome,
+            Email = utilizador.EmailNormalizado,
+            Perfil = utilizador.Perfil,
+            Ativo = utilizador.Ativo
+        };
+    }
+
+    public async Task<List<UtilizadorRespostaDTO>> ListarUtilizadores(
+        int pagina = 1, int tamanho = 10)
+    {
+        if (pagina < 1)
+            throw new ArgumentException(
+                "A página deve ser pelo menos 1.", nameof(pagina));
+
+        if (tamanho < 1 || tamanho > 100)
+            throw new ArgumentException(
+                "O tamanho deve estar entre 1 e 100.", nameof(tamanho));
+
+        var utilizadores =
+            await _utilizadorRepository.ObterUsersPaginados(pagina, tamanho);
+
+        return utilizadores.Select(utilizador => new UtilizadorRespostaDTO
+        {
+            Id = utilizador.Id,
+            Nome = utilizador.Nome,
+            Email = utilizador.EmailNormalizado,
+            Perfil = utilizador.Perfil,
+            Ativo = utilizador.Ativo
+        }).ToList();
     }
 }

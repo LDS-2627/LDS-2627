@@ -8,7 +8,6 @@
     <ProjectReference Include="..\DockIn.Domain\DockIn.Domain.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Folder Include="DTOs\" />
     <Folder Include="Interfaces\" />
     <Folder Include="Servicos\" />
   </ItemGroup>
