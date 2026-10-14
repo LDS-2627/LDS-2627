@@ -5,6 +5,10 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+    <PackageReference Include="EFCore.NamingConventions" Version="10.0.1" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\DockIn.Application\DockIn.Application.csproj" />
     <ProjectReference Include="..\DockIn.Domain\DockIn.Domain.csproj" />
   </ItemGroup>
