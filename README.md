@@ -1,93 +1,232 @@
-# LDS 2526
+# I022 — Implementar localizações e ligações
 
+Implementação da gestão das localizações de cada armazém e das ligações entre localizações do DockIn, em C#/.NET 10, com API ASP.NET Core e persistência PostgreSQL.
 
+## Identificação
 
-## Getting started
+| Campo | Valor |
+|---|---|
+| Issue | I022 |
+| Milestone / Sprint | m3 / s03 |
+| Executor | José Ricardo Guimarães Pinto |
+| Revisor | Cláudio Alexandre Alves Coelho |
+| Auditor | Gonçalo Oliveira Barbosa |
+| Referência | Backlog de Projeto v04, folha «Backlog de Projeto», linha 9 |
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## Objetivo e funcionalidades
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+Representar a organização interna dos armazéns e permitir consultar relações de adjacência válidas.
 
-## Add your files
+- Criar, consultar e editar localizações.
+- Guardar código, tipo e estado ativo/inativo.
+- Associar cada localização a um armazém existente.
+- Ativar e inativar localizações sem eliminar referências.
+- Criar e remover ligações entre localizações do mesmo armazém.
+- Consultar as ligações e os vizinhos diretamente ligados.
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+A consulta de artigos, lotes, quantidades e unidades das existências pertence à **I024**. A I022 consulta a organização física e a adjacência, sem implementar a consulta de stock.
 
+## Organização do código
+
+| Projeto | Conteúdo da I022 |
+|---|---|
+| DockIn.Domain | Entidades `Localizacao`, `LigacaoLocalizacao`, suporte de `Armazem`, validações e exceções de negócio. |
+| DockIn.Application | Pedidos/resultados dos casos de uso, `ILocalizacoesService`, `ILocalizacoesRepository` e `LocalizacoesService`. |
+| DockIn.Infrastructure | `DockInContext`, configurações EF e `LocalizacoesRepository`. |
+| DockIn.Api | Contratos HTTP, controllers, autorização e configuração. |
+
+A solução é `DockIn.Backend/DockIn.Backend.sln`. Os ficheiros de código encontram-se em `DockIn.Backend/src/`.
+
+## Regras implementadas
+
+- Código e tipo obrigatórios, sem texto vazio; os espaços nos extremos são removidos.
+- Código único por armazém e sensível a maiúsculas/minúsculas.
+- Tipo de localização como texto livre, sem lista de tipos inventada.
+- Novas localizações são criadas ativas.
+- O armazém não pode ser alterado pela edição da localização.
+- Criação e alterações de organização exigem armazém existente e ativo.
+- Ligações sem direção, entre extremos distintos do mesmo armazém.
+- Par armazenado na ordem `A < B`; repetição de A/B ou B/A é recusada com `409`.
+- Remover uma ligação não elimina as localizações nem executa operações de stock.
+- Transações e restrições da base de dados protegem contra registos parciais e duplicados.
+- Consultas preservam os estados explícitos das localizações; a inativação não apaga a topologia física.
+
+## Preparação do ambiente
+
+Requer SDK .NET 10, Visual Studio ou VS Code e PostgreSQL.
+
+1. Extrair o projeto e abrir `DockIn.Backend.sln` no Visual Studio, ou a pasta `DockIn.Backend` no VS Code.
+2. Criar uma base de desenvolvimento PostgreSQL.
+3. Preparar as tabelas `armazem`, `localizacao` e `ligacao_localizacao`, conforme o modelo de dados. No pacote completo da implementação, usar `database/001-localizacoes.sql` numa base nova; o script não migra automaticamente tabelas existentes.
+4. Para dados de demonstração, usar `database/002-dados-demo.sql` apenas numa base vazia. Consultar os IDs efetivamente criados.
+5. Configurar a API com User Secrets ou variáveis de ambiente.
+
+**Ficheiros auxiliares:** Não inclui as pastas `tests/`, `database/` ou `tools/`. Os comandos e ficheiros dessas pastas referem-se ao pacote completo da I022 entregue anteriormente. Para executar os testes ou os scripts, conservar essas pastas no checkout de trabalho.
+
+### Configuração local
+
+No Visual Studio, clicar com o botão direito em `DockIn.Api` e selecionar **Gerir Segredos de Utilizador**.
+
+```json
+{
+  "ConnectionStrings": {
+    "DockIn": "Host=localhost;Port=5432;Database=dockin;Username=UTILIZADOR;Password=PASSWORD_LOCAL"
+  },
+  "Jwt": {
+    "Issuer": "DockIn",
+    "Audience": "DockIn.Web",
+    "SigningKey": "SUBSTITUIR_POR_CHAVE_ALEATORIA_COM_PELO_MENOS_32_BYTES"
+  }
+}
 ```
-cd existing_repo
-git remote add origin https://gitlab.estg.ipp.pt/lds_8240128_8230153_8230256/LDS-2526.git
-git branch -M master
-git push -uf origin master
+
+Não colocar passwords ou chaves reais no código versionado. A gestão completa dos armazéns e a autenticação do projeto pertencem às issues próprias; reutilizar a sua configuração na integração.
+
+## Compilar e executar
+
+Na pasta `DockIn.Backend`, com os projetos referenciados pela solução presentes:
+
+```powershell
+dotnet restore DockIn.Backend.sln
+dotnet build DockIn.Backend.sln
+dotnet run --project src/DockIn.Api
 ```
 
-## Integrate with your tools
+Também é possível executar o projeto `DockIn.Api` diretamente, quando se pretende testar apenas a API:
 
-- [ ] [Set up project integrations](https://gitlab.estg.ipp.pt/lds_8240128_8230153_8230256/LDS-2526/-/settings/integrations)
+```powershell
+dotnet run --project src/DockIn.Api
+```
 
-## Collaborate with your team
+Usar o endereço que aparece em `Now listening on`. No Visual Studio, definir `DockIn.Api` como projeto de arranque e executar com F5.
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+## Autorização
 
-## Test and Deploy
+Os endpoints da I022 exigem token JWT válido com:
 
-Use the built-in continuous integration in GitLab.
+- Perfil: `Administrador`.
+- Plataforma: `Web`.
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+Enviar o token no cabeçalho `Authorization: Bearer TOKEN`. Sem autenticação, a resposta é `401`; perfil ou plataforma não autorizados recebem `403`.
 
-***
+O script `tools/token-dev.py`, disponibilizado no pacote completo, gera um token exclusivamente para testes locais com a chave configurada. Na integração com a I020, usar os tokens do autenticador real.
 
-# Editing this README
+## Endpoints
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+| Método | Rota | Operação |
+|---|---|---|
+| GET | `/localizacoes` | Listar, com filtros `armazemId` e `ativa` e paginação. |
+| POST | `/localizacoes` | Criar localização. |
+| GET | `/localizacoes/{id}` | Consultar localização. |
+| PUT | `/localizacoes/{id}` | Alterar código e tipo. |
+| PUT | `/localizacoes/{id}/estado` | Ativar ou inativar. |
+| GET | `/localizacoes/{id}/adjacentes` | Consultar vizinhos diretos da topologia. |
+| GET | `/ligacoes` | Listar ligações, com filtro de armazém e paginação. |
+| PUT | `/ligacoes/{localizacaoAId}/{localizacaoBId}` | Criar ligação; recusar duplicados. |
+| DELETE | `/ligacoes/{localizacaoAId}/{localizacaoBId}` | Remover ligação. |
 
-## Suggestions for a good README
+Paginação: `numeroPagina` a partir de 1 e `tamanhoPagina` entre 1 e 100. IDs no corpo JSON são strings; campos desconhecidos são recusados.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+### Criar uma localização
 
-## Name
-Choose a self-explaining name for your project.
+```http
+POST /localizacoes
+Authorization: Bearer TOKEN
+Content-Type: application/json
+```
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+```json
+{
+  "armazemId": "1",
+  "codigo": "A-01",
+  "tipo": "Prateleira"
+}
+```
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+Resposta esperada: `201 Created`. O armazém indicado tem de existir e estar ativo.
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+### Alterar dados e estado
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+Para `PUT /localizacoes/{id}`:
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+```json
+{
+  "codigo": "A-02",
+  "tipo": "Corredor"
+}
+```
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+Para `PUT /localizacoes/{id}/estado`:
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+```json
+{
+  "ativa": false
+}
+```
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+### Criar e consultar uma ligação
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+```http
+PUT /ligacoes/1/2
+Authorization: Bearer TOKEN
+```
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+```http
+GET /localizacoes/1/adjacentes
+Authorization: Bearer TOKEN
+```
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+Usar os IDs reais das localizações. Uma ligação repetida, incluindo o par inverso, recebe `409`.
 
-## License
-For open source projects, say how it is licensed.
+## Respostas relevantes
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+| Código HTTP | Situação |
+|---|---|
+| 200 | Consulta, edição, alteração de estado ou criação de ligação concluída. |
+| 201 | Localização criada. |
+| 204 | Remoção de ligação concluída. |
+| 400 | Dados, identificadores ou paginação inválidos; extremos iguais. |
+| 401 | Autenticação ausente ou inválida. |
+| 403 | Perfil ou plataforma não autorizados. |
+| 404 | Armazém ou localização não encontrados. |
+| 409 | Código/ligação duplicados, armazém inativo, armazéns diferentes ou conflito concorrente. |
+
+## Testes e resultados
+
+Com os projetos de testes presentes, executar na pasta `DockIn.Backend`:
+
+```powershell
+dotnet test tests/DockIn.Domain.UnitTests --logger "trx;LogFileName=domain.trx" --results-directory TestResults
+dotnet test tests/DockIn.Application.UnitTests --logger "trx;LogFileName=application.trx" --results-directory TestResults
+dotnet test tests/DockIn.Api.IntegrationTests --logger "trx;LogFileName=api.trx" --results-directory TestResults
+```
+
+Os testes HTTP utilizam autenticação e persistência substituídas no ambiente de testes. Não demonstram, por si, validação de tokens reais nem persistência PostgreSQL.
+
+Para os testes de persistência, quando os cenários da I022 estiverem presentes em `Infrastructure.IntegrationTests`:
+
+```powershell
+$env:DOCKIN_TEST_POSTGRES = "Host=localhost;Database=dockin_testes;Username=UTILIZADOR_TESTE;Password=PASSWORD_TESTE"
+dotnet test tests/DockIn.Infrastructure.IntegrationTests --logger "trx;LogFileName=postgres.trx" --results-directory TestResults
+```
+
+Usar uma base exclusiva de testes. A fixture do pacote completo cria e elimina apenas o seu esquema temporário. Os relatórios `.trx` são guardados em `DockIn.Backend/TestResults` quando os comandos são executados nessa pasta.
+
+### Cenários a comprovar
+
+- Criação, consulta, edição e mudança de estado.
+- Código repetido no mesmo armazém recusado; código igual em armazéns diferentes permitido.
+- Ligação duplicada ou inversa, extremos iguais e armazéns diferentes recusados.
+- Armazém inexistente ou inativo tratado corretamente.
+- Consulta de adjacência em ambos os sentidos, limitada aos vizinhos diretos.
+- Remoção de ligação sem eliminar localizações.
+- Operações inválidas sem registos parciais.
+- Permissões, persistência e pedidos concorrentes.
+
+## Evidências da issue
+
+Conservar código e testes versionados, identificação do commit testado, Merge Request associado à I022, resultados reais dos testes, pedidos/respostas da API, verificação dos dados persistidos e documentação atualizada, conforme O9 do Backlog.
+
+A execução inicial dos testes HTTP revelou um erro nos atributos de validação dos records. A correção substitui `[property: Required]` por `[Required]` nos parâmetros dos três records de `Pedidos.cs`, preservando a obrigatoriedade dos campos. O Executor confirmou a resolução na conversa; os resultados finais devem ser comprovados pelos relatórios da execução real.
+
+Este README não declara todos os testes aprovados, cobertura atingida, auditoria concluída ou aceitação formal. 
