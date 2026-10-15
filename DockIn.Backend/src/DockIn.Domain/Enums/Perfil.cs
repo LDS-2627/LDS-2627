@@ -1,4 +1,10 @@
 namespace DockIn.Domain.Enums
 {
-    public enum Perfil { Administrador, GestorStock, Operador, Licitador }
+    public enum Perfil
+    {
+        Administrador,
+        GestorStock,
+        Operador,
+        Licitador
+    }
 }

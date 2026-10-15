@@ -1,147 +1,45 @@
-using DockIn.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
-
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
-using DockIn.Api.Controllers;
+using System.Text.Json.Serialization;
+using DockIn.Api.Authentication;
+using DockIn.Api.Erros;
+using DockIn.Infrastructure;
 using DockIn.Application.Interfaces;
-using DockIn.Application.Servicos;
-using DockIn.Domain.Entidades;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Caching.Memory;
-using Microsoft.IdentityModel.Tokens;
+using DockIn.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Mvc;
 
-DotNetEnv.Env.Load(Path.Combine(Directory.GetCurrentDirectory(), ".env"));
-
+// dotnet run pode ser chamado da raiz ou da pasta da API.
+var envLocal = Path.Combine(Directory.GetCurrentDirectory(), ".env");
+var envApi = Path.Combine(Directory.GetCurrentDirectory(), "src", "DockIn.Api", ".env");
+if (File.Exists(envLocal)) DotNetEnv.Env.NoClobber().Load(envLocal);
+else if (File.Exists(envApi)) DotNetEnv.Env.NoClobber().Load(envApi);
 var builder = WebApplication.CreateBuilder(args);
-
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IAutorizacao, AutorizacaoAtual>();
+builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddDockInAuthentication(builder.Configuration);
+builder.Services.AddControllers().AddJsonOptions(options =>
 {
-    var connectionString = builder.Configuration.GetConnectionString("DockIn");
-    if (string.IsNullOrWhiteSpace(connectionString))
-        throw new InvalidOperationException("Configurar ConnectionStrings__DockIn antes de utilizar a base de dados.");
-
-    options.UseNpgsql(connectionString, postgres => postgres.SetPostgresVersion(18, 0))
-        .UseSnakeCaseNamingConvention();
+    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
+    options.JsonSerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
 });
-
-var chaveJwt = builder.Configuration["Jwt:Key"]
-    ?? throw new InvalidOperationException(
-        "Configurar Jwt:Key antes de iniciar a API.");
-
-var issuer = builder.Configuration["Jwt:Issuer"] ?? "DockIn";
-var audience = builder.Configuration["Jwt:Audience"] ?? "DockInClientes";
-
-if (Encoding.UTF8.GetByteCount(chaveJwt) < 32)
-{
-    throw new InvalidOperationException(
-        "A chave JWT deve ter pelo menos 32 bytes.");
-}
-
-builder.Services.AddControllers();
-builder.Services.AddMemoryCache();
-builder.Services.AddAuthorization();
-
-builder.Services.AddScoped<
-    IPasswordHasher<Utilizador>,
-    PasswordHasher<Utilizador>>();
-
-builder.Services.AddScoped<AuthService>(provider =>
-    new AuthService(
-        provider.GetRequiredService<IUtilizadorRepository>(),
-        provider.GetRequiredService<IPasswordHasher<Utilizador>>(),
-        chaveJwt,
-        issuer,
-        audience));
-
-// Falta registar aqui a implementação real de IUtilizadorRepository.
-// Esse registo será acrescentado quando existir o repositório.
-
-builder.Services
-    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        options.MapInboundClaims = true;
-
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(chaveJwt)),
-
-            ValidateIssuer = true,
-            ValidIssuer = issuer,
-
-            ValidateAudience = true,
-            ValidAudience = audience,
-
-            ValidateLifetime = true,
-            RequireExpirationTime = true,
-            RequireSignedTokens = true,
-            ValidAlgorithms = new[] { SecurityAlgorithms.HmacSha256 },
-            ClockSkew = TimeSpan.Zero,
-
-            NameClaimType = ClaimTypes.NameIdentifier,
-            RoleClaimType = ClaimTypes.Role
-        };
-
-        options.Events = new JwtBearerEvents
-        {
-            OnTokenValidated = async context =>
-            {
-                var tokenId = context.Principal?
-                    .FindFirst(JwtRegisteredClaimNames.Jti)?.Value;
-
-                var idTexto = context.Principal?
-                    .FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-                var cache = context.HttpContext.RequestServices
-                    .GetRequiredService<IMemoryCache>();
-
-                if (string.IsNullOrWhiteSpace(tokenId) ||
-                    !long.TryParse(idTexto, out var id) ||
-                    !cache.TryGetValue<SessaoAutenticada>(
-                        $"sessao:{tokenId}", out var sessao) ||
-                    sessao == null ||
-                    sessao.UtilizadorId != id)
-                {
-                    context.Fail("Sessão inválida ou revogada.");
-                    return;
-                }
-
-                var repo = context.HttpContext.RequestServices
-                    .GetRequiredService<IUtilizadorRepository>();
-
-                var utilizador = await repo.ObterUserId(id);
-
-                if (utilizador == null ||
-                    !utilizador.Ativo ||
-                    utilizador.Perfil.ToString() != sessao.Perfil)
-                {
-                    cache.Remove($"sessao:{tokenId}");
-                    context.Fail("Conta indisponível ou perfil alterado.");
-                    return;
-                }
-
-                var identidade = context.Principal?.Identity
-                    as ClaimsIdentity;
-
-                identidade?.AddClaim(new Claim(
-                    "plataforma", sessao.Plataforma));
-            }
-        };
-    });
-
+builder.Services.Configure<ApiBehaviorOptions>(options =>
+    options.InvalidModelStateResponseFactory = context => new BadRequestObjectResult(new Problema(
+        "PEDIDO_INVALIDO", "Verifique os dados enviados.", context.HttpContext.TraceIdentifier,
+        context.ModelState.Where(x => x.Value?.Errors.Count > 0).ToDictionary(x => x.Key,
+            x => x.Value!.Errors.Select(e => string.IsNullOrEmpty(e.ErrorMessage) ? "Valor inválido." : e.ErrorMessage).ToArray()))));
 var app = builder.Build();
-
+app.UseMiddleware<ExcecoesMiddleware>();
+app.UseStatusCodePages(async context =>
+{
+    var http = context.HttpContext;
+    await http.Response.WriteAsJsonAsync(new Problema("ERRO_HTTP", "Pedido não processado.", http.TraceIdentifier));
+});
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-
-app.Run();
-
-public partial class Program
+if (builder.Configuration.GetValue<bool>("BootstrapAdmin:Enabled"))
 {
+    using var scope = app.Services.CreateScope();
+    await scope.ServiceProvider.GetRequiredService<AdministradorInicial>().CriarAsync();
 }
+app.Run();
+public partial class Program { }

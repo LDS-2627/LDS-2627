@@ -1,0 +1,15 @@
+using System.Security.Claims;
+using DockIn.Application.Exceptions;
+using DockIn.Application.Interfaces;
+namespace DockIn.Api.Authentication;
+public sealed class AutorizacaoAtual(IHttpContextAccessor accessor) : IAutorizacao
+{
+    public void ExigirGestaoUtilizadores()
+    {
+        var user = accessor.HttpContext?.User;
+        if (user?.Identity?.IsAuthenticated != true)
+            throw new UnauthorizedAccessException("É necessário iniciar sessão.");
+        if (!user.IsInRole("Administrador") || user.FindFirstValue("plataforma") != "Web")
+            throw new AcessoNegadoException("A gestão de utilizadores exige Administrador na Web.");
+    }
+}

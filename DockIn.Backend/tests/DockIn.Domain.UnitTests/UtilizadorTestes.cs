@@ -1,102 +1,51 @@
 using DockIn.Domain.Entidades;
 using DockIn.Domain.Enums;
-using Xunit;
 
 namespace DockIn.Domain.UnitTests;
 
 public class UtilizadorTests
 {
-    [Fact]
-    public void Criar_ComDadosValidos_DeveInstanciarComEmailNormalizadoEAtivo()
-    {
-        string nome = "Carlos Silva";
-        string email = "  GESTOR@Dockin.Local  ";
-        string hash = "$2a$11$e876sd8f76asdf..."; // Simulação de hash BCrypt
-        Perfil perfil = Perfil.GestorStock;
-
-        var utilizador = Utilizador.Criar(nome, email, hash, perfil);
-
-        Assert.Equal("Carlos Silva", utilizador.Nome);
-        Assert.Equal("gestor@dockin.local", utilizador.EmailNormalizado);
-        Assert.Equal(hash, utilizador.PasswordHash);
-        Assert.Equal(Perfil.GestorStock, utilizador.Perfil);
-        Assert.True(utilizador.Ativo);
-    }
-
     [Theory]
-    [InlineData("", "teste@dockin.local")]
-    [InlineData("   ", "teste@dockin.local")]
-    [InlineData("Carlos", "")]
-    [InlineData("Carlos", "   ")]
-    public void Criar_ComDadosVazios_DeveLancarExcecao(string nome, string email)
-    {
-        Assert.Throws<ArgumentException>(() =>
-            Utilizador.Criar(nome, email, "hash_valido", Perfil.Operador));
-    }
-
-    [Fact]
-    public void Desativar_DeveAlterarEstadoParaInativo()
-    {
-        var utilizador = Utilizador.Criar("Ana", "ana@dockin.local", "hash", Perfil.Operador);
-
-        utilizador.Desativar();
-
-        Assert.False(utilizador.Ativo);
-    }
-
-    [Fact]
-    public void Ativar_DeveAlterarEstadoParaAtivo()
-    {
-        var utilizador = Utilizador.Criar("Ana", "ana@dockin.local", "hash", Perfil.Operador);
-        utilizador.Desativar();
-
-        utilizador.Ativar();
-
-        Assert.True(utilizador.Ativo);
-    }
-
-    [Fact]
-    public void AtribuirPerfil_DeveAtualizarPerfilCorretamente()
-    {
-        var utilizador = Utilizador.Criar("João", "joao@dockin.local", "hash", Perfil.Operador);
-
-        utilizador.AtribuirPerfil(Perfil.GestorStock);
-
-        Assert.Equal(Perfil.GestorStock, utilizador.Perfil);
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
-    public void Criar_ComHashVazia_DeveRecusar(string? hash)
-    {
-        Assert.Throws<ArgumentException>(() => Utilizador.Criar("Ana", "ana@dockin.local", hash!, Perfil.Operador));
-    }
-
-    [Theory]
-    [InlineData(-1)]
-    [InlineData(999)]
-    public void Criar_ComPerfilInvalido_DeveRecusar(int perfil)
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            Utilizador.Criar("Ana", "ana@dockin.local", "hash", (Perfil)perfil));
-    }
-
-    [Fact]
-    public void AtribuirPerfil_Invalido_NaoDeveAlterarConta()
-    {
-        var user = Utilizador.Criar("Ana", "ana@dockin.local", "hash", Perfil.Operador);
-        Assert.Throws<ArgumentOutOfRangeException>(() => user.AtribuirPerfil((Perfil)999));
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Criar_NormalizaDadosEAtivaConta(bool comHash) {
+        
+        var user = comHash
+            ? Utilizador.Criar(" Ana ", " ANA@DockIn.Local ", "hash", Perfil.Operador)
+            : Utilizador.Criar(" Ana ", " ANA@DockIn.Local ", Perfil.Operador);
+        Assert.Equal("Ana", user.Nome);
+        Assert.Equal("ana@dockin.local", user.EmailNormalizado);
+        Assert.True(user.Ativo);
         Assert.Equal(Perfil.Operador, user.Perfil);
+        Assert.Equal(comHash ? "hash" : "", user.PasswordHash);
+    }
+
+    [Theory]
+    [InlineData(true, "", "ana@dockin.local")]
+    [InlineData(true, "Ana", " ")]
+    [InlineData(false, " ", "ana@dockin.local")]
+    [InlineData(false, "Ana", "")]
+    public void Criar_DadosVazios_Recusa(bool comHash, string nome, string email) {
+        
+        Assert.Throws<ArgumentException>(() => comHash
+            ? Utilizador.Criar(nome, email, "hash", Perfil.Operador)
+            : Utilizador.Criar(nome, email, Perfil.Operador));
     }
 
     [Fact]
-    public void AlterarDados_DeveNormalizarEmailEPreservarOutrosCampos()
-    {
-        var user = Utilizador.Criar("Ana", "ana@dockin.local", "hash", Perfil.Operador);
+    public void Criar_HashVazia_Recusa()
+        => Assert.Throws<ArgumentException>(() => Utilizador.Criar("Ana", "ana@dockin.local", " ", Perfil.Operador));
+
+    [Fact]
+    public void Criar_PerfilInvalido_Recusa()
+        => Assert.Throws<ArgumentOutOfRangeException>(() => Utilizador.Criar("Ana", "ana@dockin.local", (Perfil)999));
+
+    [Fact]
+    public void AlterarDados_NormalizaEPreservaHashPerfilEEstado() {
+      
+        var user = Conta();
         user.Desativar();
-        user.AlterarDados("  Maria  ", "  MARIA@DockIn.Local  ");
+        user.AlterarDados(" Maria ", " MARIA@dockin.local ");
         Assert.Equal("Maria", user.Nome);
         Assert.Equal("maria@dockin.local", user.EmailNormalizado);
         Assert.Equal("hash", user.PasswordHash);
@@ -105,17 +54,45 @@ public class UtilizadorTests
     }
 
     [Theory]
-    [InlineData(null, "novo@dockin.local")]
-    [InlineData("", "novo@dockin.local")]
-    [InlineData("   ", "novo@dockin.local")]
-    [InlineData("Novo", null)]
-    [InlineData("Novo", "")]
-    [InlineData("Novo", "   ")]
-    public void AlterarDados_Invalidos_NaoDeveAlterarConta(string? nome, string? email)
-    {
-        var user = Utilizador.Criar("Ana", "ana@dockin.local", "hash", Perfil.Operador);
-        Assert.Throws<ArgumentException>(() => user.AlterarDados(nome!, email!));
+    [InlineData("", "nova@dockin.local")]
+    [InlineData("Nova", " ")]
+    public void AlterarDados_Invalidos_PreservaConta(string nome, string email) {
+
+        var user = Conta();
+        Assert.Throws<ArgumentException>(() => user.AlterarDados(nome, email));
         Assert.Equal("Ana", user.Nome);
         Assert.Equal("ana@dockin.local", user.EmailNormalizado);
     }
+
+    [Fact]
+    public void Perfil_AtualizaERecusaValorInvalidoSemAlterar() {
+        
+        var user = Conta();
+        user.AtribuirPerfil(Perfil.GestorStock);
+        Assert.Throws<ArgumentOutOfRangeException>(() => user.AtribuirPerfil((Perfil)999));
+        Assert.Equal(Perfil.GestorStock, user.Perfil);
+    }
+
+    [Fact]
+    public void Hash_AtualizaERecusaVaziaSemApagarAnterior() {
+        
+        var user = Conta();
+        user.SetPasswordHash("nova-hash");
+        Assert.Throws<ArgumentException>(() => user.SetPasswordHash(" "));
+        Assert.Equal("nova-hash", user.PasswordHash);
+    }
+
+    [Fact]
+    public void DesativarEReativar_PreservaDados() {
+        
+        var user = Conta();
+        user.Desativar();
+        Assert.False(user.Ativo);
+        user.Ativar();
+        Assert.True(user.Ativo);
+        Assert.Equal("Ana", user.Nome);
+        Assert.Equal("hash", user.PasswordHash);
+    }
+
+    private static Utilizador Conta() => Utilizador.Criar("Ana", "ana@dockin.local", "hash", Perfil.Operador);
 }

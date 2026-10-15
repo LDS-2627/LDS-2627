@@ -1,141 +1,82 @@
-﻿using System.Globalization;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
+﻿using DockIn.Application.DTOs;
+using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
-using DockIn.Domain.Entidades;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.IdentityModel.Tokens;
-
+using DockIn.Application.Mappers;
+using DockIn.Domain.Enums;
 namespace DockIn.Application.Servicos;
 
 public class AuthService
 {
-    private readonly IUtilizadorRepository _utilizadorRepository;
-    private readonly IPasswordHasher<Utilizador> _hasher;
-    private readonly string _tokenSecret;
-    private readonly string _issuer;
-    private readonly string _audience;
-
-    public AuthService(
-        IUtilizadorRepository utilizadorRepository,
-        IPasswordHasher<Utilizador> hasher,
-        string tokenSecret,
-        string issuer,
-        string audience) {
-        
-        _utilizadorRepository = utilizadorRepository ?? throw new ArgumentNullException(nameof(utilizadorRepository));
-
-        _hasher = hasher ?? throw new ArgumentNullException(nameof(hasher));
-
-        if (string.IsNullOrWhiteSpace(tokenSecret) || Encoding.UTF8.GetByteCount(tokenSecret) < 32) {
-            throw new ArgumentException("A chave JWT deve ter pelo menos 32 bytes.", nameof(tokenSecret));
-        }
-
-        if (string.IsNullOrWhiteSpace(issuer))
-            throw new ArgumentException("Issuer obrigatório.", nameof(issuer));
-
-        if (string.IsNullOrWhiteSpace(audience))
-            throw new ArgumentException("Audience obrigatória.", nameof(audience));
-
-        _tokenSecret = tokenSecret;
-        _issuer = issuer;
-        _audience = audience;
-    }
-
-    public async Task<Utilizador> LoginAsync(string email, string password) {
-        
-        if (string.IsNullOrWhiteSpace(email))
-            throw new ArgumentException("O email é obrigatório.", nameof(email));
-
-        if (string.IsNullOrWhiteSpace(password)) 
-            throw new ArgumentException("A palavra-passe é obrigatória.", nameof(password));
-
-        var utilizador = await _utilizadorRepository.ObterUserEmail(
-            email.Trim().ToLowerInvariant());
-
-        if (utilizador == null || string.IsNullOrWhiteSpace(utilizador.PasswordHash)) {
-            throw new UnauthorizedAccessException("Credenciais inválidas.");
-        }
-
-        var resultado = _hasher.VerifyHashedPassword(utilizador, utilizador.PasswordHash,password);
-
-        switch (resultado) {
-            case PasswordVerificationResult.Failed:
-                throw new UnauthorizedAccessException("Credenciais inválidas.");
-
-            case PasswordVerificationResult.Success:
-            case PasswordVerificationResult.SuccessRehashNeeded:
-                if (!utilizador.Ativo)
-                    throw new UnauthorizedAccessException("Conta desativada.");
-
-                if (resultado ==
-                    PasswordVerificationResult.SuccessRehashNeeded){
-                    var novoHash = _hasher.HashPassword(utilizador, password);
-
-                    utilizador.SetPasswordHash(novoHash);
-
-                    await _utilizadorRepository.GuardarAlteracoes();
-                }
-
-                return utilizador;
-            
-            default:
-                throw new UnauthorizedAccessException("Credenciais inválidas.");
-        }
-    }
-
-    public string GenerateToken(Utilizador utilizador)
+    private readonly IUtilizadorRepository _repo;
+    private readonly IPalavraPasseService _palavrasPasse;
+    private readonly ITokenService _tokens;
+    private readonly ISessoesStore _sessoes;
+    public AuthService(IUtilizadorRepository repo, IPalavraPasseService palavrasPasse,
+        ITokenService tokens, ISessoesStore sessoes)
     {
-        if (utilizador == null)
-            throw new ArgumentNullException(nameof(utilizador));
-
-        if (!utilizador.Ativo)
-            throw new UnauthorizedAccessException("Conta desativada.");
-
-        if (utilizador.Id <= 0)
-            throw new ArgumentException("O utilizador deve ter um ID válido.",
-                nameof(utilizador));
-
-        var tokenHandler = new JwtSecurityTokenHandler();
-        var chave = Encoding.UTF8.GetBytes(_tokenSecret);
-        var agora = DateTime.UtcNow;
-
-        var descricaoToken = new SecurityTokenDescriptor
-        {
-            Subject = new ClaimsIdentity(new[]
-            {
-                new Claim(
-                    ClaimTypes.NameIdentifier,
-                    utilizador.Id.ToString(
-                        CultureInfo.InvariantCulture)),
-
-                new Claim(
-                    ClaimTypes.Email,
-                    utilizador.EmailNormalizado),
-
-                new Claim(
-                    ClaimTypes.Role,
-                    utilizador.Perfil.ToString()),
-
-                new Claim(
-                    JwtRegisteredClaimNames.Jti,
-                    Guid.NewGuid().ToString("N"))
-            }),
-
-            Issuer = _issuer,
-            Audience = _audience,
-            IssuedAt = agora,
-            NotBefore = agora,
-            Expires = agora.AddDays(7),
-
-            SigningCredentials = new SigningCredentials(
-                new SymmetricSecurityKey(chave),
-                SecurityAlgorithms.HmacSha256)
-        };
-
-        var token = tokenHandler.CreateToken(descricaoToken);
-
-        return tokenHandler.WriteToken(token);
+        _repo = repo; _palavrasPasse = palavrasPasse; _tokens = tokens; _sessoes = sessoes;
     }
+
+    public async Task<SessaoRespostaDTO> LoginAsync(LoginDTO dto)
+    {
+        if (dto == null || string.IsNullOrWhiteSpace(dto.Email) || string.IsNullOrEmpty(dto.PalavraPasse))
+            throw new ArgumentException("Email e palavra-passe obrigatórios.");
+        if (dto.Plataforma is not ("Web" or "Mobile"))
+            throw new ArgumentException("Plataforma inválida.");
+
+        var user = await _repo.ObterUserEmail(dto.Email.Trim().ToLowerInvariant());
+        if (user == null || string.IsNullOrWhiteSpace(user.PasswordHash))
+            throw new UnauthorizedAccessException("Credenciais inválidas.");
+        var resultado = _palavrasPasse.VerificarHash(user, user.PasswordHash, dto.PalavraPasse);
+        if (resultado is not (ResultadoVerificacaoPalavraPasse.Valida or ResultadoVerificacaoPalavraPasse.RequerAtualizacao))
+            throw new UnauthorizedAccessException("Credenciais inválidas.");
+        if (!user.Ativo) throw new AcessoNegadoException("Conta desativada.");
+        if (!PlataformaPermitida(user.Perfil, dto.Plataforma))
+            throw new AcessoNegadoException("Perfil sem acesso à plataforma indicada.");
+        if (resultado == ResultadoVerificacaoPalavraPasse.RequerAtualizacao)
+        {
+            user.SetPasswordHash(_palavrasPasse.GerarHash(user, dto.PalavraPasse));
+            await _repo.GuardarAlteracoes();
+        }
+        var token = _tokens.Criar(user);
+        _sessoes.Criar(token.Id, new SessaoAutenticada
+        {
+            UtilizadorId = user.Id, Perfil = user.Perfil.ToString(), Plataforma = dto.Plataforma
+        }, token.ExpiraEm);
+        return AutenticacaoMapper.ParaSessaoRespostaDTO(token, user);
+    }
+
+    public async Task<SessaoAutenticada?> ValidarAsync(string tokenId, long id)
+    {
+        var sessao = _sessoes.Obter(tokenId);
+        if (sessao == null || sessao.UtilizadorId != id) return null;
+        var user = await _repo.ObterUserId(id);
+        if (user == null || user.Perfil.ToString() != sessao.Perfil ||
+            !PlataformaPermitida(user.Perfil, sessao.Plataforma))
+        {
+            _sessoes.Remover(tokenId);
+            return null;
+        }
+        if (!user.Ativo)
+        {
+            _sessoes.Remover(tokenId);
+            throw new AcessoNegadoException("Conta desativada.");
+        }
+        return sessao;
+    }
+    public void Logout(string tokenId) => _sessoes.Remover(tokenId);
+    public async Task<UtilizadorAutenticadoDTO> ObterAtualAsync(long id)
+    {
+        var user = await _repo.ObterUserId(id)
+            ?? throw new UnauthorizedAccessException("Sessão inválida.");
+        if (!user.Ativo) throw new AcessoNegadoException("Conta desativada.");
+        return UtilizadorMapper.ParaUtilizadorAutenticadoDTO(user);
+    }
+    private static bool PlataformaPermitida(Perfil perfil, string plataforma) => perfil switch
+    {
+        Perfil.Administrador or Perfil.Licitador => plataforma == "Web",
+        Perfil.GestorStock => plataforma is "Web" or "Mobile",
+        Perfil.Operador => plataforma == "Mobile",
+        _ => false
+    };
 }
