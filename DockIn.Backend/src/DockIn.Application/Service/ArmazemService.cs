@@ -3,6 +3,7 @@ using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Armazem;
 using DockIn.Application.Mapper;
+using DockIn.Domain.Exceptions;
 using DockIn.Domain.Models;
 
 namespace DockIn.Application.Service;
@@ -18,9 +19,26 @@ public sealed class ArmazemService : IArmazemService
         _armazemRepository = armazemRepository;
     }
 
-    public async Task<ArmazemDto> CriarAsync(CriarArmazemDto dto)
+    public async Task<ArmazemDto> CriarAsync(CriarArmazemDto? dto)
     {
         ArgumentNullException.ThrowIfNull(dto);
+
+        if (string.IsNullOrWhiteSpace(dto.Nome))
+        {
+            throw new ErroAplicacaoException(
+                TipoErroAplicacao.Validacao,
+                "O nome do armazém é obrigatório.",
+                "nome");
+        }
+
+        if (dto.Descricao is not null &&
+            string.IsNullOrWhiteSpace(dto.Descricao))
+        {
+            throw new ErroAplicacaoException(
+                TipoErroAplicacao.Validacao,
+                "A descrição, quando fornecida, não pode estar vazia.",
+                "descricao");
+        }
 
         var armazem = ArmazemMapper.ParaModelo(dto);
 
@@ -31,23 +49,25 @@ public sealed class ArmazemService : IArmazemService
 
     public async Task<ArmazemDto> AtualizarAsync(
         long id,
-        AtualizarArmazemDto dto)
+        AtualizarArmazemDto? dto)
     {
         ArgumentNullException.ThrowIfNull(dto);
 
         if (string.IsNullOrWhiteSpace(dto.Nome))
         {
-            throw new ArgumentException(
+            throw new ErroAplicacaoException(
+                TipoErroAplicacao.Validacao,
                 "O nome do armazém é obrigatório.",
-                nameof(dto.Nome));
+                "nome");
         }
 
         if (dto.Descricao is not null &&
             string.IsNullOrWhiteSpace(dto.Descricao))
         {
-            throw new ArgumentException(
+            throw new ErroAplicacaoException(
+                TipoErroAplicacao.Validacao,
                 "A descrição, quando fornecida, não pode estar vazia.",
-                nameof(dto.Descricao));
+                "descricao");
         }
 
         var armazem = await ObterEntidadePorIdAsync(id);
@@ -67,9 +87,10 @@ public sealed class ArmazemService : IArmazemService
 
         if (dto.Ativo is null)
         {
-            throw new ArgumentException(
+            throw new ErroAplicacaoException(
+                TipoErroAplicacao.PedidoInvalido,
                 "O estado do armazém é obrigatório.",
-                nameof(dto.Ativo));
+                "ativo");
         }
 
         var armazem = await ObterEntidadePorIdAsync(id);
@@ -101,14 +122,15 @@ public sealed class ArmazemService : IArmazemService
         ArgumentNullException.ThrowIfNull(filtro);
 
         if (filtro.NumeroPagina < 1 ||
-            filtro.TamanhoPagina is < 1 or > 100)
-        {
-            throw new ArgumentOutOfRangeException(
-                filtro.NumeroPagina < 1
-                    ? nameof(filtro.NumeroPagina)
-                    : nameof(filtro.TamanhoPagina),
-                "Os parâmetros de paginação são inválidos.");
-        }
+        filtro.TamanhoPagina is < 1 or > 100)
+    {
+        throw new ErroAplicacaoException(
+            TipoErroAplicacao.PedidoInvalido,
+            "Os parâmetros de paginação são inválidos.",
+            filtro.NumeroPagina < 1
+                ? "numeroPagina"
+                : "tamanhoPagina");
+    }
 
         var pesquisa = string.IsNullOrWhiteSpace(filtro.Pesquisa)
             ? null
@@ -135,16 +157,18 @@ public sealed class ArmazemService : IArmazemService
     {
         if (id <= 0)
         {
-            throw new ArgumentOutOfRangeException(
-                nameof(id),
-                "O identificador do armazém deve ser positivo.");
+            throw new ErroAplicacaoException(
+                TipoErroAplicacao.PedidoInvalido,
+                "O identificador do armazém deve ser positivo.",
+                "id");
         }
 
         var armazem = await _armazemRepository.ObterPorIdAsync(id);
 
         if (armazem is null)
         {
-            throw new KeyNotFoundException(
+            throw new ErroAplicacaoException(
+                TipoErroAplicacao.NaoEncontrado,
                 "O armazém indicado não foi encontrado.");
         }
 

@@ -1,6 +1,7 @@
 using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos.Armazem;
 using DockIn.Application.Service;
+using DockIn.Domain.Exceptions;
 using DockIn.Domain.Models;
 using Moq;
 using Xunit;
@@ -64,7 +65,9 @@ public sealed class ArmazemServiceTests
 
     [Theory]
     [InlineData(null, null, "nome")]
+    [InlineData("", null, "nome")]
     [InlineData("   ", null, "nome")]
+    [InlineData("Armazém Norte", "", "descricao")]
     [InlineData("Armazém Norte", "   ", "descricao")]
     public async Task CriarAsync_ComDadosInvalidos_NaoDevePersistir(
         string? nome,
@@ -77,10 +80,40 @@ public sealed class ArmazemServiceTests
         var service = new ArmazemService(repository.Object);
         var dto = new CriarArmazemDto(nome, descricao);
 
-        var erro = await Assert.ThrowsAsync<ArgumentException>(
+        var erro = await Assert.ThrowsAsync<ErroAplicacaoException>(
             () => service.CriarAsync(dto));
 
-        Assert.Equal(campoEsperado, erro.ParamName);
+        Assert.Equal(TipoErroAplicacao.Validacao, erro.Tipo);
+        Assert.Equal(campoEsperado, erro.Campo);
+
+        repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task CriarAsync_ComErroDeArgumentoNoRepositorio_DevePropagarFalha()
+    {
+        var repository = new Mock<IArmazemRepository>(
+            MockBehavior.Strict);
+
+        var falha = new ArgumentException(
+            "Erro interno simulado no repositório.");
+
+        repository
+            .Setup(r => r.AdicionarAsync(It.IsAny<Armazem>()))
+            .ThrowsAsync(falha);
+
+        var service = new ArmazemService(repository.Object);
+
+        var erro = await Assert.ThrowsAsync<ArgumentException>(
+            () => service.CriarAsync(
+                new CriarArmazemDto("Armazém Norte", null)));
+
+        Assert.Same(falha, erro);
+
+        repository.Verify(
+            r => r.AdicionarAsync(It.IsAny<Armazem>()),
+            Times.Once);
+
         repository.VerifyNoOtherCalls();
     }
 
@@ -184,10 +217,11 @@ public sealed class ArmazemServiceTests
 
         var service = new ArmazemService(repository.Object);
 
-        var erro = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+        var erro = await Assert.ThrowsAsync<ErroAplicacaoException>(
             () => service.ObterPorIdAsync(id));
 
-        Assert.Equal("id", erro.ParamName);
+        Assert.Equal(TipoErroAplicacao.PedidoInvalido, erro.Tipo);
+        Assert.Equal("id", erro.Campo);
         repository.VerifyNoOtherCalls();
     }
 
@@ -203,8 +237,11 @@ public sealed class ArmazemServiceTests
 
         var service = new ArmazemService(repository.Object);
 
-        await Assert.ThrowsAsync<KeyNotFoundException>(
+        var erro = await Assert.ThrowsAsync<ErroAplicacaoException>(
             () => service.ObterPorIdAsync(42L));
+
+        Assert.Equal(TipoErroAplicacao.NaoEncontrado, erro.Tipo);
+        Assert.Null(erro.Campo);
 
         repository.Verify(
             r => r.ObterPorIdAsync(42L),
@@ -241,11 +278,11 @@ public sealed class ArmazemServiceTests
     }
 
     [Theory]
-    [InlineData(0, 30, "NumeroPagina")]
-    [InlineData(-1, 30, "NumeroPagina")]
-    [InlineData(1, 0, "TamanhoPagina")]
-    [InlineData(1, -1, "TamanhoPagina")]
-    [InlineData(1, 101, "TamanhoPagina")]
+    [InlineData(0, 30, "numeroPagina")]
+    [InlineData(-1, 30, "numeroPagina")]
+    [InlineData(1, 0, "tamanhoPagina")]
+    [InlineData(1, -1, "tamanhoPagina")]
+    [InlineData(1, 101, "tamanhoPagina")]
     public async Task ListarAsync_ComPaginacaoInvalida_NaoDeveConsultar(
         int numeroPagina,
         int tamanhoPagina,
@@ -262,10 +299,12 @@ public sealed class ArmazemServiceTests
             TamanhoPagina = tamanhoPagina
         };
 
-        var erro = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+        var erro = await Assert.ThrowsAsync<ErroAplicacaoException>(
             () => service.ListarAsync(filtro));
 
-        Assert.Equal(campoEsperado, erro.ParamName);
+        Assert.Equal(TipoErroAplicacao.PedidoInvalido, erro.Tipo);
+        Assert.Equal(campoEsperado, erro.Campo);
+
         repository.VerifyNoOtherCalls();
     }
 
@@ -457,9 +496,11 @@ public sealed class ArmazemServiceTests
     }
 
     [Theory]
-    [InlineData(null, null, "Nome")]
-    [InlineData("   ", null, "Nome")]
-    [InlineData("Armazém Sul", "   ", "Descricao")]
+    [InlineData(null, null, "nome")]
+    [InlineData("", null, "nome")]
+    [InlineData("   ", null, "nome")]
+    [InlineData("Armazém Sul", "", "descricao")]
+    [InlineData("Armazém Sul", "   ", "descricao")]
     public async Task AtualizarAsync_ComDadosInvalidos_NaoDeveConsultar(
         string? nome,
         string? descricao,
@@ -470,12 +511,14 @@ public sealed class ArmazemServiceTests
 
         var service = new ArmazemService(repository.Object);
 
-        var erro = await Assert.ThrowsAsync<ArgumentException>(
+        var erro = await Assert.ThrowsAsync<ErroAplicacaoException>(
             () => service.AtualizarAsync(
                 42L,
                 new AtualizarArmazemDto(nome, descricao)));
 
-        Assert.Equal(campoEsperado, erro.ParamName);
+        Assert.Equal(TipoErroAplicacao.Validacao, erro.Tipo);
+        Assert.Equal(campoEsperado, erro.Campo);
+
         repository.VerifyNoOtherCalls();
     }
 
@@ -490,12 +533,13 @@ public sealed class ArmazemServiceTests
 
         var service = new ArmazemService(repository.Object);
 
-        var erro = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+        var erro = await Assert.ThrowsAsync<ErroAplicacaoException>(
             () => service.AtualizarAsync(
                 id,
                 new AtualizarArmazemDto("Armazém Sul", null)));
 
-        Assert.Equal("id", erro.ParamName);
+        Assert.Equal(TipoErroAplicacao.PedidoInvalido, erro.Tipo);
+        Assert.Equal("id", erro.Campo);
         repository.VerifyNoOtherCalls();
     }
 
@@ -511,10 +555,13 @@ public sealed class ArmazemServiceTests
 
         var service = new ArmazemService(repository.Object);
 
-        await Assert.ThrowsAsync<KeyNotFoundException>(
+        var erro = await Assert.ThrowsAsync<ErroAplicacaoException>(
             () => service.AtualizarAsync(
                 42L,
                 new AtualizarArmazemDto("Armazém Sul", null)));
+
+        Assert.Equal(TipoErroAplicacao.NaoEncontrado, erro.Tipo);
+        Assert.Null(erro.Campo);
 
         repository.Verify(
             r => r.ObterPorIdAsync(42L),
@@ -638,12 +685,14 @@ public sealed class ArmazemServiceTests
 
         var service = new ArmazemService(repository.Object);
 
-        var erro = await Assert.ThrowsAsync<ArgumentException>(
+        var erro = await Assert.ThrowsAsync<ErroAplicacaoException>(
             () => service.AlterarEstadoAsync(
                 42L,
                 new AlterarEstadoArmazemDto(null)));
 
-        Assert.Equal("Ativo", erro.ParamName);
+        Assert.Equal(TipoErroAplicacao.PedidoInvalido, erro.Tipo);
+        Assert.Equal("ativo", erro.Campo);
+
         repository.VerifyNoOtherCalls();
     }
 
@@ -658,12 +707,13 @@ public sealed class ArmazemServiceTests
 
         var service = new ArmazemService(repository.Object);
 
-        var erro = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+        var erro = await Assert.ThrowsAsync<ErroAplicacaoException>(
             () => service.AlterarEstadoAsync(
                 id,
                 new AlterarEstadoArmazemDto(false)));
 
-        Assert.Equal("id", erro.ParamName);
+        Assert.Equal(TipoErroAplicacao.PedidoInvalido, erro.Tipo);
+        Assert.Equal("id", erro.Campo);
         repository.VerifyNoOtherCalls();
     }
 
@@ -679,10 +729,13 @@ public sealed class ArmazemServiceTests
 
         var service = new ArmazemService(repository.Object);
 
-        await Assert.ThrowsAsync<KeyNotFoundException>(
+        var erro = await Assert.ThrowsAsync<ErroAplicacaoException>(
             () => service.AlterarEstadoAsync(
                 42L,
                 new AlterarEstadoArmazemDto(false)));
+
+        Assert.Equal(TipoErroAplicacao.NaoEncontrado, erro.Tipo);
+        Assert.Null(erro.Campo);
 
         repository.Verify(
             r => r.ObterPorIdAsync(42L),
