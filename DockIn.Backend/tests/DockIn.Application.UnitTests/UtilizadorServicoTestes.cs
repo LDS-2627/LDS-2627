@@ -1,4 +1,4 @@
-﻿using DockIn.Application.DTOs;
+using DockIn.Application.DTOs;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Servicos;
@@ -13,10 +13,18 @@ public class UtilizadorServicoTestes
     private readonly Mock<IUtilizadorRepository> _repo = new();
     private readonly Mock<IPalavraPasseService> _hasher = new();
     private readonly Mock<IAutorizacao> _autorizacao = new();
-    private UtilizadorServico Sut() => new(_repo.Object, _hasher.Object, _autorizacao.Object);
+    private UtilizadorServico Sut()
+    {
+        return new(_repo.Object, _hasher.Object, _autorizacao.Object);
+    }
 
-    private static CriarUtilizadorDTO Dados() => new()
-        { Nome = " Ana ", Email = " ANA@dockin.local ", PalavraPasse = " segredo ", Perfil = Perfil.Operador };
+    private static CriarUtilizadorDTO Dados()
+    {
+        return new()
+        {
+            Nome = " Ana ", Email = " ANA@dockin.local ", PalavraPasse = " segredo ", Perfil = Perfil.Operador
+        };
+    }
 
     private static Utilizador Conta(long id = 1, string email = "ana@dockin.local") {
         
@@ -121,7 +129,9 @@ public class UtilizadorServicoTestes
 
     [Fact]
     public async Task Obter_Inexistente_LancaNaoEncontrado()
-        => await Assert.ThrowsAsync<KeyNotFoundException>(() => Sut().ObterUtilizador(999));
+    {
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => Sut().ObterUtilizador(999));
+    }
 
     [Fact]
     public async Task Listar_EncaminhaFiltrosEPaginaEMapeiaTotal()

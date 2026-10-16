@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using DockIn.Application.DTOs;
 using DockIn.Application.Exceptions;
@@ -76,8 +76,15 @@ public class UtilizadorServico : IUtilizadorServico
         return UtilizadorMapper.ParaUtilizadorRespostaDTO(user);
     }
 
-    public Task<UtilizadorRespostaDTO> AtivarConta(long id) => AlterarEstado(id, true);
-    public Task<UtilizadorRespostaDTO> DesativarConta(long id) => AlterarEstado(id, false);
+    public Task<UtilizadorRespostaDTO> AtivarConta(long id)
+    {
+        return AlterarEstado(id, true);
+    }
+
+    public Task<UtilizadorRespostaDTO> DesativarConta(long id)
+    {
+        return AlterarEstado(id, false);
+    }
 
     public async Task<UtilizadorRespostaDTO> ObterUtilizador(long id)
     {

@@ -12,11 +12,15 @@ public class UtilizadoresController(IUtilizadorServico servico)
     [HttpGet]
     public async Task<ActionResult<PaginaUtilizadorDTO>> Listar([FromQuery] int numeroPagina = 1,
         [FromQuery] int tamanhoPagina = 30, [FromQuery] string? pesquisa = null, [FromQuery] bool? ativo = null)
-        => Ok(await servico.ListarUtilizadores(numeroPagina, tamanhoPagina, pesquisa, ativo));
+    {
+        return Ok(await servico.ListarUtilizadores(numeroPagina, tamanhoPagina, pesquisa, ativo));
+    }
 
     [HttpGet("{id}")]
     public async Task<ActionResult<UtilizadorRespostaDTO>> Obter(long id)
-        => Ok(await servico.ObterUtilizador(id));
+    {
+        return Ok(await servico.ObterUtilizador(id));
+    }
 
     [HttpPost]
     public async Task<ActionResult<UtilizadorRespostaDTO>> Criar(CriarUtilizadorDTO dto)
@@ -27,14 +31,20 @@ public class UtilizadoresController(IUtilizadorServico servico)
 
     [HttpPut("{id}")]
     public async Task<ActionResult<UtilizadorRespostaDTO>> Editar(long id, EditarUtilizadorDTO dto)
-        => Ok(await servico.EditarUtilizador(id, dto));
+    {
+        return Ok(await servico.EditarUtilizador(id, dto));
+    }
 
     [HttpPut("{id}/estado")]
     public async Task<ActionResult<UtilizadorRespostaDTO>> AlterarEstado(long id, AlterarEstadoDTO dto)
-        => Ok(await servico.AlterarEstado(id, dto.Ativo!.Value));
+    {
+        return Ok(await servico.AlterarEstado(id, dto.Ativo!.Value));
+    }
 
     // Extensão da API v01 para satisfazer a alteração de perfil da I020.
     [HttpPut("{id}/perfil")]
     public async Task<ActionResult<UtilizadorRespostaDTO>> AlterarPerfil(long id, AlterarPerfilDTO dto)
-        => Ok(await servico.AlterarPerfil(id, dto.Perfil!.Value));
+    {
+        return Ok(await servico.AlterarPerfil(id, dto.Perfil!.Value));
+    }
 }

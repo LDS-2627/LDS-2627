@@ -19,8 +19,13 @@ public static class DependencyInjection
         var issuer = configuration["Jwt:Issuer"] ?? "DockIn";
         var audience = configuration["Jwt:Audience"] ?? "DockInClientes";
 
-        services.AddAuthorization(options => options.AddPolicy("AdministradorWeb", policy =>
-            policy.RequireAuthenticatedUser().RequireRole("Administrador").RequireClaim("plataforma", "Web")));
+        services.AddAuthorization(options =>
+        {
+            options.AddPolicy("AdministradorWeb", policy =>
+            {
+                policy.RequireAuthenticatedUser().RequireRole("Administrador").RequireClaim("plataforma", "Web");
+            });
+        });
         services.AddScoped<ValidarSessaoEvents>();
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

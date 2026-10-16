@@ -12,7 +12,10 @@ public sealed class ApplicationDbContext : DbContext
     {
     }
 
-    public DbSet<Utilizador> Utilizadores => Set<Utilizador>();
+    public DbSet<Utilizador> Utilizadores
+    {
+        get { return Set<Utilizador>(); }
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

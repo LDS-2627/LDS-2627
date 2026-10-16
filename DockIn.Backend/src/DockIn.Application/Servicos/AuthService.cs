@@ -1,4 +1,4 @@
-﻿using DockIn.Application.DTOs;
+using DockIn.Application.DTOs;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Mappers;
@@ -63,7 +63,10 @@ public class AuthService : IAuthService {
         }
         return sessao;
     }
-    public void Logout(string tokenId) => _sessoes.Remover(tokenId);
+    public void Logout(string tokenId)
+    {
+        _sessoes.Remover(tokenId);
+    }
     public async Task<UtilizadorAutenticadoDTO> ObterAtualAsync(long id)
     {
         var user = await _repo.ObterUserId(id)
@@ -71,11 +74,19 @@ public class AuthService : IAuthService {
         if (!user.Ativo) throw new AcessoNegadoException("Conta desativada.");
         return UtilizadorMapper.ParaUtilizadorAutenticadoDTO(user);
     }
-    private static bool PlataformaPermitida(Perfil perfil, string plataforma) => perfil switch
+    private static bool PlataformaPermitida(Perfil perfil, string plataforma)
     {
-        Perfil.Administrador or Perfil.Licitador => plataforma == "Web",
-        Perfil.GestorStock => plataforma is "Web" or "Mobile",
-        Perfil.Operador => plataforma == "Mobile",
-        _ => false
-    };
+        switch (perfil)
+        {
+            case Perfil.Administrador:
+            case Perfil.Licitador:
+                return plataforma == "Web";
+            case Perfil.GestorStock:
+                return plataforma is "Web" or "Mobile";
+            case Perfil.Operador:
+                return plataforma == "Mobile";
+            default:
+                return false;
+        }
+    }
 }

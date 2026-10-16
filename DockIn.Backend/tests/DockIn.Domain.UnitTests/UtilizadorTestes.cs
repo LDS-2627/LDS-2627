@@ -34,11 +34,15 @@ public class UtilizadorTests
 
     [Fact]
     public void Criar_HashVazia_Recusa()
-        => Assert.Throws<ArgumentException>(() => Utilizador.Criar("Ana", "ana@dockin.local", " ", Perfil.Operador));
+    {
+        Assert.Throws<ArgumentException>(() => Utilizador.Criar("Ana", "ana@dockin.local", " ", Perfil.Operador));
+    }
 
     [Fact]
     public void Criar_PerfilInvalido_Recusa()
-        => Assert.Throws<ArgumentOutOfRangeException>(() => Utilizador.Criar("Ana", "ana@dockin.local", (Perfil)999));
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => Utilizador.Criar("Ana", "ana@dockin.local", (Perfil)999));
+    }
 
     [Fact]
     public void AlterarDados_NormalizaEPreservaHashPerfilEEstado() {
@@ -94,5 +98,8 @@ public class UtilizadorTests
         Assert.Equal("hash", user.PasswordHash);
     }
 
-    private static Utilizador Conta() => Utilizador.Criar("Ana", "ana@dockin.local", "hash", Perfil.Operador);
+    private static Utilizador Conta()
+    {
+        return Utilizador.Criar("Ana", "ana@dockin.local", "hash", Perfil.Operador);
+    }
 }

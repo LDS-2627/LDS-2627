@@ -14,10 +14,18 @@ public class AuthServiceTestes
     private readonly Mock<IPalavraPasseService> _hasher = new();
     private readonly Mock<ITokenService> _tokens = new();
     private readonly Mock<ISessoesStore> _sessoes = new();
-    private AuthService Sut() => new(_repo.Object, _hasher.Object, _tokens.Object, _sessoes.Object);
+    private AuthService Sut()
+    {
+        return new(_repo.Object, _hasher.Object, _tokens.Object, _sessoes.Object);
+    }
 
-    private static LoginDTO Login(string plataforma = "Web") => new()
-        { Email = " ANA@dockin.local ", PalavraPasse = " segredo ", Plataforma = plataforma };
+    private static LoginDTO Login(string plataforma = "Web")
+    {
+        return new()
+        {
+            Email = " ANA@dockin.local ", PalavraPasse = " segredo ", Plataforma = plataforma
+        };
+    }
 
     private Utilizador Preparar(Perfil perfil = Perfil.Administrador) {
         

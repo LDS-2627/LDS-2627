@@ -12,7 +12,9 @@ public class AuthController(IAuthService auth) : ControllerBase
 {
     [AllowAnonymous, HttpPost("sessoes")]
     public async Task<ActionResult<SessaoRespostaDTO>> Login(LoginDTO dto)
-        => Ok(await auth.LoginAsync(dto));
+    {
+        return Ok(await auth.LoginAsync(dto));
+    }
 
     [Authorize, HttpDelete("sessao")]
     public IActionResult Logout()

@@ -22,11 +22,16 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 });
 
 builder.Services.Configure<ApiBehaviorOptions>(options =>
-    options.InvalidModelStateResponseFactory = context => new BadRequestObjectResult(new Problema(
-        "PEDIDO_INVALIDO", "Verifique os dados enviados.", context.HttpContext.TraceIdentifier,
-        context.ModelState.Where(x => x.Value?.Errors.Count > 0).ToDictionary(x => x.Key,
-            x => x.Value!.Errors.Select(e => string.IsNullOrEmpty(e.ErrorMessage) ? "Valor inválido." : e.ErrorMessage)
-                .ToArray()))));
+{
+    options.InvalidModelStateResponseFactory = context =>
+    {
+        return new BadRequestObjectResult(new Problema(
+            "PEDIDO_INVALIDO", "Verifique os dados enviados.", context.HttpContext.TraceIdentifier,
+            context.ModelState.Where(x => x.Value?.Errors.Count > 0).ToDictionary(x => x.Key,
+                x => x.Value!.Errors.Select(e => string.IsNullOrEmpty(e.ErrorMessage) ? "Valor inválido." : e.ErrorMessage)
+                    .ToArray())));
+    };
+});
 
 var app = builder.Build();
 
