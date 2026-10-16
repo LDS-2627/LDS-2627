@@ -1,0 +1,138 @@
+{
+  "info": {
+    "_postman_id": "20289688-bc4b-4463-89f5-8fc7239b15a9",
+    "name": "I024 — Postman",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Pedidos essenciais. Executar pela ordem indicada após configurar a API; resultados não executados nesta preparação."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:5080"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Existências A: artigos e unidades",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/localizacoes/101/existencias"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const j=pm.response.json();",
+              "pm.test(\"Stock positivo e dois artigos\",()=>{pm.expect(j.temStock).to.eql(true);pm.expect(j.existencias.length).to.eql(2);pm.expect(j.existencias.map(x=>x.unidade)).to.have.members([\"Unidade\",\"Quilograma\"]);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 B inativa e quantidade zero",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/localizacoes/102/existencias"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const j=pm.response.json();",
+              "pm.test(\"Zero preserva registo\",()=>{pm.expect(j.ativa).to.eql(false);pm.expect(j.temStock).to.eql(false);pm.expect(j.temRegistos).to.eql(true);pm.expect(j.existencias[0].quantidade).to.eql(0);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 D sem registos",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/localizacoes/104/existencias"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const j=pm.response.json();",
+              "pm.test(\"Vazia\",()=>{pm.expect(j.temStock).to.eql(false);pm.expect(j.temRegistos).to.eql(false);pm.expect(j.existencias).to.eql([]);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Adjacências diretas A",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/localizacoes/101/adjacentes/existencias"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const j=pm.response.json();",
+              "pm.test(\"Apenas B, sem C indireta\",()=>{pm.expect(j.adjacentes.map(x=>x.localizacaoId)).to.eql([102]);pm.expect(j.adjacentes[0].existencias[0].quantidade).to.eql(0);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Localização inexistente",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/localizacoes/999999/existencias"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 ID inválido",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/localizacoes/0/existencias"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
