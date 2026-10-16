@@ -1,7 +1,11 @@
 using DockIn.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using DockIn.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AdicionarInfrastutura(builder.Configuration);
+builder.Services.AddControllers();
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
@@ -14,6 +18,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 });
 
 var app = builder.Build();
+app.MapControllers();
 
 app.Run();
 
