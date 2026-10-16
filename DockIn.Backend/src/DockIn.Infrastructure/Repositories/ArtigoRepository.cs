@@ -31,15 +31,21 @@ public sealed class ArtigoRepository : IArtigoRepository
     {
 
         IQueryable<Artigo> query = _context.Artigos
-            .AsNoTracking()
-            .Where(c => c.Nome.Contains(pesquisa ?? string.Empty));
+            .AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(pesquisa))
+        {
+            var termo = pesquisa.Trim().ToLowerInvariant();
+
+            query = query.Where(a =>
+                a.Nome.ToLower().Contains(termo));
+        }
 
         if (ativo.HasValue)
         {
-            query = query.Where(artigo =>
-                artigo.Ativo == ativo.Value);
+            query = query.Where(a => a.Ativo == ativo.Value);
         }
-
+        
         var total = await query.LongCountAsync();
 
         var itens = await query
@@ -58,6 +64,21 @@ public sealed class ArtigoRepository : IArtigoRepository
 
         await _context.SaveChangesAsync();
     }
+
+    
+    public async Task<bool> ExisteNomeAsync(
+        string nome,
+        long? excluirId = null)
+    {
+        var nomeNormalizado = nome.Trim().ToLower();
+
+        return await _context.Artigos
+            .AsNoTracking()
+            .AnyAsync(a =>
+                a.Nome.ToLower() == nomeNormalizado &&
+                (!excluirId.HasValue || a.Id != excluirId.Value));
+    }
+
 
     public async Task AtualizarAsync(Artigo artigo)
     {

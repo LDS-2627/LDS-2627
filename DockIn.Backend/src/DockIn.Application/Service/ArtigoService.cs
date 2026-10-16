@@ -27,7 +27,8 @@ public sealed class ArtigoService : IArtigoService
         var unidade = ConverterUnidade(dto.Unidade);
         var minimo = ConverterQuantidade(dto.NivelMinimoStock);
 
-        PoliticaQuantidade.ValidarQuantidade(unidade, minimo);
+        ValidarQuantidade(unidade, minimo);
+        await ValidarNomeDuplicadoAsync(dto.Nome);
 
         var artigo = ArtigoMapper.ParaModelo(
             dto.Nome,
@@ -87,8 +88,7 @@ public sealed class ArtigoService : IArtigoService
         var unidade = ConverterUnidade(dto.Unidade);
         var minimo = ConverterQuantidade(dto.NivelMinimoStock);
 
-        // Validar os novos valores antes de alterar a entidade.
-        PoliticaQuantidade.ValidarQuantidade(unidade, minimo);
+        ValidarQuantidade(unidade, minimo);
 
         var artigo = await ObterEntidadePorIdAsync(id);
 
@@ -107,7 +107,7 @@ public sealed class ArtigoService : IArtigoService
             }
         }
 
-        // A entidade mantém os métodos do modelo aprovado.
+        await ValidarNomeDuplicadoAsync(dto.Nome, id);
         artigo.AlterarDados(dto.Nome, dto.Descricao);
 
         if (artigo.Unidade != unidade)
@@ -130,7 +130,15 @@ public sealed class ArtigoService : IArtigoService
 
         var artigo = await ObterEntidadePorIdAsync(id);
 
-        if (artigo.Ativo)
+        if (dto.Ativo is null)
+        {
+            throw new ErroArtigoException(
+                TipoErroArtigo.Validacao,
+                "PEDIDO_INVALIDO",
+                "O estado do artigo é obrigatório.");
+        }
+
+        if (dto.Ativo.Value)
         {
             artigo.Ativar();
         }
@@ -141,7 +149,7 @@ public sealed class ArtigoService : IArtigoService
 
         await _artigoRepository.AtualizarAsync(artigo);
 
-        return artigo.ParaDto();
+        return ArtigoMapper.ParaDto(artigo);
     }
 
     public async Task<PaginaDto<UnidadeMedidaDto>>
@@ -224,5 +232,45 @@ public sealed class ArtigoService : IArtigoService
         }
 
         return quantidade;
+    }
+
+    private async Task ValidarNomeDuplicadoAsync(
+        string nome,
+        long? excluirId = null)
+    {
+        if (await _artigoRepository.ExisteNomeAsync(
+            nome.Trim(), excluirId))
+        {
+            throw new ErroArtigoException(
+                TipoErroArtigo.Conflito,
+                "ARTIGO_NOME_DUPLICADO",
+                "Já existe um artigo com esse nome.");
+        }
+    }
+
+    private static void ValidarQuantidade(
+        UnidadeMedida unidade,
+        decimal quantidade)
+    {
+        try
+        {
+            PoliticaQuantidade.ValidarQuantidade(unidade, quantidade);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            throw new ErroArtigoException(
+                TipoErroArtigo.Validacao,
+                "QUANTIDADE_INVALIDA",
+                "A quantidade deve estar entre 0 e 10^15 (exclusivo).",
+                "nivelMinimoStock");
+        }
+        catch (ArgumentException)
+        {
+            throw new ErroArtigoException(
+                TipoErroArtigo.Validacao,
+                "PRECISAO_INVALIDA",
+                "A quantidade excede a precisão permitida.",
+                "nivelMinimoStock");
+        }
     }
 }

@@ -10,7 +10,7 @@ public sealed class ArtigoConfiguracao
 {
     public void Configure(EntityTypeBuilder<Artigo> builder)
     {
-        builder.ToTable("artigo");
+        builder.ToTable("artigo", "public");
 
         builder.HasKey(a => a.Id);
 

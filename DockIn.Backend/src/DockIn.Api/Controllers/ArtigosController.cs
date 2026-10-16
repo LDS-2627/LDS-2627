@@ -13,7 +13,6 @@ namespace DockIn.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("catalogo")]
-[Authorize(Policy = "AdministradorWeb")]
 [Produces("application/json")]
 public sealed class ArtigosController : ControllerBase
 {
@@ -84,10 +83,7 @@ public sealed class ArtigosController : ControllerBase
     {
         var artigo = await _artigoService.CriarAsync(dto);
 
-        return CreatedAtAction(
-            nameof(ObterPorIdAsync),
-            new { id = artigo.Id },
-            artigo);
+        return Created($"/catalogo/artigos/{artigo.Id}", artigo);
     }
 
     /// <summary>

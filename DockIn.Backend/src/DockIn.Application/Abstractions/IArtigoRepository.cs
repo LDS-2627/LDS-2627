@@ -23,4 +23,6 @@ public interface IArtigoRepository
     Task AdicionarAsync(Artigo artigo);
 
     Task AtualizarAsync(Artigo artigo);
+
+    Task<bool> ExisteNomeAsync(string nome, long? excluirId = null);
 }
