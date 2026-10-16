@@ -1,8 +1,0 @@
-name: DockIn — Testes locais
-values:
-  - key: baseUrl
-    value: 'http://localhost:5080'
-  - key: adminEmail
-    value: 'administrador@dockin.local'
-  - key: adminPassword
-    value: Admin123!''
