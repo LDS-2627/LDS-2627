@@ -1,5 +1,5 @@
 using DockIn.Domain.Entidades;
-using DockIn.Infrastructure.ModelConfigs;
+using DockIn.Infrastructure.Persistence.ModelConfigs;
 using Microsoft.EntityFrameworkCore;
 
 namespace DockIn.Infrastructure.Persistence;

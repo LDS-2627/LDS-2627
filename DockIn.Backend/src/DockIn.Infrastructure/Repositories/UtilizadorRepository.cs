@@ -15,7 +15,7 @@ public sealed class UtilizadorRepository : IUtilizadorRepository
     {
         _context = context;
     }
-    
+
     public Task<Utilizador?> ObterUserId(long id)
     {
         return _context.Utilizadores.SingleOrDefaultAsync(utilizador => utilizador.Id == id);

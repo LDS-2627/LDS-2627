@@ -2,7 +2,7 @@ using DockIn.Domain.Entidades;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace DockIn.Infrastructure.ModelConfigs;
+namespace DockIn.Infrastructure.Persistence.ModelConfigs;
 
 public sealed class UtilizadorConfig : IEntityTypeConfiguration<Utilizador>
 {

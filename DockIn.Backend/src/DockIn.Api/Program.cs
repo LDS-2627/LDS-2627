@@ -6,7 +6,7 @@ using DockIn.Application.Interfaces;
 using DockIn.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc;
 
-// dotnet run pode ser chamado da raiz ou da pasta da API.
+
 DotNetEnv.Env.TraversePath().NoClobber().Load();
 
 var builder = WebApplication.CreateBuilder(args);
@@ -28,7 +28,8 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
         return new BadRequestObjectResult(new Problema(
             "PEDIDO_INVALIDO", "Verifique os dados enviados.", context.HttpContext.TraceIdentifier,
             context.ModelState.Where(x => x.Value?.Errors.Count > 0).ToDictionary(x => x.Key,
-                x => x.Value!.Errors.Select(e => string.IsNullOrEmpty(e.ErrorMessage) ? "Valor inválido." : e.ErrorMessage)
+                x => x.Value!.Errors
+                    .Select(e => string.IsNullOrEmpty(e.ErrorMessage) ? "Valor inválido." : e.ErrorMessage)
                     .ToArray())));
     };
 });
@@ -36,7 +37,8 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 var app = builder.Build();
 
 app.UseMiddleware<ExcecoesMiddleware>();
-app.UseStatusCodePages(async context => {
+app.UseStatusCodePages(async context =>
+{
     var http = context.HttpContext;
     await http.Response.WriteAsJsonAsync(new Problema("ERRO_HTTP", "Pedido não processado.", http.TraceIdentifier));
 });
