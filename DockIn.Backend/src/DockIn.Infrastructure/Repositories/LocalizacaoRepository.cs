@@ -1,11 +1,11 @@
 using DockIn.Application.Abstractions;
-using DockIn.Domain.Entities;
+using DockIn.Domain.Models;
 using DockIn.Domain.Exceptions;
 using DockIn.Infrastructure.Persistence;
 
 namespace DockIn.Infrastructure.Repositories;
 
-public class LocalizacaoRepository(DadosI022EmMemoria dados) : ILocalizacaoRepository
+public class LocalizacaoRepository(DadosEmMemoria dados) : ILocalizacaoRepository
 {
     public Task<Localizacao?> ObterLocalizacao(long armazemId,long localizacaoId)
     {
@@ -43,4 +43,13 @@ public class LocalizacaoRepository(DadosI022EmMemoria dados) : ILocalizacaoRepos
 
     // Os objetos consultados são referências em memória. Não existe gravação em disco ou transação.
     public Task GuardarAlteracoes() => Task.CompletedTask;
+
+    public Task<IReadOnlyList<Localizacao>> ObterTodasAsync()
+    {
+        lock (dados.Sincronizacao) return Task.FromResult<IReadOnlyList<Localizacao>>(dados.Localizacoes.ToArray());
+    }
+    public Task<Localizacao?> ObterPorIdAsync(long id)
+    {
+        lock (dados.Sincronizacao) return Task.FromResult(dados.Localizacoes.SingleOrDefault(l => l.LocalizacaoId == id));
+    }
 }

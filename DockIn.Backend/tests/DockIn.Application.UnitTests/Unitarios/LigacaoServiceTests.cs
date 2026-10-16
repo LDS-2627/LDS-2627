@@ -1,3 +1,4 @@
+using DockIn.Domain.Exceptions;
 using Application.Tests.Apoio;
 namespace Application.Tests;
 public class LigacaoServiceTests
@@ -9,7 +10,7 @@ public class LigacaoServiceTests
         var a=await c.LocalizacaoService.CriarAsync(new(1,"A","Zona"));
         var b=await c.LocalizacaoService.CriarAsync(new(1,"B","Zona"));
         await c.LigacaoService.CriarAsync(new(1,a.LocalizacaoId,b.LocalizacaoId));
-        await Assert.ThrowsAsync<DomainException>(()=>c.LigacaoService.CriarAsync(new(1,b.LocalizacaoId,a.LocalizacaoId)));
+        await Assert.ThrowsAsync<LigacaoDuplicadaException>(()=>c.LigacaoService.CriarAsync(new(1,b.LocalizacaoId,a.LocalizacaoId)));
         Assert.Single(c.Ligacoes);
     }
     [Fact]
@@ -18,7 +19,7 @@ public class LigacaoServiceTests
         var c=new Cenario();
         var a=await c.LocalizacaoService.CriarAsync(new(1,"A","Zona"));
         var b=await c.LocalizacaoService.CriarAsync(new(2,"B","Zona"));
-        await Assert.ThrowsAsync<NotFoundException>(()=>c.LigacaoService.CriarAsync(new(1,a.LocalizacaoId,b.LocalizacaoId)));
+        await Assert.ThrowsAsync<LocalizacaoNaoEncontradaException>(()=>c.LigacaoService.CriarAsync(new(1,a.LocalizacaoId,b.LocalizacaoId)));
         Assert.Empty(c.Ligacoes);
     }
     [Fact]
@@ -26,7 +27,7 @@ public class LigacaoServiceTests
     {
         var c=new Cenario();
         var a=await c.LocalizacaoService.CriarAsync(new(1,"A","Zona"));
-        await Assert.ThrowsAsync<DomainException>(()=>c.LigacaoService.CriarAsync(new(1,a.LocalizacaoId,a.LocalizacaoId)));
+        await Assert.ThrowsAsync<LigacaoInvalidaException>(()=>c.LigacaoService.CriarAsync(new(1,a.LocalizacaoId,a.LocalizacaoId)));
         Assert.Empty(c.Ligacoes);
     }
     [Fact]

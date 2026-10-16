@@ -1,7 +1,6 @@
-﻿using DockIn.Domain.Models;
 using DockIn.Domain.Exceptions;
+using DockIn.Domain.Models;
 namespace Domain.Tests;
-
 public class LigacaoTests
 {
     [Fact]
@@ -28,4 +27,3 @@ public class LigacaoTests
         Assert.Throws<LigacaoInvalidaException>(() => new LigacaoLocalizacao(a,b));
     }
 }
-

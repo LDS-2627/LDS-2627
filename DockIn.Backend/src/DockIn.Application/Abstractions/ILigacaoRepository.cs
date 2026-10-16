@@ -1,4 +1,4 @@
-using DockIn.Domain.Entities;
+using DockIn.Domain.Models;
 namespace DockIn.Application.Abstractions;
 
 public interface ILigacaoRepository

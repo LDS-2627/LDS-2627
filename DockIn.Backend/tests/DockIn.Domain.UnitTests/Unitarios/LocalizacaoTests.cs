@@ -1,5 +1,6 @@
-﻿namespace Domain.Tests;
 using DockIn.Domain.Exceptions;
+namespace Domain.Tests;
+
 using DockIn.Domain.Models;
 using Xunit;
 
@@ -77,4 +78,3 @@ public class LocalizacaoTests
         Assert.Equal("Rack",localizacao.Tipo);
     }
 }
-

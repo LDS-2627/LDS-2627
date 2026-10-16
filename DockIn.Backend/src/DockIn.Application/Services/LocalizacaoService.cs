@@ -2,7 +2,7 @@ using DockIn.Domain.Exceptions;
 using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos.Localizacao;
 using DockIn.Application.Mappers;
-using DockIn.Domain.Entities;
+using DockIn.Domain.Models;
 
 public class LocalizacaoService
 {
@@ -75,5 +75,25 @@ public class LocalizacaoService
         var armazem = await _armazens.ObterArmazemPorId(id)
             ?? throw new NotFoundException("Armazém não encontrado.");
         if (!armazem.Ativo) throw new DomainException("O armazém está inativo.");
+    }
+
+    public async Task<LocalizacaoDto> ObterPorIdAsync(long id)
+    {
+        if (id <= 0) throw new LocalizacaoInvalidaException("Identificador inválido.");
+        var local = await _localizacoes.ObterPorIdAsync(id)
+            ?? throw new LocalizacaoNaoEncontradaException("Localização não encontrada.");
+        return local.ToDto();
+    }
+    public async Task<(IReadOnlyList<LocalizacaoDto> Itens, long Total)> ListarContratoAsync(
+        int numeroPagina, int tamanhoPagina, long? armazemId, bool? ativa)
+    {
+        if (numeroPagina < 1 || tamanhoPagina < 1 || tamanhoPagina > 100)
+            throw new LocalizacaoInvalidaException("Paginação inválida.");
+        var dados = (await _localizacoes.ObterTodasAsync())
+            .Where(l => !armazemId.HasValue || l.ArmazemId == armazemId.Value)
+            .Where(l => !ativa.HasValue || l.Ativo == ativa.Value).OrderBy(l => l.LocalizacaoId).ToArray();
+        var inicio = ((long)numeroPagina - 1) * tamanhoPagina;
+        return (inicio >= dados.LongLength ? Array.Empty<LocalizacaoDto>() :
+            dados.Skip((int)inicio).Take(tamanhoPagina).Select(l => l.ToDto()).ToArray(), dados.LongLength);
     }
 }

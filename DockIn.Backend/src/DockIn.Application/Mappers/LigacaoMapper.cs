@@ -1,5 +1,5 @@
 using DockIn.Application.Dtos.Ligacao;
-using DockIn.Domain.Entities;
+using DockIn.Domain.Models;
 namespace DockIn.Application.Mappers;
 
 public static class LigacaoMapper

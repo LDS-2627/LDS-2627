@@ -1,4 +1,4 @@
-using DockIn.Domain.Entities;
+using DockIn.Domain.Models;
 namespace Application.Tests.Apoio;
 internal class Cenario
 {

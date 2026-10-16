@@ -3,7 +3,7 @@ using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos.Ligacao;
 using DockIn.Application.Dtos.Localizacao;
 using DockIn.Application.Mappers;
-using DockIn.Domain.Entities;
+using DockIn.Domain.Models;
 
 public class LigacaoService
 {
@@ -75,5 +75,44 @@ public class LigacaoService
         var armazem = await _armazens.ObterArmazemPorId(id)
             ?? throw new NotFoundException("Armazém não encontrado.");
         if (exigirAtivo && !armazem.Ativo) throw new DomainException("O armazém está inativo.");
+    }
+
+    public async Task<(IReadOnlyList<LigacaoDto> Itens, long Total)> ListarContratoAsync(
+        int numeroPagina, int tamanhoPagina, long? armazemId)
+    {
+        if (numeroPagina < 1 || tamanhoPagina < 1 || tamanhoPagina > 100)
+            throw new LigacaoInvalidaException("Paginação inválida.");
+        if (armazemId.HasValue) await ExigirArmazem(armazemId.Value, false);
+        var todas = (await _ligacoes.ObterLigacoes(armazemId ?? 0))
+            .OrderBy(l => l.LocalizacaoAId).ThenBy(l => l.LocalizacaoBId).ToArray();
+        var inicio = ((long)numeroPagina - 1) * tamanhoPagina;
+        return (inicio >= todas.LongLength ? Array.Empty<LigacaoDto>() :
+            todas.Skip((int)inicio).Take(tamanhoPagina).Select(l => l.ToDto()).ToArray(), todas.LongLength);
+    }
+    public async Task<LigacaoDto> AssegurarAsync(long a, long b)
+    {
+        if (a <= 0 || b <= a) throw new LigacaoInvalidaException("O par deve ser canónico: A < B.");
+        var origem = await _localizacoes.ObterPorIdAsync(a)
+            ?? throw new LocalizacaoNaoEncontradaException("Origem não encontrada.");
+        var destino = await _localizacoes.ObterPorIdAsync(b)
+            ?? throw new LocalizacaoNaoEncontradaException("Destino não encontrado.");
+        if (origem.ArmazemId != destino.ArmazemId)
+            throw new LigacaoInvalidaException("Os extremos devem pertencer ao mesmo armazém.");
+        await ExigirArmazem(origem.ArmazemId, true);
+        var existente = await _ligacoes.ObterLigacao(a, b);
+        if (existente is not null) return existente.ToDto();
+        try { return await CriarAsync(new(origem.ArmazemId, a, b)); }
+        catch (LigacaoDuplicadaException)
+        {
+            return (await _ligacoes.ObterLigacao(a, b)
+                ?? throw new LigacaoNaoEncontradaException("Ligação não encontrada.")).ToDto();
+        }
+    }
+    public async Task RemoverContratoAsync(long a, long b)
+    {
+        if (a <= 0 || b <= a) throw new LigacaoInvalidaException("O par deve ser canónico: A < B.");
+        var origem = await _localizacoes.ObterPorIdAsync(a)
+            ?? throw new LocalizacaoNaoEncontradaException("Origem não encontrada.");
+        await RemoverAsync(origem.ArmazemId, a, b);
     }
 }

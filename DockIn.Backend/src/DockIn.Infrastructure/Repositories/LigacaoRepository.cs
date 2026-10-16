@@ -1,11 +1,11 @@
 using DockIn.Application.Abstractions;
-using DockIn.Domain.Entities;
+using DockIn.Domain.Models;
 using DockIn.Domain.Exceptions;
 using DockIn.Infrastructure.Persistence;
 
 namespace DockIn.Infrastructure.Repositories;
 
-public class LigacaoRepository(DadosI022EmMemoria dados) : ILigacaoRepository
+public class LigacaoRepository(DadosEmMemoria dados) : ILigacaoRepository
 {
     public Task<LigacaoLocalizacao?> ObterLigacao(long a,long b)
     {
@@ -16,7 +16,7 @@ public class LigacaoRepository(DadosI022EmMemoria dados) : ILigacaoRepository
     public Task<IEnumerable<LigacaoLocalizacao>> ObterLigacoes(long armazemId)
     {
         lock(dados.Sincronizacao)
-            return Task.FromResult<IEnumerable<LigacaoLocalizacao>>(dados.Ligacoes.Where(l=>l.ArmazemId==armazemId).ToList());
+            return Task.FromResult<IEnumerable<LigacaoLocalizacao>>(dados.Ligacoes.Where(l=>armazemId==0 || l.ArmazemId==armazemId).ToList());
     }
 
     public Task CriarLigacao(LigacaoLocalizacao ligacao)

@@ -1,5 +1,5 @@
 using DockIn.Application.Dtos.Localizacao;
-using DockIn.Domain.Entities;
+using DockIn.Domain.Models;
 namespace DockIn.Application.Mappers;
 
 public static class LocalizacaoMapper

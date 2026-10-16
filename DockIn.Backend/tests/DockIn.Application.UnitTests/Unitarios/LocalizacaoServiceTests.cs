@@ -1,3 +1,4 @@
+using DockIn.Domain.Exceptions;
 using Application.Tests.Apoio;
 namespace Application.Tests;
 public class LocalizacaoServiceTests
@@ -15,7 +16,7 @@ public class LocalizacaoServiceTests
     {
         var c = new Cenario();
         await c.LocalizacaoService.CriarAsync(new(1,"A","Rack"));
-        await Assert.ThrowsAsync<DomainException>(()=>c.LocalizacaoService.CriarAsync(new(1," A ","Rack")));
+        await Assert.ThrowsAsync<CodigoLocalizacaoDuplicadoException>(()=>c.LocalizacaoService.CriarAsync(new(1," A ","Rack")));
         Assert.Single(c.Localizacoes);
     }
     [Fact]
@@ -56,7 +57,7 @@ public class LocalizacaoServiceTests
         var c = new Cenario();
         await c.LocalizacaoService.CriarAsync(new(1,"A","Rack"));
         var b=await c.LocalizacaoService.CriarAsync(new(1,"B","Piso"));
-        await Assert.ThrowsAsync<DomainException>(()=>c.LocalizacaoService.AlterarAsync(1,b.LocalizacaoId,new("A","Zona")));
+        await Assert.ThrowsAsync<CodigoLocalizacaoDuplicadoException>(()=>c.LocalizacaoService.AlterarAsync(1,b.LocalizacaoId,new("A","Zona")));
         var resultado=await c.LocalizacaoService.ObterAsync(1,b.LocalizacaoId);
         Assert.Equal("B",resultado.Codigo);Assert.Equal("Piso",resultado.Tipo);
     }
@@ -64,7 +65,7 @@ public class LocalizacaoServiceTests
     public async Task PaginacaoInvalidaRecusada(int pagina,int tamanho)
     {
         var c = new Cenario();
-        await Assert.ThrowsAsync<DomainException>(()=>c.LocalizacaoService.ListarAsync(pagina,tamanho));
+        await Assert.ThrowsAsync<LocalizacaoInvalidaException>(()=>c.LocalizacaoService.ListarAsync(pagina,tamanho));
     }
     [Fact]
     public async Task CodigosDistintosPorMaiusculasPermitidos()
@@ -90,10 +91,10 @@ public class LocalizacaoServiceTests
     public async Task TipoVazioNaoCriaNemEditaLocalizacao()
     {
         var c = new Cenario();
-        await Assert.ThrowsAsync<DomainException>(()=>c.LocalizacaoService.CriarAsync(new(1,"A"," ")));
+        await Assert.ThrowsAsync<LocalizacaoInvalidaException>(()=>c.LocalizacaoService.CriarAsync(new(1,"A"," ")));
         Assert.Empty(c.Localizacoes);
         var a = await c.LocalizacaoService.CriarAsync(new(1,"A","Zona"));
-        await Assert.ThrowsAsync<DomainException>(()=>c.LocalizacaoService.AlterarAsync(1,a.LocalizacaoId,new("B"," ")));
+        await Assert.ThrowsAsync<LocalizacaoInvalidaException>(()=>c.LocalizacaoService.AlterarAsync(1,a.LocalizacaoId,new("B"," ")));
         Assert.Equal("A",c.Localizacoes.Single().Codigo);
         Assert.Equal("Zona",c.Localizacoes.Single().Tipo);
     }
