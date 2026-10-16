@@ -1,6 +1,6 @@
-namespace Domain.Tests;
-
-using DockIn.Domain.Entities;
+﻿namespace Domain.Tests;
+using DockIn.Domain.Exceptions;
+using DockIn.Domain.Models;
 using Xunit;
 
 public class LocalizacaoTests
@@ -21,7 +21,7 @@ public class LocalizacaoTests
     [InlineData(-1)]
     public void CriarLocalizacao_ComArmazemInvalido_DeveLancarDomainException(int armazemIdInvalido)
     {
-        Assert.Throws<DomainException>(() => new Localizacao(armazemIdInvalido, "A-01", "Rack"));
+        Assert.Throws<LocalizacaoInvalidaException>(() => new Localizacao(armazemIdInvalido, "A-01", "Rack"));
     }
 
     [Theory]
@@ -30,7 +30,7 @@ public class LocalizacaoTests
     [InlineData("   ")]
     public void CriarLocalizacao_SemCodigo_DeveLancarDomainException(string? codigoInvalido)
     {
-        Assert.Throws<DomainException>(() => new Localizacao(1, codigoInvalido!, "Rack"));
+        Assert.Throws<LocalizacaoInvalidaException>(() => new Localizacao(1, codigoInvalido!, "Rack"));
     }
 
     [Fact]
@@ -62,9 +62,9 @@ public class LocalizacaoTests
     [InlineData("   ")]
     public void TipoVazioRecusadoSemAlteracoes(string? tipo)
     {
-        Assert.Throws<DomainException>(() => new Localizacao(1,"A",tipo!));
+        Assert.Throws<LocalizacaoInvalidaException>(() => new Localizacao(1,"A",tipo!));
         var localizacao = new Localizacao(1,"A","Rack");
-        Assert.Throws<DomainException>(() => localizacao.AlterarDados("B",tipo!));
+        Assert.Throws<LocalizacaoInvalidaException>(() => localizacao.AlterarDados("B",tipo!));
         Assert.Equal("A",localizacao.Codigo);
         Assert.Equal("Rack",localizacao.Tipo);
     }
@@ -77,3 +77,4 @@ public class LocalizacaoTests
         Assert.Equal("Rack",localizacao.Tipo);
     }
 }
+

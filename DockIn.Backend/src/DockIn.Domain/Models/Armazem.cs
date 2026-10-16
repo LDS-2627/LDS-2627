@@ -1,4 +1,4 @@
-namespace DockIn.Domain.Entities
+namespace DockIn.Domain.Models
 {
     public class Armazem
     {

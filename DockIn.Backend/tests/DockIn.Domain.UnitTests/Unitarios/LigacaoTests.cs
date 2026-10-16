@@ -1,5 +1,7 @@
-using DockIn.Domain.Entities;
+﻿using DockIn.Domain.Models;
+using DockIn.Domain.Exceptions;
 namespace Domain.Tests;
+
 public class LigacaoTests
 {
     [Fact]
@@ -16,13 +18,14 @@ public class LigacaoTests
     public void RecusaLigacaoConsigoPropria()
     {
         var a = new Localizacao(1, 1, "A", "Zona", true);
-        Assert.Throws<DomainException>(() => new LigacaoLocalizacao(a,a));
+        Assert.Throws<LigacaoInvalidaException>(() => new LigacaoLocalizacao(a,a));
     }
     [Fact]
     public void RecusaArmazensDiferentes()
     {
         var a = new Localizacao(1, 1, "A", "Zona", true);
         var b = new Localizacao(2, 2, "B", "Zona", true);
-        Assert.Throws<DomainException>(() => new LigacaoLocalizacao(a,b));
+        Assert.Throws<LigacaoInvalidaException>(() => new LigacaoLocalizacao(a,b));
     }
 }
+

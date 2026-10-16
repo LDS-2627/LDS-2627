@@ -1,5 +1,5 @@
 using DockIn.Domain.Exceptions;
-namespace DockIn.Domain.Entities;
+namespace DockIn.Domain.Models;
 
 public class LigacaoLocalizacao
 {
