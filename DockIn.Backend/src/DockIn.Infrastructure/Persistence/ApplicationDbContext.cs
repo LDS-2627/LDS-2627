@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using DockIn.Domain.Models;
 
 namespace DockIn.Infrastructure.Persistence;
 
@@ -11,17 +12,14 @@ namespace DockIn.Infrastructure.Persistence;
 
 public sealed class ApplicationDbContext : DbContext
 {
-    private const string CatalogoUnidades = "UnidadeMedidaCatalogo";
-
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
     {
     }
 
-
+    public DbSet<Artigo> Artigos => Set<Artigo>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.HasDefaultSchema("public");
-
     }
 }

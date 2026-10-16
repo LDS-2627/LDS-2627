@@ -1,0 +1,29 @@
+using DockIn.Application.Abstractions;
+using DockIn.Application.Service;
+using DockIn.Infrastructure.Persistence;
+using DockIn.Infrastructure.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace DockIn.Infrastructure
+{
+    public static class DependecyInjection
+    {
+        public static IServiceCollection AdicionarInfrastutura(this IServiceCollection services,
+            IConfiguration configuration)
+        {
+            var connectionString = configuration.GetConnectionString("DefaultConnection");
+
+            services.AddDbContext<ApplicationDbContext>(options =>
+                options.UseNpgsql(connectionString));
+
+            //Repositórios
+            services.AddScoped<IArtigoRepository, ArtigoRepository>();
+
+            //Serviços
+            services.AddScoped<IArtigoService, ArtigoService>();
+            return services;
+        }
+    }
+}
