@@ -6,7 +6,6 @@ using Microsoft.Extensions.Configuration;
 
 namespace DockIn.Infrastructure.Persistence;
 
-// Arranque explícito, sem endpoint público e sem contornar permissões nos serviços de gestão.
 public sealed class AdministradorInicial(IUtilizadorRepository repo, IPalavraPasseService hasher, IConfiguration config)
 {
     public async Task CriarAsync()

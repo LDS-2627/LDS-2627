@@ -1,10 +1,15 @@
 using DockIn.Application.Exceptions;
+
 namespace DockIn.Api.Erros;
+
 public sealed class ExcecoesMiddleware(RequestDelegate next, ILogger<ExcecoesMiddleware> logger)
 {
     public async Task InvokeAsync(HttpContext context)
     {
-        try { await next(context); }
+        try
+        {
+            await next(context);
+        }
         catch (Exception ex) when (!context.Response.HasStarted)
         {
             var (status, codigo) = ex switch

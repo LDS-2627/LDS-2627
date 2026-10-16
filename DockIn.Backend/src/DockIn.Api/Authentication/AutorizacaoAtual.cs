@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
+
 namespace DockIn.Api.Authentication;
+
 public sealed class AutorizacaoAtual(IHttpContextAccessor accessor) : IAutorizacao
 {
     public void ExigirGestaoUtilizadores()

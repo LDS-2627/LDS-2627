@@ -5,10 +5,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace DockIn.Infrastructure.Persistence.Migrations
 {
-    /// <inheritdoc />
     public partial class CriarUtilizadores : Migration
     {
-        /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.EnsureSchema(
@@ -39,8 +37,7 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                 column: "email_normalizado",
                 unique: true);
         }
-
-        /// <inheritdoc />
+        
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(

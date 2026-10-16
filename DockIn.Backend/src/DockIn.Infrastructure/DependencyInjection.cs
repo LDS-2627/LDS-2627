@@ -22,10 +22,7 @@ public static class DependencyInjection
                     "Configurar ConnectionStrings__DockIn antes de utilizar a base de dados.");
             }
 
-            options.UseNpgsql(connectionString, postgres =>
-                {
-                    postgres.SetPostgresVersion(18, 0);
-                })
+            options.UseNpgsql(connectionString, postgres => { postgres.SetPostgresVersion(18, 0); })
                 .UseSnakeCaseNamingConvention();
         });
 

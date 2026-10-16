@@ -21,10 +21,12 @@ public static class DependencyInjection
 
         services.AddAuthorization(options =>
         {
-            options.AddPolicy("AdministradorWeb", policy =>
-            {
-                policy.RequireAuthenticatedUser().RequireRole("Administrador").RequireClaim("plataforma", "Web");
-            });
+            options.AddPolicy("AdministradorWeb",
+                policy =>
+                {
+                    policy.RequireAuthenticatedUser().RequireRole("Administrador")
+                        .RequireClaim("plataforma", "Web");
+                });
         });
         services.AddScoped<ValidarSessaoEvents>();
 
