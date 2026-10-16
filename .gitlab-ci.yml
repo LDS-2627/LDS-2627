@@ -8,7 +8,7 @@ workflow:
 stages: [build, analysis, test, quality, package]
 
 default:
-  image: mcr.microsoft.com/dotnet/sdk:10.0
+  image: mcr.microsoft.com/dotnet/sdk:10.0.401
   interruptible: true
   timeout: 20 minutes
   tags: [runner]
@@ -24,7 +24,7 @@ default:
   artifacts: &evidence
     when: always
     name: "$CI_JOB_NAME_SLUG-$CI_COMMIT_SHORT_SHA"
-    expire_in: never
+    expire_in: 30 days
     paths: [ci-results/metadata/]
 
 variables:
@@ -51,36 +51,70 @@ backend:format:
     - test -f .editorconfig || { echo 'Falta DockIn.Backend/.editorconfig'; exit 1; }
     - dotnet format DockIn.Backend.sln --verify-no-changes --no-restore
 
-
 .tests:
   extends: .dotnet
   stage: test
+  dependencies: []
   script:
+    - dotnet tool install trx2junit --tool-path "$CI_PROJECT_DIR/.ci-tools" --version 2.1.0
+    - dotnet build DockIn.Backend.sln --configuration Release --no-restore
     - |
       set -eu
+      assemblies="$CI_PROJECT_DIR/DockIn.Backend/src/DockIn.Api/bin/Release/net10.0"
+      for assembly in DockIn.Domain DockIn.Application DockIn.Infrastructure DockIn.Api; do
+        test -f "$assemblies/$assembly.dll"
+        test -f "$assemblies/$assembly.pdb"
+      done
+      if [ "$TEST_GROUP" = integration ]; then
+        attempt=0
+        until curl --fail --silent --show-error --connect-timeout 2 --max-time 3 http://docker:2375/_ping > /dev/null; do
+          attempt=$((attempt + 1))
+          if [ "$attempt" -ge 20 ]; then
+            echo 'DinD indisponivel: verificar privileged e rede do runner.' >&2
+            exit 1
+          fi
+          sleep 2
+        done
+      fi
       failed=0
+      raw="$CI_PROJECT_DIR/ci-results/$TEST_GROUP/raw"
+      mkdir -p "$raw"
       for project in $TEST_PROJECTS; do
         name=$(basename "$project" .csproj)
         results="$CI_PROJECT_DIR/ci-results/$TEST_GROUP/$name"
         mkdir -p "$results"
-        dotnet test "$project" --configuration Release --no-restore \
+        dotnet test "$project" --configuration Release --no-build --no-restore \
           --results-directory "$results" \
+          --logger 'trx;LogFileName=test-results.trx' \
+          --collect:"XPlat Code Coverage" \
           --settings coverage.runsettings \
+          -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.IncludeDirectory="$assemblies/" \
           || failed=1
-        coverage_report=$(find "$results" -name coverage.cobertura.xml -print -quit)
-        if [ -z "$coverage_report" ]; then
-          echo "Falta relatorio de cobertura de $name"
+        for format in cobertura opencover; do
+          coverage_report=$(find "$results" -name "coverage.$format.xml" -print -quit)
+          if [ -z "$coverage_report" ]; then
+            echo "Falta relatorio $format de $name"
+            failed=1
+          else
+            cp "$coverage_report" "$raw/$name.$format.xml"
+          fi
+        done
+        if [ ! -f "$results/test-results.trx" ]; then
+          echo "Falta resultado TRX de $name"
           failed=1
+        else
+          DOTNET_ROLL_FORWARD=Major "$CI_PROJECT_DIR/.ci-tools/trx2junit" "$results/test-results.trx" || failed=1
         fi
       done
       exit "$failed"
   artifacts:
     <<: *evidence
-    paths: [ci-results/]
+    paths: [ci-results/$TEST_GROUP/, ci-results/metadata/]
     reports:
+      junit: ci-results/$TEST_GROUP/**/test-results.xml
       coverage_report:
         coverage_format: cobertura
-        path: ci-results/**/coverage.cobertura.xml
+        path: ci-results/$TEST_GROUP/raw/*.cobertura.xml
 
 backend:unit-tests:
   extends: .tests
@@ -122,8 +156,9 @@ backend:coverage:
     - dotnet tool install dotnet-reportgenerator-globaltool --tool-path "$CI_PROJECT_DIR/.ci-tools" --version 5.5.11
     - >-
       "$CI_PROJECT_DIR/.ci-tools/reportgenerator"
-      "-reports:$CI_PROJECT_DIR/ci-results/$TEST_GROUP/**/coverage.cobertura.xml"
+      "-reports:$CI_PROJECT_DIR/ci-results/$TEST_GROUP/raw/*.cobertura.xml"
       "-targetdir:$CI_PROJECT_DIR/ci-results/coverage-$TEST_GROUP"
+      "-assemblyfilters:+DockIn.Domain;+DockIn.Application;+DockIn.Infrastructure;+DockIn.Api"
       "-reporttypes:Html;Cobertura;TextSummary"
       "--minimumCoverageThresholds:lineCoverage=$MIN_COVERAGE"
   artifacts:
@@ -135,7 +170,6 @@ backend:coverage:
       coverage_report:
         coverage_format: cobertura
         path: ci-results/coverage-$TEST_GROUP/Cobertura.xml
-
 
 backend:publish:
   extends: .dotnet
