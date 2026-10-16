@@ -3,6 +3,7 @@ namespace DockIn.Domain.Models;
 
 public class LigacaoLocalizacao
 {
+    private LigacaoLocalizacao() { }
     public long ArmazemId { get; private set; }
     public long LocalizacaoAId { get; private set; }
     public long LocalizacaoBId { get; private set; }

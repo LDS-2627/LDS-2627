@@ -1,59 +1,76 @@
+using DockIn.Application.Abstractions;
 using DockIn.Domain.Exceptions;
-using Application.Tests.Apoio;
+using DockIn.Domain.Models;
+using Moq;
 namespace Application.Tests;
+
 public class LigacaoServiceTests
 {
+    private readonly Mock<ILigacaoRepository> ligacoes = new(MockBehavior.Strict);
+    private readonly Mock<ILocalizacaoRepository> locais = new(MockBehavior.Strict);
+    private readonly Mock<IArmazemRepository> armazens = new(MockBehavior.Strict);
+    private readonly Armazem armazem = new(1, "Porto");
+    private readonly Localizacao a = new(10, 1, "A", "Zona", true);
+    private readonly Localizacao b = new(20, 1, "B", "Zona", true);
+    private readonly Localizacao c = new(30, 1, "C", "Zona", true);
+    private LigacaoService Service => new(ligacoes.Object, locais.Object, armazens.Object);
+
+    public LigacaoServiceTests()
+    {
+        armazens.Setup(r => r.ObterArmazemPorId(1)).ReturnsAsync(armazem);
+        locais.Setup(r => r.ObterLocalizacao(1, 10)).ReturnsAsync(a);
+        locais.Setup(r => r.ObterLocalizacao(1, 20)).ReturnsAsync(b);
+        locais.Setup(r => r.ObterLocalizacao(1, 30)).ReturnsAsync(c);
+    }
     [Fact]
     public async Task LigacaoInversaDuplicadaRecusada()
     {
-        var c=new Cenario();
-        var a=await c.LocalizacaoService.CriarAsync(new(1,"A","Zona"));
-        var b=await c.LocalizacaoService.CriarAsync(new(1,"B","Zona"));
-        await c.LigacaoService.CriarAsync(new(1,a.LocalizacaoId,b.LocalizacaoId));
-        await Assert.ThrowsAsync<LigacaoDuplicadaException>(()=>c.LigacaoService.CriarAsync(new(1,b.LocalizacaoId,a.LocalizacaoId)));
-        Assert.Single(c.Ligacoes);
+        ligacoes.Setup(r => r.ObterLigacao(10, 20)).ReturnsAsync(new LigacaoLocalizacao(a, b));
+        await Assert.ThrowsAsync<LigacaoDuplicadaException>(() => Service.CriarAsync(new(1, 20, 10)));
+        ligacoes.Verify(r => r.CriarLigacao(It.IsAny<LigacaoLocalizacao>()), Times.Never);
     }
     [Fact]
     public async Task ArmazensDiferentesNaoCriamLigacao()
     {
-        var c=new Cenario();
-        var a=await c.LocalizacaoService.CriarAsync(new(1,"A","Zona"));
-        var b=await c.LocalizacaoService.CriarAsync(new(2,"B","Zona"));
-        await Assert.ThrowsAsync<LocalizacaoNaoEncontradaException>(()=>c.LigacaoService.CriarAsync(new(1,a.LocalizacaoId,b.LocalizacaoId)));
-        Assert.Empty(c.Ligacoes);
+        // Um extremo de outro armazém não é encontrado na consulta limitada ao armazém 1.
+        locais.Setup(r => r.ObterLocalizacao(1, 20)).ReturnsAsync((Localizacao?)null);
+        await Assert.ThrowsAsync<LocalizacaoNaoEncontradaException>(() => Service.CriarAsync(new(1, 10, 20)));
+        ligacoes.Verify(r => r.CriarLigacao(It.IsAny<LigacaoLocalizacao>()), Times.Never);
     }
     [Fact]
     public async Task PropriaLocalizacaoRecusada()
     {
-        var c=new Cenario();
-        var a=await c.LocalizacaoService.CriarAsync(new(1,"A","Zona"));
-        await Assert.ThrowsAsync<LigacaoInvalidaException>(()=>c.LigacaoService.CriarAsync(new(1,a.LocalizacaoId,a.LocalizacaoId)));
-        Assert.Empty(c.Ligacoes);
+        await Assert.ThrowsAsync<LigacaoInvalidaException>(() => Service.CriarAsync(new(1, 10, 10)));
+        ligacoes.Verify(r => r.CriarLigacao(It.IsAny<LigacaoLocalizacao>()), Times.Never);
     }
     [Fact]
     public async Task AdjacenciaDiretaPreservaEstadoERemocaoPreservaLocais()
     {
-        var c=new Cenario();
-        var a=await c.LocalizacaoService.CriarAsync(new(1,"A","Zona"));
-        var b=await c.LocalizacaoService.CriarAsync(new(1,"B","Zona"));
-        var d=await c.LocalizacaoService.CriarAsync(new(1,"C","Zona"));
-        await c.LigacaoService.CriarAsync(new(1,a.LocalizacaoId,b.LocalizacaoId));
-        await c.LigacaoService.CriarAsync(new(1,b.LocalizacaoId,d.LocalizacaoId));
-        await c.LocalizacaoService.AlterarEstadoAsync(1,b.LocalizacaoId,false);
-        var vizinho=Assert.Single(await c.LigacaoService.ObterAdjacentesAsync(1,a.LocalizacaoId));
-        Assert.Equal(b.LocalizacaoId,vizinho.LocalizacaoId);Assert.False(vizinho.Ativo);
-        await c.LigacaoService.RemoverAsync(1,b.LocalizacaoId,a.LocalizacaoId);
-        Assert.Empty(await c.LigacaoService.ObterAdjacentesAsync(1,a.LocalizacaoId));
-        Assert.Equal(3,c.Localizacoes.Count);
+        var ab = new LigacaoLocalizacao(a, b); var bc = new LigacaoLocalizacao(b, c); b.Desativar();
+        ligacoes.Setup(r => r.ObterLigacoes(1)).ReturnsAsync(new[] { ab, bc });
+        ligacoes.Setup(r => r.ObterLigacao(10, 20)).ReturnsAsync(ab);
+        ligacoes.Setup(r => r.RemoverLigacao(ab)).Returns(Task.CompletedTask);
+        var vizinho = Assert.Single(await Service.ObterAdjacentesAsync(1, 10));
+        Assert.Equal(20L, vizinho.LocalizacaoId); Assert.False(vizinho.Ativo);
+        await Service.RemoverAsync(1, 20, 10);
+        ligacoes.Verify(r => r.RemoverLigacao(ab), Times.Once);
+        Assert.Equal("A", a.Codigo); Assert.Equal("B", b.Codigo); Assert.Equal("C", c.Codigo);
     }
     [Fact]
     public async Task ArmazemInativoNaoPermiteLigacao()
     {
-        var c=new Cenario();
-        var a=await c.LocalizacaoService.CriarAsync(new(1,"A","Zona"));
-        var b=await c.LocalizacaoService.CriarAsync(new(1,"B","Zona"));
-        c.Armazens.Single(x=>x.ArmazemId==1).Inativar();
-        await Assert.ThrowsAsync<DomainException>(()=>c.LigacaoService.CriarAsync(new(1,a.LocalizacaoId,b.LocalizacaoId)));
-        Assert.Empty(c.Ligacoes);
+        armazem.Inativar();
+        await Assert.ThrowsAsync<DomainException>(() => Service.CriarAsync(new(1, 10, 20)));
+        ligacoes.Verify(r => r.CriarLigacao(It.IsAny<LigacaoLocalizacao>()), Times.Never);
+    }
+    [Fact]
+    public async Task LigacaoValidaPersisteParCanonico()
+    {
+        ligacoes.Setup(r => r.ObterLigacao(10, 20)).ReturnsAsync((LigacaoLocalizacao?)null);
+        ligacoes.Setup(r => r.CriarLigacao(It.IsAny<LigacaoLocalizacao>())).Returns(Task.CompletedTask);
+        var resposta = await Service.CriarAsync(new(1, 20, 10));
+        Assert.Equal(10L, resposta.LocalizacaoAId); Assert.Equal(20L, resposta.LocalizacaoBId);
+        ligacoes.Verify(r => r.CriarLigacao(It.Is<LigacaoLocalizacao>(l =>
+            l.ArmazemId == 1 && l.LocalizacaoAId == 10 && l.LocalizacaoBId == 20)), Times.Once);
     }
 }
