@@ -5,8 +5,7 @@ using DockIn.Application.Mappers;
 using DockIn.Domain.Enums;
 namespace DockIn.Application.Servicos;
 
-public class AuthService
-{
+public class AuthService : IAuthService {
     private readonly IUtilizadorRepository _repo;
     private readonly IPalavraPasseService _palavrasPasse;
     private readonly ITokenService _tokens;

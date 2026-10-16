@@ -28,8 +28,8 @@ public static class DependencyInjection
 
         services.AddScoped<IUtilizadorRepository, UtilizadorRepository>();
         services.AddScoped<IPalavraPasseService, PalavraPasseService>();
-        services.AddScoped<UtilizadorServico>();
-        services.AddScoped<AuthService>();
+        services.AddScoped<IUtilizadorServico, UtilizadorServico>();
+        services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<AdministradorInicial>();
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddMemoryCache();

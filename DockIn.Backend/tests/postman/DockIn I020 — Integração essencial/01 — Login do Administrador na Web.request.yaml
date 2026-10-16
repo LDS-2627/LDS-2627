@@ -1,0 +1,41 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/sessoes"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{adminEmail}}",
+      "palavraPasse": "{{adminPassword}}",
+      "plataforma": "Web"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      pm.collectionVariables.unset("token");
+      pm.collectionVariables.unset("utilizadorId");
+      if (!pm.environment.get("adminEmail") || !pm.environment.get("adminPassword")) {
+          throw new Error("Preenche adminEmail e adminPassword no ambiente de testes.");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("Login devolve sessão válida do Administrador", function () {
+          pm.response.to.have.status(200);
+          const b = pm.response.json();
+          pm.expect(b.accessToken).to.be.a("string").and.not.empty;
+          pm.expect(b.accessToken.split(".")).to.have.lengthOf(3);
+          pm.expect(b.tokenType).to.eql("Bearer");
+          pm.expect(Date.parse(b.expiraEm)).to.be.above(Date.now());
+          pm.expect(b.utilizador.perfil).to.eql("Administrador");
+          pm.expect(b.utilizador.ativo).to.eql(true);
+          pm.expect(b.utilizador).not.to.have.property("passwordHash");
+          pm.collectionVariables.set("token", b.accessToken);
+          pm.collectionVariables.set("utilizadorId", b.utilizador.id);
+      });
+    language: text/javascript
+order: 1000

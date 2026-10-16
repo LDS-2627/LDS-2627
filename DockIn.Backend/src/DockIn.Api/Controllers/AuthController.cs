@@ -1,16 +1,19 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using DockIn.Application.DTOs;
-using DockIn.Application.Servicos;
+using DockIn.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+
 namespace DockIn.Api.Controllers;
+
 [ApiController, Route("auth")]
-public class AuthController(AuthService auth) : ControllerBase
+public class AuthController(IAuthService auth) : ControllerBase
 {
     [AllowAnonymous, HttpPost("sessoes")]
     public async Task<ActionResult<SessaoRespostaDTO>> Login(LoginDTO dto)
         => Ok(await auth.LoginAsync(dto));
+
     [Authorize, HttpDelete("sessao")]
     public IActionResult Logout()
     {
@@ -19,6 +22,7 @@ public class AuthController(AuthService auth) : ControllerBase
         auth.Logout(jti);
         return NoContent();
     }
+
     [Authorize, HttpGet("me")]
     public async Task<ActionResult<UtilizadorAutenticadoDTO>> ObterUtilizadorAtual()
     {

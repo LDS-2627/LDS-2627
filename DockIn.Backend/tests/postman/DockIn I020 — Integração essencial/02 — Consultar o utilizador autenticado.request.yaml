@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/me"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Sessão permite consultar o próprio utilizador sem expor a palavra-passe", function () {
+          pm.response.to.have.status(200);
+          const b = pm.response.json();
+          pm.expect(b.id).to.be.a("string").and.eql(pm.collectionVariables.get("utilizadorId"));
+          pm.expect(b.email).to.eql(pm.environment.get("adminEmail").trim().toLowerCase());
+          pm.expect(b.perfil).to.eql("Administrador");
+          pm.expect(b.ativo).to.eql(true);
+          pm.expect(b).not.to.have.property("passwordHash");
+          pm.expect(b).not.to.have.property("palavraPasse");
+      });
+    language: text/javascript
+order: 2000

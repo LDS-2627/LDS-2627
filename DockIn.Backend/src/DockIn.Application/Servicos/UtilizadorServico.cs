@@ -6,15 +6,21 @@ using DockIn.Application.Interfaces;
 using DockIn.Application.Mappers;
 using DockIn.Domain.Entidades;
 using DockIn.Domain.Enums;
+
 namespace DockIn.Application.Servicos;
 
-public class UtilizadorServico
+public class UtilizadorServico : IUtilizadorServico
 {
     private readonly IUtilizadorRepository _repo;
     private readonly IPalavraPasseService _hasher;
     private readonly IAutorizacao _autorizacao;
+
     public UtilizadorServico(IUtilizadorRepository repo, IPalavraPasseService hasher, IAutorizacao autorizacao)
-    { _repo = repo; _hasher = hasher; _autorizacao = autorizacao; }
+    {
+        _repo = repo;
+        _hasher = hasher;
+        _autorizacao = autorizacao;
+    }
 
     public async Task<UtilizadorRespostaDTO> CriarUtilizador(CriarUtilizadorDTO dto)
     {
@@ -34,6 +40,7 @@ public class UtilizadorServico
         await _repo.GuardarAlteracoes();
         return UtilizadorMapper.ParaUtilizadorRespostaDTO(user);
     }
+
     public async Task<UtilizadorRespostaDTO> EditarUtilizador(long id, EditarUtilizadorDTO dto)
     {
         _autorizacao.ExigirGestaoUtilizadores();
@@ -48,6 +55,7 @@ public class UtilizadorServico
         await _repo.GuardarAlteracoes();
         return UtilizadorMapper.ParaUtilizadorRespostaDTO(user);
     }
+
     public async Task<UtilizadorRespostaDTO> AlterarPerfil(long id, Perfil perfil)
     {
         _autorizacao.ExigirGestaoUtilizadores();
@@ -57,16 +65,20 @@ public class UtilizadorServico
         await _repo.GuardarAlteracoes();
         return UtilizadorMapper.ParaUtilizadorRespostaDTO(user);
     }
+
     public async Task<UtilizadorRespostaDTO> AlterarEstado(long id, bool ativo)
     {
         _autorizacao.ExigirGestaoUtilizadores();
         var user = await ObterEntidade(id);
-        if (ativo) user.Ativar(); else user.Desativar();
+        if (ativo) user.Ativar();
+        else user.Desativar();
         await _repo.GuardarAlteracoes();
         return UtilizadorMapper.ParaUtilizadorRespostaDTO(user);
     }
+
     public Task<UtilizadorRespostaDTO> AtivarConta(long id) => AlterarEstado(id, true);
     public Task<UtilizadorRespostaDTO> DesativarConta(long id) => AlterarEstado(id, false);
+
     public async Task<UtilizadorRespostaDTO> ObterUtilizador(long id)
     {
         _autorizacao.ExigirGestaoUtilizadores();
@@ -88,20 +100,24 @@ public class UtilizadorServico
             TamanhoPagina = tamanho, Total = total.ToString(CultureInfo.InvariantCulture)
         };
     }
+
     private async Task<Utilizador> ObterEntidade(long id)
     {
         if (id <= 0) throw new ArgumentException("ID inválido.");
         return await _repo.ObterUserId(id) ?? throw new KeyNotFoundException("Utilizador não encontrado.");
     }
+
     private static void ValidarPerfil(Perfil perfil)
     {
         if (!Enum.IsDefined(perfil)) throw new PedidoInvalidoException("Perfil inválido.");
     }
+
     private static void ValidarDados(string nome, string email)
     {
         if (string.IsNullOrWhiteSpace(nome) || nome.Length > 100)
             throw new PedidoInvalidoException("Nome obrigatório, com até 100 caracteres.");
-        if (string.IsNullOrWhiteSpace(email) || email.Length > 100 || !new EmailAddressAttribute().IsValid(email.Trim()))
+        if (string.IsNullOrWhiteSpace(email) || email.Length > 100 ||
+            !new EmailAddressAttribute().IsValid(email.Trim()))
             throw new PedidoInvalidoException("Email inválido, com até 100 caracteres.");
     }
 }

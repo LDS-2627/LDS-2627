@@ -1,0 +1,11 @@
+$kind: collection
+description: Executar os quatro pedidos pela ordem indicada no Collection Runner. Usar API e PostgreSQL de testes, com Administrador ativo criado previamente. Login, consulta do próprio utilizador, logout e rejeição do token revogado. O Postman valida respostas; a cobertura exige instrumentar o processo da API.
+variables:
+  token: ""
+  utilizadorId: ""
+auth:
+  - id: 290edc8b-c8d1-4356-ac9f-b056f183a56b
+    type: bearer
+    name: bearer auth
+    credentials:
+      token: "{{token}}"
