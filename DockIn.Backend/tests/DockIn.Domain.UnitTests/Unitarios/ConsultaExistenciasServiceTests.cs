@@ -74,8 +74,8 @@ public class ConsultaExistenciasServiceTests
     public async Task ValidadePassadaHojeENulaSemApagarExistencias()
     {
         var repo=Dados();repo.Existencias.AddRange(new[] {
-            Linha(1,1,100,200,2,"Unidade",new DateOnly(2026L,10L,14L)),
-            Linha(2,1,100,201,2,"Unidade",new DateOnly(2026L,10L,15L)),
+            Linha(1,1,100,200,2,"Unidade",new DateOnly(2026,10,14)),
+            Linha(2,1,100,201,2,"Unidade",new DateOnly(2026,10,15)),
             Linha(3,1,100,202,2,"Unidade") });
         var resultado=await Servico(repo).ConsultarAsync(1);
         Assert.True(resultado.Existencias[0].Expirado);Assert.False(resultado.Existencias[1].Expirado);

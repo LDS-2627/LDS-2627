@@ -11,7 +11,7 @@ public class ConsultaExistenciasRepository : IConsultaExistenciasRepository
     private readonly ExistenciaConsulta[] _existencias;
     private readonly (long ArmazemId, long LocalizacaoAId, long LocalizacaoBId)[] _ligacoes;
 
-    public ConsultaExistenciasRepository(DadosI024EmMemoria dados)
+    public ConsultaExistenciasRepository(DadosEmMemoria dados)
     {
         ArgumentNullException.ThrowIfNull(dados);
         _localizacoes = dados.Localizacoes;
@@ -23,7 +23,7 @@ public class ConsultaExistenciasRepository : IConsultaExistenciasRepository
 
     public ConsultaExistenciasRepository(IEnumerable<IdentificacaoConsultaDto>? localizacoes = null,
         IEnumerable<ExistenciaConsulta>? existencias = null, IEnumerable<(long ArmazemId, long LocalizacaoAId, long LocalizacaoBId)>? ligacoes = null)
-        : this(new DadosI024EmMemoria(localizacoes, existencias, ligacoes)) { }
+        : this(new DadosEmMemoria(localizacoes, existencias, ligacoes)) { }
 
     public Task<IdentificacaoConsultaDto?> ObterLocalizacaoAsync(long id)
         => Task.FromResult(_localizacoes.SingleOrDefault(l => l.LocalizacaoId == id));

@@ -20,6 +20,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\DockIn.Domain\DockIn.Domain.csproj" />
+    <ProjectReference Include="..\..\src\DockIn.Application\DockIn.Application.csproj" />
+    <ProjectReference Include="..\..\src\DockIn.Infrastructure\DockIn.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
