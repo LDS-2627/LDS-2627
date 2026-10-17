@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 namespace DockIn.Api.Controllers;
 
-[ApiController, Authorize(Policy = "AdministradorWeb"), Route("localizacoes")]
+[ApiController, Authorize(Policy = "Administrador"), Route("localizacoes")]
 public class LocalizacaoController(LocalizacaoService service) : ControllerBase
 {
     [HttpGet]

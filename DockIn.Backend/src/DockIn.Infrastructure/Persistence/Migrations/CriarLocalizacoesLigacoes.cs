@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace DockIn.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(LocalizacoesDbContext))]
-[Migration("20261017000000_CriarLocalizacoesLigacoes")]
+[Migration("CriarLocalizacoesLigacoes")]
 public sealed class CriarLocalizacoesLigacoes : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)

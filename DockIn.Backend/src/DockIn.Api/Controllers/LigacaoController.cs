@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 namespace DockIn.Api.Controllers;
 
-[ApiController, Authorize(Policy = "AdministradorWeb"), Route("ligacoes")]
+[ApiController, Authorize(Policy = "Administrador"), Route("ligacoes")]
 public class LigacaoController(LigacaoService service) : ControllerBase
 {
     [HttpGet]

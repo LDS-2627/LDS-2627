@@ -4,6 +4,8 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using DockIn.Infrastructure.Persistence;
+using DockIn.Infrastructure.Repositories;
+using DockIn.Application.Abstractions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -32,11 +34,16 @@ public class ContratosTests
         Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync($"/ligacoes/{idA}/{idB}", new { })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync($"/ligacoes/{idA}/{idB}", new { })).StatusCode);
         Assert.Equal("1", (await client.GetFromJsonAsync<JsonElement>("/ligacoes")).GetProperty("total").GetString());
-        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"/ligacoes/{idB}/{idA}", new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await client.PutAsJsonAsync($"/ligacoes/{idB}/{idA}", new { })).StatusCode);
         var estado = await client.PutAsJsonAsync($"/localizacoes/{idA}/estado", new { ativa = false });
         Assert.Equal(HttpStatusCode.OK, estado.StatusCode);
         Assert.False((await estado.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("ativa").GetBoolean());
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"/localizacoes/{idA}/estado", new { ativo = true })).StatusCode);
+        var invalido = await client.PutAsJsonAsync($"/localizacoes/{idA}/estado", new { ativo = true });
+        var erro = await invalido.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("PEDIDO_INVALIDO", erro.GetProperty("codigo").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(erro.GetProperty("traceId").GetString()));
+        Assert.True(erro.TryGetProperty("mensagem", out _));
         Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/ligacoes/{idA}/{idB}")).StatusCode);
     }
     [Fact]
@@ -60,6 +67,12 @@ public class ContratosTests
             builder.UseEnvironment("Testing");
             builder.ConfigureTestServices(services =>
             {
+                services.RemoveAll<ILocalizacaoRepository>();
+                services.RemoveAll<ILigacaoRepository>();
+                services.RemoveAll<IArmazemRepository>();
+                services.AddScoped<ILocalizacaoRepository, LocalizacaoRepository>();
+                services.AddScoped<ILigacaoRepository, LigacaoRepository>();
+                services.AddScoped<IArmazemRepository, ArmazemReferenciaRepository>();
                 services.RemoveAll<DadosEmMemoria>();
                 services.AddSingleton(new DadosEmMemoria(new (long Id, string Nome, bool Ativo)[] { (1, "Teste", true) }));
                 services.AddAuthentication(o => { o.DefaultAuthenticateScheme = "Teste"; o.DefaultChallengeScheme = "Teste"; })

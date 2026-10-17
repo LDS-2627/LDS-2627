@@ -22,6 +22,6 @@ public class ModeloLocalizacoesTests
     public void MigrationEDescobertaSemAbrirBaseDeDados()
     {
         using var context = Contexto();
-        Assert.Contains("20261017000000_CriarLocalizacoesLigacoes", context.Database.GetMigrations());
+        Assert.Contains("CriarLocalizacoesLigacoes", context.Database.GetMigrations());
     }
 }

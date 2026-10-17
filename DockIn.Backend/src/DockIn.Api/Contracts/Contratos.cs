@@ -1,7 +1,7 @@
 using System.Globalization;
 using DockIn.Application.Dtos.Localizacao;
 using DockIn.Application.Dtos.Ligacao;
-namespace DockIn.Api.Contracts.I022;
+namespace DockIn.Api.Contracts;
 
 public record CriarLocalizacaoPedido(string ArmazemId, string Codigo, string Tipo);
 public record AlterarLocalizacaoPedido(string Codigo, string Tipo);
