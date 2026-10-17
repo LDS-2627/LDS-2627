@@ -1,10 +1,11 @@
 using DockIn.Application.Dtos.Existencias;
-using DockIn.Infrastructure.Persistence;
 using DockIn.Application.Abstractions;
+using DockIn.Infrastructure.Persistence;
 using DockIn.Application.Models.Consultas;
+
 namespace DockIn.Infrastructure.Repositories;
 
-/// <summary>Consulta temporária de snapshots em memória. Não escreve stock nem acede ao PostgreSQL.</summary>
+/// <summary>Snapshots usados nos testes. Não é o repositório registado no arranque da API.</summary>
 public class ConsultaExistenciasRepository : IConsultaExistenciasRepository
 {
     private readonly IdentificacaoConsultaDto[] _localizacoes;
@@ -18,12 +19,16 @@ public class ConsultaExistenciasRepository : IConsultaExistenciasRepository
         _existencias = dados.Existencias;
         _ligacoes = dados.Ligacoes;
         if (_localizacoes.GroupBy(l => l.LocalizacaoId).Any(g => g.Count() > 1))
+        {
             throw new DockIn.Domain.Exceptions.DadosConsultaInconsistentesException("Localizações duplicadas.");
+        }
     }
 
     public ConsultaExistenciasRepository(IEnumerable<IdentificacaoConsultaDto>? localizacoes = null,
         IEnumerable<ExistenciaConsulta>? existencias = null, IEnumerable<(long ArmazemId, long LocalizacaoAId, long LocalizacaoBId)>? ligacoes = null)
-        : this(new DadosEmMemoria(localizacoes, existencias, ligacoes)) { }
+        : this(new DadosEmMemoria(localizacoes, existencias, ligacoes))
+    {
+    }
 
     public Task<IdentificacaoConsultaDto?> ObterLocalizacaoAsync(long id)
         => Task.FromResult(_localizacoes.SingleOrDefault(l => l.LocalizacaoId == id));

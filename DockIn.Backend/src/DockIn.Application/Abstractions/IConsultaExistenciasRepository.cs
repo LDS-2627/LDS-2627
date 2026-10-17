@@ -1,5 +1,6 @@
 using DockIn.Application.Dtos.Existencias;
 using DockIn.Application.Models.Consultas;
+
 namespace DockIn.Application.Abstractions;
 
 public interface IConsultaExistenciasRepository

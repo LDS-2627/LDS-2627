@@ -1,5 +1,6 @@
 using DockIn.Application.Dtos.Existencias;
 using DockIn.Application.Models.Consultas;
+
 namespace DockIn.Infrastructure.Persistence;
 
 /// <summary>Dados de leitura isolados da I024. São temporários e não usam base de dados.</summary>

@@ -1,4 +1,5 @@
 using DockIn.Application.Dtos.Existencias;
+
 namespace DockIn.Application.Dtos.Adjacencias;
 
 public record AdjacenciasExistenciasDto(

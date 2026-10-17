@@ -1,4 +1,3 @@
-
 using DockIn.Infrastructure.IntegrationTests.Fixtures;
 using DockIn.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
