@@ -1,3 +1,4 @@
+using DockIn.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace DockIn.Infrastructure.Persistence;
@@ -8,6 +9,7 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
         modelBuilder.HasDefaultSchema("public");
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
     }
