@@ -1,5 +1,15 @@
-using System.Security.Claims;
-using DockIn.Api.Authentication;
+using System.IdentityModel.Tokens.Jwt;
+using System.Net.Http.Json;
+using System.Text;
+using DockIn.Application.DTOs;
+using DockIn.Application.Interfaces;
+using DockIn.Domain.Entidades;
+using DockIn.Domain.Enums;
+using DockIn.Infrastructure.Authentication;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+using Microsoft.IdentityModel.Tokens;
+using Moq;
 using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos.Existencias;
 using DockIn.Application.Models.Consultas;
@@ -13,6 +23,21 @@ namespace DockIn.Api.IntegrationTests;
 
 public sealed class DockInApiFactory : WebApplicationFactory<Program>
 {
+    internal const string ChaveTeste = "Chave_apenas_para_testes_I024_1234567890_ABC";
+
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        builder.ConfigureHostConfiguration(configuration => configuration.AddInMemoryCollection(
+            new Dictionary<string, string?>
+            {
+                ["Jwt:Key"] = ChaveTeste,
+                ["Jwt:Issuer"] = "TesteI024",
+                ["Jwt:Audience"] = "TesteI024",
+                ["ConnectionStrings:DockIn"] = "Host=localhost;Database=nao_utilizada;Username=teste"
+            }));
+        return base.CreateHost(builder);
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -37,37 +62,74 @@ public sealed class DockInApiFactory : WebApplicationFactory<Program>
                         200, "L1", null, 0m, "Unidade", 0)
                 ],
                 ligacoes: [(10L, 101L, 102L), (10L, 102L, 103L)]));
-            services.RemoveAll<IValidadorSessaoConsulta>();
-            services.AddSingleton<IValidadorSessaoConsulta>(new SessoesTeste());
+            // Só a persistência é substituída; login, hashing, JWT, sessão e eventos são reais da I020.
+            var hasher = new PalavraPasseService();
+            var users = new Dictionary<string, Utilizador>();
+            var perfis = new[] { Perfil.GestorStock, Perfil.GestorStock, Perfil.Operador, Perfil.Administrador, Perfil.Licitador };
+            var nomes = new[] { "gestor-web", "gestor-mobile", "operador-mobile", "administrador-web", "licitador-web" };
+            for (var i = 0; i < nomes.Length; i++)
+            {
+                var user = Utilizador.Criar(nomes[i], nomes[i] + "@dockin.test", perfis[i]);
+                typeof(Utilizador).GetProperty(nameof(Utilizador.Id))!.SetValue(user, (long)i + 1);
+                user.SetPasswordHash(hasher.GerarHash(user, "SegredoTeste!2026"));
+                users.Add(user.EmailNormalizado, user);
+            }
+
+            var repository = new Mock<IUtilizadorRepository>(MockBehavior.Strict);
+            repository.Setup(repo => repo.ObterUserEmail(It.IsAny<string>()))
+                .ReturnsAsync((string email) => users.GetValueOrDefault(email));
+            repository.Setup(repo => repo.ObterUserId(It.IsAny<long>()))
+                .ReturnsAsync((long id) => users.Values.SingleOrDefault(user => user.Id == id));
+            services.RemoveAll<IUtilizadorRepository>();
+            services.AddSingleton(repository.Object);
         });
     }
 
-    private sealed class SessoesTeste : IValidadorSessaoConsulta
+    public async Task<string> CriarTokenAsync(string cenario)
     {
-        public Task<ClaimsPrincipal?> ValidarAsync(string token, CancellationToken cancellationToken)
+        if (cenario == "expirado")
         {
-            (string Perfil, string Plataforma)? dados = token switch
+            var handler = new JwtSecurityTokenHandler();
+            return handler.WriteToken(handler.CreateToken(new SecurityTokenDescriptor
             {
-                "gestor-web" => ("GestorStock", "Web"),
-                "gestor-mobile" => ("GestorStock", "Mobile"),
-                "operador-mobile" => ("Operador", "Mobile"),
-                "administrador-web" => ("Administrador", "Web"),
-                "licitador-web" => ("Licitador", "Web"),
-                "gestor-outra-plataforma" => ("GestorStock", "Outra"),
-                _ => null
-            };
-            if (dados is null)
-            {
-                return Task.FromResult<ClaimsPrincipal?>(null);
-            }
-
-            var identity = new ClaimsIdentity(
-            [
-                new Claim(ClaimTypes.NameIdentifier, "1"),
-                new Claim(ClaimTypes.Role, dados.Value.Perfil),
-                new Claim("plataforma", dados.Value.Plataforma)
-            ], "SessaoTeste");
-            return Task.FromResult<ClaimsPrincipal?>(new ClaimsPrincipal(identity));
+                Issuer = "TesteI024",
+                Audience = "TesteI024",
+                NotBefore = DateTime.UtcNow.AddMinutes(-10),
+                Expires = DateTime.UtcNow.AddMinutes(-5),
+                SigningCredentials = new SigningCredentials(
+                    new SymmetricSecurityKey(Encoding.UTF8.GetBytes(ChaveTeste)), SecurityAlgorithms.HmacSha256)
+            }));
         }
+
+        var utilizador = cenario is "revogado" or "gestor-outra-plataforma" ? "gestor-web" : cenario;
+        var plataforma = utilizador.EndsWith("mobile", StringComparison.Ordinal) ? "Mobile" : "Web";
+        using var client = CreateClient();
+        using var response = await client.PostAsJsonAsync("/auth/sessoes", new LoginDTO
+        {
+            Email = utilizador + "@dockin.test",
+            PalavraPasse = "SegredoTeste!2026",
+            Plataforma = plataforma
+        });
+        response.EnsureSuccessStatusCode();
+        var sessao = await response.Content.ReadFromJsonAsync<SessaoRespostaDTO>()
+            ?? throw new InvalidOperationException("Login de teste sem resposta.");
+        if (cenario == "revogado")
+        {
+            client.DefaultRequestHeaders.Authorization = new("Bearer", sessao.AccessToken);
+            using var logout = await client.DeleteAsync("/auth/sessao");
+            logout.EnsureSuccessStatusCode();
+        }
+        else if (cenario == "gestor-outra-plataforma")
+        {
+            var jwt = new JwtSecurityTokenHandler().ReadJwtToken(sessao.AccessToken);
+            var id = jwt.Id;
+            using var scope = Services.CreateScope();
+            var store = scope.ServiceProvider.GetRequiredService<ISessoesStore>();
+            var atual = store.Obter(id) ?? throw new InvalidOperationException("Sessão não criada.");
+            atual.Plataforma = "Outra";
+            store.Criar(id, atual, DateTimeOffset.UtcNow.AddMinutes(5));
+        }
+
+        return sessao.AccessToken;
     }
 }

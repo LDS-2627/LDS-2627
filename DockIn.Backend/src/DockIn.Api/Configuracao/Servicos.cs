@@ -1,8 +1,11 @@
 using DockIn.Api.Authentication;
 using DockIn.Application.Abstractions;
+using DockIn.Application.Interfaces;
+using DockIn.Application.Service;
 using DockIn.Application.Services;
+using DockIn.Application.Servicos;
+using DockIn.Infrastructure.Authentication;
 using DockIn.Infrastructure.Repositories;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace DockIn.Api.Configuracao;
@@ -12,22 +15,32 @@ public static class Servicos
     public static IServiceCollection Add(this IServiceCollection services)
     {
         services.TryAddSingleton<TimeProvider>(TimeProvider.System);
+        services.AddHttpContextAccessor();
+        services.AddScoped<IAutorizacao, AutorizacaoAtual>();
         services.AddScoped<IConsultaExistenciasRepository, ConsultaExistenciasPostgresRepository>();
         services.AddScoped<ConsultaExistenciasService>();
-        services.TryAddScoped<IValidadorSessaoConsulta>(_ => new SessaoConsultaNaoIntegrada());
-        services.AddAuthentication(options =>
+
+        // Componentes comuns da I020; a I024 não implementa sessões ou tokens próprios.
+        services.AddMemoryCache();
+        services.AddScoped<IUtilizadorRepository, UtilizadorRepository>();
+        services.AddScoped<IPalavraPasseService, PalavraPasseService>();
+        services.AddScoped<ITokenService, JwtTokenService>();
+        services.AddScoped<ISessoesStore, SessoesStore>();
+        services.AddScoped<IAuthService, AuthService>();
+
+        // Funcionalidades já presentes neste ZIP, sem alterar os respetivos serviços.
+        services.AddScoped<IArmazemRepository, ArmazemRepository>();
+        services.AddScoped<IArmazemService, ArmazemService>();
+        services.AddScoped<IEntradaStockRepository, EntradaStockRepository>();
+        services.AddScoped<IOperadorEntradaAtual, OperadorEntradaHttp>();
+        services.AddScoped<IEntradaStockService, EntradaStockService>();
+        services.AddAuthorization(options =>
         {
-            options.DefaultAuthenticateScheme ??= "SessaoConsulta";
-            options.DefaultChallengeScheme ??= "SessaoConsulta";
-            options.DefaultForbidScheme ??= "SessaoConsulta";
-        }).AddScheme<AuthenticationSchemeOptions, SessaoConsultaHandler>("SessaoConsulta", _ => { });
-        services.AddAuthorization(options => options.AddPolicy("GestorStock", policy =>
-        {
-            policy.RequireAuthenticatedUser();
-            policy.RequireAssertion(context =>
-                (context.User.IsInRole("GestorStock") || context.User.HasClaim("perfil", "GestorStock")) &&
-                (context.User.HasClaim("plataforma", "Web") || context.User.HasClaim("plataforma", "Mobile")));
-        }));
+            options.AddPolicy("GestorStock", policy => policy.RequireAuthenticatedUser()
+                .RequireRole("GestorStock").RequireClaim("plataforma", "Web", "Mobile"));
+            options.AddPolicy("OperadorMobile", policy => policy.RequireAuthenticatedUser()
+                .RequireRole("Operador").RequireClaim("plataforma", "Mobile"));
+        });
         return services;
     }
 }

@@ -1,10 +1,14 @@
+using DockIn.Api.Authentication;
+using DockIn.Api.Erros;
 using DockIn.Api.Configuracao;
 using DockIn.Api.Middleware;
 using DockIn.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using DockIn.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddControllers();
+builder.Services.Add();
+builder.Services.AddDockInAuthentication(builder.Configuration);
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
@@ -20,6 +24,11 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 });
 
 var app = builder.Build();
+app.UseMiddleware<ExcecoesMiddleware>();
+app.UseMiddleware<ErrosConsultaMiddleware>();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
 
 app.Run();
 

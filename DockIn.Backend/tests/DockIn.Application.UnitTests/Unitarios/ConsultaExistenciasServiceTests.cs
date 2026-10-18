@@ -1,3 +1,5 @@
+using DockIn.Application.Interfaces;
+using Moq;
 using DockIn.Application.Dtos.Existencias;
 using DockIn.Application.Services;
 using DockIn.Application.Models.Consultas;
@@ -26,7 +28,14 @@ public class ConsultaExistenciasServiceTests
         return repo;
     }
 
-    private static ConsultaExistenciasService Servico(ConsultaExistenciasRepositoryFake repo) => new(repo, new RelogioConsultaFake());
+    private static ConsultaExistenciasService Servico(ConsultaExistenciasRepositoryFake repo) => new(repo, AutorizacaoPermitida(), new RelogioConsultaFake());
+
+    private static IAutorizacao AutorizacaoPermitida()
+    {
+        var autorizacao = new Mock<IAutorizacao>(MockBehavior.Strict);
+        autorizacao.Setup(a => a.ExigirConsultaExistencias());
+        return autorizacao.Object;
+    }
     private static ExistenciaConsulta Linha(long stock, long local, long artigo, long lote, decimal quantidade, string unidade, DateOnly? validade = null, bool ativo = true) => new(stock, local, artigo, "Artigo " + artigo, ativo, lote, "Lote " + lote, validade, quantidade, unidade, 0);
 
     [Fact]

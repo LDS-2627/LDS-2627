@@ -6,12 +6,12 @@ namespace DockIn.Api.IntegrationTests;
 
 public sealed class ConsultaExistenciasHttpTests(DockInApiFactory factory) : IClassFixture<DockInApiFactory>
 {
-    private HttpClient Cliente(string? token = null)
+    private async Task<HttpClient> Cliente(string? token = null)
     {
         var client = factory.CreateClient();
         if (token is not null)
         {
-            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await factory.CriarTokenAsync(token));
         }
 
         return client;
@@ -24,7 +24,7 @@ public sealed class ConsultaExistenciasHttpTests(DockInApiFactory factory) : ICl
     [InlineData("gestor-mobile", "adjacentes/stock")]
     public async Task GestorPodeConsultarNasDuasPlataformas(string token, string rota)
     {
-        using var client = Cliente(token);
+        using var client = await Cliente(token);
         using var response = await client.GetAsync($"/localizacoes/101/{rota}");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -36,7 +36,7 @@ public sealed class ConsultaExistenciasHttpTests(DockInApiFactory factory) : ICl
     [InlineData("revogado", "adjacentes/stock")]
     public async Task SemSessaoValidaDevolve401(string? token, string rota)
     {
-        using var client = Cliente(token);
+        using var client = await Cliente(token);
         using var response = await client.GetAsync($"/localizacoes/101/{rota}");
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -44,27 +44,27 @@ public sealed class ConsultaExistenciasHttpTests(DockInApiFactory factory) : ICl
     }
 
     [Theory]
-    [InlineData("operador-mobile", "stock")]
-    [InlineData("operador-mobile", "adjacentes/stock")]
-    [InlineData("administrador-web", "stock")]
-    [InlineData("administrador-web", "adjacentes/stock")]
-    [InlineData("licitador-web", "stock")]
-    [InlineData("licitador-web", "adjacentes/stock")]
-    [InlineData("gestor-outra-plataforma", "stock")]
-    [InlineData("gestor-outra-plataforma", "adjacentes/stock")]
-    public async Task PerfilOuPlataformaNaoPermitidosDevolvem403(string token, string rota)
+    [InlineData("operador-mobile", "stock", 403)]
+    [InlineData("operador-mobile", "adjacentes/stock", 403)]
+    [InlineData("administrador-web", "stock", 403)]
+    [InlineData("administrador-web", "adjacentes/stock", 403)]
+    [InlineData("licitador-web", "stock", 403)]
+    [InlineData("licitador-web", "adjacentes/stock", 403)]
+    [InlineData("gestor-outra-plataforma", "stock", 401)]
+    [InlineData("gestor-outra-plataforma", "adjacentes/stock", 401)]
+    public async Task PerfilOuPlataformaNaoPermitidosSaoRecusados(string token, string rota, int status)
     {
-        using var client = Cliente(token);
+        using var client = await Cliente(token);
         using var response = await client.GetAsync($"/localizacoes/101/{rota}");
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(status, (int)response.StatusCode);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal("ACESSO_NEGADO", json.RootElement.GetProperty("codigo").GetString());
+        Assert.Equal(status == 401 ? "NAO_AUTENTICADO" : "ACESSO_NEGADO", json.RootElement.GetProperty("codigo").GetString());
     }
 
     [Fact]
     public async Task ContratoUsaStringsSemPerderPrecisao()
     {
-        using var client = Cliente("gestor-web");
+        using var client = await Cliente("gestor-web");
         using var response = await client.GetAsync("/localizacoes/101/stock");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -86,7 +86,7 @@ public sealed class ConsultaExistenciasHttpTests(DockInApiFactory factory) : ICl
     [InlineData(104, false, false)]
     public async Task ZeroEVazioSaoDistintos(long id, bool stock, bool registos)
     {
-        using var client = Cliente("gestor-web");
+        using var client = await Cliente("gestor-web");
         using var response = await client.GetAsync($"/localizacoes/{id}/stock");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -102,7 +102,7 @@ public sealed class ConsultaExistenciasHttpTests(DockInApiFactory factory) : ICl
     [Fact]
     public async Task AdjacenciasNaoIncluemSegundoSalto()
     {
-        using var client = Cliente("gestor-mobile");
+        using var client = await Cliente("gestor-mobile");
         using var response = await client.GetAsync("/localizacoes/101/adjacentes/stock");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -118,7 +118,7 @@ public sealed class ConsultaExistenciasHttpTests(DockInApiFactory factory) : ICl
     [InlineData(999999, 404, "NAO_ENCONTRADO")]
     public async Task ErrosSeguemContrato(long id, int status, string codigo)
     {
-        using var client = Cliente("gestor-web");
+        using var client = await Cliente("gestor-web");
         using var response = await client.GetAsync($"/localizacoes/{id}/stock");
         Assert.Equal(status, (int)response.StatusCode);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());

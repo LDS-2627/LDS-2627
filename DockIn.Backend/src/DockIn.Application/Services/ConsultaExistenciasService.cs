@@ -1,3 +1,5 @@
+using DockIn.Application.Interfaces;
+using DockIn.Domain.Entidades;
 using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos.Existencias;
 using DockIn.Application.Dtos.Adjacencias;
@@ -11,21 +13,25 @@ public class ConsultaExistenciasService
 {
     private readonly IConsultaExistenciasRepository _repository;
     private readonly TimeProvider _relogio;
+    private readonly IAutorizacao _autorizacao;
 
-    public ConsultaExistenciasService(IConsultaExistenciasRepository repository, TimeProvider? relogio = null)
+    public ConsultaExistenciasService(IConsultaExistenciasRepository repository, IAutorizacao autorizacao, TimeProvider? relogio = null)
     {
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
         _relogio = relogio ?? TimeProvider.System;
+        _autorizacao = autorizacao ?? throw new ArgumentNullException(nameof(autorizacao));
     }
 
     public async Task<LocalizacaoExistenciasDto> ConsultarAsync(long localizacaoId)
     {
+        _autorizacao.ExigirConsultaExistencias();
         var localizacao = await ExigirLocalizacao(localizacaoId);
         return await ConstruirResultado(localizacao);
     }
 
     public async Task<AdjacenciasExistenciasDto> ConsultarAdjacentesAsync(long localizacaoId)
     {
+        _autorizacao.ExigirConsultaExistencias();
         var origem = await ExigirLocalizacao(localizacaoId);
         var ids = await _repository.ObterAdjacentesAsync(origem.LocalizacaoId, origem.ArmazemId);
         var resultado = new List<LocalizacaoExistenciasDto>();
@@ -89,11 +95,15 @@ public class ConsultaExistenciasService
     }
 
     private static bool PrecisaoValida(decimal quantidade, string unidade)
-        => unidade switch
+    {
+        try
         {
-            "Unidade" or "Caixa" => decimal.Truncate(quantidade) == quantidade,
-            "Quilograma" or "Litro" => decimal.Truncate(quantidade * 1000m) == quantidade * 1000m,
-            _ => false
-        };
-
+            EntradaStock.ValidarQuantidade(unidade, quantidade, permiteZero: true);
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+    }
 }

@@ -18,4 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\DockIn.Api\DockIn.Api.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Moq" Version="4.21.0" />
+  </ItemGroup>
 </Project>

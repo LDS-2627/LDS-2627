@@ -1,3 +1,4 @@
+using DockIn.Application.Interfaces;
 using DockIn.Application.Services;
 using DockIn.Infrastructure.IntegrationTests.Fixtures;
 using DockIn.Infrastructure.Repositories;
@@ -10,7 +11,7 @@ public sealed class ConsultaExistenciasPostgresTests(PostgreSqlFixture fixture) 
     public async Task LeArtigosELotesPersistidosSemMisturarUnidades()
     {
         await using var context = fixture.CreateContext();
-        var service = new ConsultaExistenciasService(new ConsultaExistenciasPostgresRepository(context));
+        var service = new ConsultaExistenciasService(new ConsultaExistenciasPostgresRepository(context), new AutorizacaoTeste());
         var resultado = await service.ConsultarAsync(101);
         Assert.True(resultado.TemStock);
         Assert.Equal(3, resultado.Existencias.Count);
@@ -26,7 +27,7 @@ public sealed class ConsultaExistenciasPostgresTests(PostgreSqlFixture fixture) 
     public async Task PreservaZeroInatividadeEAusenciaDeRegistos()
     {
         await using var context = fixture.CreateContext();
-        var service = new ConsultaExistenciasService(new ConsultaExistenciasPostgresRepository(context));
+        var service = new ConsultaExistenciasService(new ConsultaExistenciasPostgresRepository(context), new AutorizacaoTeste());
         var zero = await service.ConsultarAsync(102);
         Assert.False(zero.Ativa);
         Assert.False(zero.TemStock);
@@ -48,4 +49,11 @@ public sealed class ConsultaExistenciasPostgresTests(PostgreSqlFixture fixture) 
         Assert.Empty(await repo.ObterAdjacentesAsync(101, 20));
         Assert.Empty(await repo.ObterAdjacentesAsync(104, 10));
     }
+
+    private sealed class AutorizacaoTeste : IAutorizacao
+    {
+        public void ExigirGestaoUtilizadores() => throw new NotSupportedException();
+        public void ExigirConsultaExistencias() { }
+    }
+
 }
