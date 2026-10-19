@@ -12,9 +12,11 @@
     <DataCollectors>
       <DataCollector friendlyName="XPlat Code Coverage">
         <Configuration>
-          <Format>cobertura</Format>
-          <Include>[DockIn.*]*</Include>
+          <Format>cobertura,opencover</Format>
+          <Include>[DockIn.Domain]*,[DockIn.Application]*,[DockIn.Infrastructure]*,[DockIn.Api]*</Include>
           <Exclude>[*.UnitTests]*,[*.IntegrationTests]*</Exclude>
+          <ExcludeByFile>**/DockIn.Infrastructure/Persistence/Migrations/**/*.cs,**/obj/**/*.cs,**/*.g.cs,**/*.g.i.cs,**/*.generated.cs,**/DockIn.Api/Program.cs,**/DockIn.Infrastructure/DependencyInjection.cs,**/DockIn.Infrastructure/Persistence/ApplicationDbContext.cs</ExcludeByFile>
+          <ExcludeByAttribute>GeneratedCodeAttribute</ExcludeByAttribute>
         </Configuration>
       </DataCollector>
     </DataCollectors>
