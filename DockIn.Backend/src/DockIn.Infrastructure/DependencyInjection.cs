@@ -20,9 +20,11 @@ namespace DockIn.Infrastructure
 
             //Repositórios
             services.AddScoped<IArtigoRepository, ArtigoRepository>();
+            services.AddScoped<IArmazemRepository, ArmazemRepository>();
 
             //Serviços
             services.AddScoped<IArtigoService, ArtigoService>();
+            services.AddScoped<IArmazemService, ArmazemService>();
             return services;
         }
     }
