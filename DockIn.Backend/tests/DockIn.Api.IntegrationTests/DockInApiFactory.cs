@@ -1,3 +1,10 @@
+using DockIn.Application.Abstractions;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Moq;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net.Http.Json;
 using System.Text;
@@ -9,15 +16,9 @@ using DockIn.Infrastructure.Authentication;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
-using Moq;
-using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos.Existencias;
 using DockIn.Application.Models.Consultas;
 using DockIn.Infrastructure.Repositories;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 
@@ -25,6 +26,8 @@ namespace DockIn.Api.IntegrationTests;
 
 public sealed class DockInApiFactory : WebApplicationFactory<Program>
 {
+    public Mock<IArtigoService> ArtigoServiceMock { get; } = new();
+
     internal const string ChaveTeste = "Chave_apenas_para_testes_I024_1234567890_ABC";
 
     protected override IHost CreateHost(IHostBuilder builder)
@@ -43,8 +46,12 @@ public sealed class DockInApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        builder.ConfigureServices(services =>
+        builder.ConfigureTestServices(services =>
         {
+            services.RemoveAll<IArtigoService>();
+            services.AddScoped<IArtigoService>(
+                _ => ArtigoServiceMock.Object);
+
             services.RemoveAll<IConsultaExistenciasRepository>();
             services.AddSingleton<IConsultaExistenciasRepository>(new ConsultaExistenciasRepository(
                 localizacoes:
