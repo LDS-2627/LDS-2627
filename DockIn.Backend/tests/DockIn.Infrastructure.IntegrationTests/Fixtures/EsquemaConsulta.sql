@@ -1,0 +1,10 @@
+CREATE TABLE public.localizacao (id bigint PRIMARY KEY, armazem_id bigint NOT NULL, codigo text NOT NULL, tipo text NOT NULL, ativa boolean NOT NULL);
+CREATE TABLE public.ligacao_localizacao (localizacao_a_id bigint NOT NULL, localizacao_b_id bigint NOT NULL, armazem_id bigint NOT NULL, PRIMARY KEY(localizacao_a_id, localizacao_b_id));
+CREATE TABLE public.artigo (id bigint PRIMARY KEY, nome text NOT NULL, ativo boolean NOT NULL, unidade_codigo text NOT NULL);
+CREATE TABLE public.lote (id bigint PRIMARY KEY, artigo_id bigint NOT NULL REFERENCES public.artigo(id), referencia text NOT NULL, validade date);
+CREATE TABLE public.stock_localizacao (id bigint PRIMARY KEY, localizacao_id bigint NOT NULL REFERENCES public.localizacao(id), lote_id bigint NOT NULL REFERENCES public.lote(id), quantidade numeric(18,3) NOT NULL, versao bigint NOT NULL);
+INSERT INTO public.localizacao VALUES (101,10,'A','Zona',true),(102,10,'B','Rack',false),(103,10,'C','Piso',true),(104,10,'D','Zona',true),(105,20,'E','Zona',true);
+INSERT INTO public.ligacao_localizacao VALUES (101,102,10),(102,103,10);
+INSERT INTO public.artigo VALUES (100,'Caixas',true,'Unidade'),(101,'Farinha',false,'Quilograma');
+INSERT INTO public.lote VALUES (200,100,'L1',NULL),(201,100,'L2',NULL),(202,101,'L3','2026-10-14');
+INSERT INTO public.stock_localizacao VALUES (1,101,200,3,9007199254740993),(2,101,201,5,1),(3,101,202,1.250,2),(4,102,200,0,0);

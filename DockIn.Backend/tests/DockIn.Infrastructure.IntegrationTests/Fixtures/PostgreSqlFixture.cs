@@ -29,7 +29,9 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
             await _container.StartAsync();
             await using var context = CreateContext();
 
-            await context.Database.EnsureCreatedAsync();
+            // Este esquema mínimo pertence exclusivamente ao contentor descartável de testes.
+            var esquema = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "EsquemaConsulta.sql"));
+            await context.Database.ExecuteSqlRawAsync(esquema);
         }
         catch
         {

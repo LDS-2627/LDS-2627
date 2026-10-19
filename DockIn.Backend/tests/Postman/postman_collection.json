@@ -1,0 +1,313 @@
+{
+  "info": {
+    "name": "I024 — Consulta de stock e adjacências",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Configurar tokens reais da I020 e IDs de dados preparados na BD. Ver README. Tokens de testes automatizados não são aceites pela API real."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5080"
+    },
+    {
+      "key": "tokenWeb",
+      "value": ""
+    },
+    {
+      "key": "tokenMobile",
+      "value": ""
+    },
+    {
+      "key": "tokenOutroPerfil",
+      "value": ""
+    },
+    {
+      "key": "tokenInvalido",
+      "value": "sessao-invalida"
+    },
+    {
+      "key": "localComStock",
+      "value": "101"
+    },
+    {
+      "key": "localAdjacente",
+      "value": "102"
+    },
+    {
+      "key": "localZero",
+      "value": "102"
+    },
+    {
+      "key": "localVazia",
+      "value": "104"
+    },
+    {
+      "key": "localInexistente",
+      "value": "999999"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Stock — Gestor Web",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/localizacoes/{{localComStock}}/stock",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenWeb}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const j = pm.response.json();",
+              "pm.test(\"Stock e contrato\", () => { pm.expect(j.temStock).to.eql(true); pm.expect(j.localizacaoId).to.be.a(\"string\"); pm.expect(j.armazemId).to.be.a(\"string\"); j.existencias.forEach(e => [e.stockLocalizacaoId,e.artigoId,e.loteId,e.versao,e.quantidade].forEach(v => pm.expect(v).to.be.a(\"string\"))); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Adjacências — Gestor Mobile",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/localizacoes/{{localComStock}}/adjacentes/stock",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenMobile}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const j = pm.response.json();",
+              "pm.test(\"Apenas adjacência direta preparada\", () => { pm.expect(j.adjacentes.map(x => x.localizacaoId)).to.eql([pm.collectionVariables.get(\"localAdjacente\")]); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Quantidade zero e localização inativa",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/localizacoes/{{localZero}}/stock",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenWeb}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const j=pm.response.json();",
+              "pm.test(\"Zero preserva registo e inatividade\", () => { pm.expect(j.ativa).to.eql(false); pm.expect(j.temStock).to.eql(false); pm.expect(j.temRegistos).to.eql(true); j.existencias.forEach(e => pm.expect(Number(e.quantidade)).to.eql(0)); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Sem registos",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/localizacoes/{{localVazia}}/stock",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenWeb}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const j=pm.response.json();",
+              "pm.test(\"Sem registos\", () => { pm.expect(j.temStock).to.eql(false); pm.expect(j.temRegistos).to.eql(false); pm.expect(j.existencias).to.eql([]); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Localização inexistente",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/localizacoes/{{localInexistente}}/stock",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenWeb}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Identificador inválido",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/localizacoes/0/stock",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenWeb}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Anónimo",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/localizacoes/{{localComStock}}/stock",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Sessão inválida",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/localizacoes/{{localComStock}}/stock",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenInvalido}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Perfil sem permissão",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/localizacoes/{{localComStock}}/adjacentes/stock",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenOutroPerfil}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

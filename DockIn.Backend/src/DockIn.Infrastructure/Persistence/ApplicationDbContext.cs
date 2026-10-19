@@ -1,15 +1,16 @@
+using DockIn.Domain.Entidades;
 using DockIn.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace DockIn.Infrastructure.Persistence;
 
-public sealed class ApplicationDbContext : DbContext
+/// <summary>Mapeamentos de leitura das tabelas comuns, criadas pelas issues responsáveis.</summary>
+public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : DbContext(options)
 {
+    public DbSet<Utilizador> Utilizadores => Set<Utilizador>();
     public DbSet<Armazem> Armazens => Set<Armazem>();
     public DbSet<Artigo> Artigos => Set<Artigo>();
-    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
-    {
-    }
+
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -17,8 +18,6 @@ public sealed class ApplicationDbContext : DbContext
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.HasDefaultSchema("public");
-        
-        modelBuilder.ApplyConfigurationsFromAssembly(
-            typeof(ApplicationDbContext).Assembly);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
     }
 }
