@@ -9,6 +9,9 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 {
     public DbSet<Utilizador> Utilizadores => Set<Utilizador>();
     public DbSet<Armazem> Armazens => Set<Armazem>();
+    public DbSet<Artigo> Artigos => Set<Artigo>();
+
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
