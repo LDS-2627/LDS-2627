@@ -15,6 +15,9 @@ public sealed class ExcecoesMiddleware(RequestDelegate next, ILogger<ExcecoesMid
             var (status, codigo) = ex switch
             {
                 UnauthorizedAccessException => (401, "NAO_AUTENTICADO"),
+                AcessoNegadoException => (403, "ACESSO_NEGADO"),
+                ConflitoException => (409, "CONFLITO"),
+                PedidoInvalidoException => (422, "ENTIDADE_IMPROCESSAVEL"),
                 KeyNotFoundException => (404, "NAO_ENCONTRADO"),
                 ConfiguracaoPendenteException => (503, "CONFIGURACAO_PENDENTE"),
                 ArgumentException => (400, "PEDIDO_INVALIDO"),
