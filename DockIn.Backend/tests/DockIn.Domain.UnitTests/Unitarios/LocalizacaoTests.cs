@@ -56,25 +56,25 @@ public class LocalizacaoTests
         localizacao.Ativar();
         Assert.True(localizacao.Ativo);
     }
-    
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
     public void TipoVazioRecusadoSemAlteracoes(string? tipo)
     {
-        Assert.Throws<LocalizacaoInvalidaException>(() => new Localizacao(1,"A",tipo!));
-        var localizacao = new Localizacao(1,"A","Rack");
-        Assert.Throws<LocalizacaoInvalidaException>(() => localizacao.AlterarDados("B",tipo!));
-        Assert.Equal("A",localizacao.Codigo);
-        Assert.Equal("Rack",localizacao.Tipo);
+        Assert.Throws<LocalizacaoInvalidaException>(() => new Localizacao(1, "A", tipo!));
+        var localizacao = new Localizacao(1, "A", "Rack");
+        Assert.Throws<LocalizacaoInvalidaException>(() => localizacao.AlterarDados("B", tipo!));
+        Assert.Equal("A", localizacao.Codigo);
+        Assert.Equal("Rack", localizacao.Tipo);
     }
 
     [Fact]
     public void CodigoPreservaMaiusculasEMinusculas()
     {
-        var localizacao = new Localizacao(1," a-01 "," Rack ");
-        Assert.Equal("a-01",localizacao.Codigo);
-        Assert.Equal("Rack",localizacao.Tipo);
+        var localizacao = new Localizacao(1, " a-01 ", " Rack ");
+        Assert.Equal("a-01", localizacao.Codigo);
+        Assert.Equal("Rack", localizacao.Tipo);
     }
 }

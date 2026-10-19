@@ -1,8 +1,8 @@
-using DockIn.Domain.Exceptions;
 using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos.Ligacao;
 using DockIn.Application.Dtos.Localizacao;
 using DockIn.Application.Mappers;
+using DockIn.Domain.Exceptions;
 using DockIn.Domain.Models;
 
 public class LigacaoService

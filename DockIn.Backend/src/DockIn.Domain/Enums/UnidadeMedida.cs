@@ -2,8 +2,8 @@ namespace DockIn.Domain.Enums;
 
 public enum UnidadeMedida
 {
-	Unidade,
-	Caixa,
-	Quilograma,
-	Litro
+    Unidade,
+    Caixa,
+    Quilograma,
+    Litro
 }

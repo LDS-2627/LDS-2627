@@ -1,5 +1,5 @@
-using DockIn.Application.Dtos.Artigos;
 using DockIn.Application.Dtos;
+using DockIn.Application.Dtos.Artigos;
 
 namespace DockIn.Application.Abstractions;
 

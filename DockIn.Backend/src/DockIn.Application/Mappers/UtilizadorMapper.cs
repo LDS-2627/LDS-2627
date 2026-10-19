@@ -10,8 +10,11 @@ public static class UtilizadorMapper
     {
         return new()
         {
-            Id = u.Id.ToString(CultureInfo.InvariantCulture), Nome = u.Nome,
-            Email = u.EmailNormalizado, Perfil = u.Perfil.ToString(), Ativo = u.Ativo
+            Id = u.Id.ToString(CultureInfo.InvariantCulture),
+            Nome = u.Nome,
+            Email = u.EmailNormalizado,
+            Perfil = u.Perfil.ToString(),
+            Ativo = u.Ativo
         };
     }
 
@@ -19,8 +22,11 @@ public static class UtilizadorMapper
     {
         return new()
         {
-            Id = u.Id.ToString(CultureInfo.InvariantCulture), Nome = u.Nome,
-            Email = u.EmailNormalizado, Perfil = u.Perfil, Ativo = u.Ativo
+            Id = u.Id.ToString(CultureInfo.InvariantCulture),
+            Nome = u.Nome,
+            Email = u.EmailNormalizado,
+            Perfil = u.Perfil,
+            Ativo = u.Ativo
         };
     }
 

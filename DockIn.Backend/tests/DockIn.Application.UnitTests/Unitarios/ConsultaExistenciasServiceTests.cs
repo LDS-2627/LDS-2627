@@ -1,10 +1,10 @@
-using DockIn.Application.Interfaces;
-using Moq;
 using DockIn.Application.Dtos.Existencias;
-using DockIn.Application.Services;
+using DockIn.Application.Interfaces;
 using DockIn.Application.Models.Consultas;
+using DockIn.Application.Services;
 using DockIn.Application.UnitTests.Apoio;
 using DockIn.Domain.Exceptions;
+using Moq;
 
 namespace DockIn.Application.UnitTests.Unitarios;
 

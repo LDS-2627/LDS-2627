@@ -1,26 +1,26 @@
-using DockIn.Application.Abstractions;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Moq;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net.Http.Json;
 using System.Text;
+using DockIn.Application.Abstractions;
+using DockIn.Application.Dtos.Existencias;
 using DockIn.Application.DTOs;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Models.Consultas;
 using DockIn.Domain.Entidades;
 using DockIn.Domain.Enums;
 using DockIn.Infrastructure.Authentication;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
-using Microsoft.IdentityModel.Tokens;
-using DockIn.Application.Dtos.Existencias;
-using DockIn.Application.Models.Consultas;
 using DockIn.Infrastructure.Repositories;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.IdentityModel.Tokens;
+using Moq;
 
 namespace DockIn.Api.IntegrationTests;
 
@@ -140,9 +140,9 @@ public sealed class DockInApiFactory : WebApplicationFactory<Program>
         }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
-        {
-            builder.UseEnvironment("Testing");
-        }
+    {
+        builder.UseEnvironment("Testing");
+    }
 
         return sessao.AccessToken;
     }

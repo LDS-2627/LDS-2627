@@ -1,7 +1,7 @@
-using DockIn.Application.Dtos.Existencias;
 using DockIn.Application.Abstractions;
-using DockIn.Infrastructure.Persistence;
+using DockIn.Application.Dtos.Existencias;
 using DockIn.Application.Models.Consultas;
+using DockIn.Infrastructure.Persistence;
 
 namespace DockIn.Infrastructure.Repositories;
 

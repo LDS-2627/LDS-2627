@@ -1,10 +1,10 @@
-using DockIn.Application.Interfaces;
-using DockIn.Domain.Entidades;
 using DockIn.Application.Abstractions;
-using DockIn.Application.Dtos.Existencias;
 using DockIn.Application.Dtos.Adjacencias;
-using DockIn.Application.Models.Consultas;
+using DockIn.Application.Dtos.Existencias;
+using DockIn.Application.Interfaces;
 using DockIn.Application.Mappers;
+using DockIn.Application.Models.Consultas;
+using DockIn.Domain.Entidades;
 using DockIn.Domain.Exceptions;
 
 namespace DockIn.Application.Services;

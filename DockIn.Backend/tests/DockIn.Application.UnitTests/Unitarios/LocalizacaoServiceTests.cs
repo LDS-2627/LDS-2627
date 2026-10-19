@@ -81,7 +81,9 @@ public class LocalizacaoServiceTests
         locais.Verify(r => r.GuardarAlteracoes(), Times.Never);
     }
     [Theory]
-    [InlineData(0, 5)] [InlineData(1, 0)] [InlineData(1, 101)]
+    [InlineData(0, 5)]
+    [InlineData(1, 0)]
+    [InlineData(1, 101)]
     public async Task PaginacaoInvalidaRecusada(int pagina, int tamanho)
     {
         await Assert.ThrowsAsync<LocalizacaoInvalidaException>(() => Service.ListarAsync(pagina, tamanho));

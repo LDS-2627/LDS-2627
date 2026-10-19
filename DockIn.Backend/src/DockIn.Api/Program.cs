@@ -1,6 +1,6 @@
 using DockIn.Api.Authentication;
-using DockIn.Api.Erros;
 using DockIn.Api.Configuracao;
+using DockIn.Api.Erros;
 using DockIn.Api.Middleware;
 using DockIn.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -34,12 +34,14 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 app.UseExceptionHandler(error => error.Run(async context =>
 {
     var ex = context.Features.Get<IExceptionHandlerFeature>()?.Error;
-    var (status, codigo) = ex switch {
+    var (status, codigo) = ex switch
+    {
         CodigoLocalizacaoDuplicadoException or LigacaoDuplicadaException or ConflitoPersistenciaException => (409, "CONFLITO"),
         NotFoundException => (404, "NAO_ENCONTRADO"),
         ArgumentException => (400, "PEDIDO_INVALIDO"),
         DomainException => (422, "ENTIDADE_IMPROCESSAVEL"),
-        _ => (500, "ERRO_INTERNO") };
+        _ => (500, "ERRO_INTERNO")
+    };
     if (status == 500) app.Logger.LogError(ex, "Erro I022. TraceId: {TraceId}", context.TraceIdentifier);
     context.Response.StatusCode = status;
     await context.Response.WriteAsJsonAsync(new Problema(codigo,
@@ -48,8 +50,13 @@ app.UseExceptionHandler(error => error.Run(async context =>
 app.UseStatusCodePages(async statusContext =>
 {
     var http = statusContext.HttpContext;
-    var codigo = http.Response.StatusCode switch {
-        401 => "NAO_AUTENTICADO", 403 => "ACESSO_NEGADO", 404 => "NAO_ENCONTRADO", _ => "ERRO_HTTP" };
+    var codigo = http.Response.StatusCode switch
+    {
+        401 => "NAO_AUTENTICADO",
+        403 => "ACESSO_NEGADO",
+        404 => "NAO_ENCONTRADO",
+        _ => "ERRO_HTTP"
+    };
     await http.Response.WriteAsJsonAsync(new Problema(codigo, "Pedido não processado.", http.TraceIdentifier));
 });
 app.UseRouting();

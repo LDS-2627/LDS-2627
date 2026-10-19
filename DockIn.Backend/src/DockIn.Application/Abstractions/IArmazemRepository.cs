@@ -18,7 +18,7 @@ public interface IArmazemRepository
     void RemoverArmazem(Armazem armazem);
 
     Task GuardarAlteracoes();
-    
+
     Task AdicionarAsync(Armazem armazem);
 
     Task AtualizarAsync(Armazem armazem);

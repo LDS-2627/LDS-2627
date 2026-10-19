@@ -5,10 +5,10 @@ using DockIn.Application.Service;
 using DockIn.Application.Services;
 using DockIn.Application.Servicos;
 using DockIn.Infrastructure.Authentication;
-using DockIn.Infrastructure.Repositories;
 using DockIn.Infrastructure.Persistence;
-using Microsoft.Extensions.DependencyInjection.Extensions;
+using DockIn.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace DockIn.Api.Configuracao;
 
