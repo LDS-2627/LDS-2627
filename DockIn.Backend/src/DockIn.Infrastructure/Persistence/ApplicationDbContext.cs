@@ -6,6 +6,7 @@ namespace DockIn.Infrastructure.Persistence;
 public sealed class ApplicationDbContext : DbContext
 {
     public DbSet<Armazem> Armazens => Set<Armazem>();
+    public DbSet<Artigo> Artigos => Set<Artigo>();
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
     {
     }
