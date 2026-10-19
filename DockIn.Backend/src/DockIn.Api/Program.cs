@@ -1,11 +1,9 @@
-using System.Text.Json.Serialization;
-using DockIn.Api.Configuracao;
+using DockIn.Api.Authentication;
 using DockIn.Api.Erros;
-using DockIn.Domain.Exceptions;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.AspNetCore.Mvc;
+using DockIn.Api.Configuracao;
+using DockIn.Api.Middleware;
+using DockIn.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers().AddJsonOptions(o =>
@@ -16,11 +14,23 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
         context.ModelState.Where(p => p.Value?.Errors.Count > 0).ToDictionary(p => p.Key,
             p => p.Value!.Errors.Select(_ => "Valor inválido.").ToArray()))));
 builder.Services.Add(builder.Configuration);
-builder.Services.AddAuthentication();
 builder.Services.AddAuthorization(o => o.AddPolicy("Administrador", p =>
     p.RequireAuthenticatedUser().RequireRole("Administrador").RequireClaim("plataforma", "Web")));
-// Integrar aqui o esquema e a validação de sessão/conta ativa da I020.
-var app = builder.Build();
+
+builder.Services.AddDockInAuthentication(builder.Configuration);
+
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+{
+    var connectionString = builder.Configuration.GetConnectionString("DockIn");
+
+    if (string.IsNullOrWhiteSpace(connectionString))
+        throw new InvalidOperationException("Configurar ConnectionStrings__DockIn antes de utilizar a base de dados.");
+
+    options.UseNpgsql(
+        connectionString,
+        postgres => postgres.SetPostgresVersion(18, 0))
+        .UseSnakeCaseNamingConvention();
+});
 app.UseExceptionHandler(error => error.Run(async context =>
 {
     var ex = context.Features.Get<IExceptionHandlerFeature>()?.Error;
@@ -59,8 +69,15 @@ app.Use(async (context, next) =>
     }
     await next(context);
 });
+
+var app = builder.Build();
+app.UseMiddleware<ExcecoesMiddleware>();
+app.UseMiddleware<ErrosConsultaMiddleware>();
 app.UseAuthentication();
-app.UseAuthorization();
 app.MapControllers();
+
 app.Run();
-public partial class Program { }
+
+public partial class Program
+{
+}

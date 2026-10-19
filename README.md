@@ -1,232 +1,172 @@
-# I022 — Implementar localizações e ligações
+# DockIn â€” MonorepositÃ³rio
 
-Implementação da gestão das localizações de cada armazém e das ligações entre localizações do DockIn, em C#/.NET 10, com API ASP.NET Core e persistência PostgreSQL.
+RepositÃ³rio de implementaÃ§Ã£o do DockIn, organizado por componente. A estrutura
+inicial do backend segue a arquitetura definida em m2.
 
-## Identificação
+## OrganizaÃ§Ã£o do repositÃ³rio
 
-| Campo | Valor |
-|---|---|
-| Issue | I022 |
-| Milestone / Sprint | m3 / s03 |
-| Executor | José Ricardo Guimarães Pinto |
-| Revisor | Cláudio Alexandre Alves Coelho |
-| Auditor | Gonçalo Oliveira Barbosa |
-| Referência | Backlog de Projeto v04, folha «Backlog de Projeto», linha 9 |
-
-## Objetivo e funcionalidades
-
-Representar a organização interna dos armazéns e permitir consultar relações de adjacência válidas.
-
-- Criar, consultar e editar localizações.
-- Guardar código, tipo e estado ativo/inativo.
-- Associar cada localização a um armazém existente.
-- Ativar e inativar localizações sem eliminar referências.
-- Criar e remover ligações entre localizações do mesmo armazém.
-- Consultar as ligações e os vizinhos diretamente ligados.
-
-A consulta de artigos, lotes, quantidades e unidades das existências pertence à **I024**. A I022 consulta a organização física e a adjacência, sem implementar a consulta de stock.
-
-## Organização do código
-
-| Projeto | Conteúdo da I022 |
-|---|---|
-| DockIn.Domain | Entidades `Localizacao`, `LigacaoLocalizacao`, suporte de `Armazem`, validações e exceções de negócio. |
-| DockIn.Application | Pedidos/resultados dos casos de uso, `ILocalizacoesService`, `ILocalizacoesRepository` e `LocalizacoesService`. |
-| DockIn.Infrastructure | `DockInContext`, configurações EF e `LocalizacoesRepository`. |
-| DockIn.Api | Contratos HTTP, controllers, autorização e configuração. |
-
-A solução é `DockIn.Backend/DockIn.Backend.sln`. Os ficheiros de código encontram-se em `DockIn.Backend/src/`.
-
-## Regras implementadas
-
-- Código e tipo obrigatórios, sem texto vazio; os espaços nos extremos são removidos.
-- Código único por armazém e sensível a maiúsculas/minúsculas.
-- Tipo de localização como texto livre, sem lista de tipos inventada.
-- Novas localizações são criadas ativas.
-- O armazém não pode ser alterado pela edição da localização.
-- Criação e alterações de organização exigem armazém existente e ativo.
-- Ligações sem direção, entre extremos distintos do mesmo armazém.
-- Par armazenado na ordem `A < B`; repetição de A/B ou B/A é recusada com `409`.
-- Remover uma ligação não elimina as localizações nem executa operações de stock.
-- Transações e restrições da base de dados protegem contra registos parciais e duplicados.
-- Consultas preservam os estados explícitos das localizações; a inativação não apaga a topologia física.
-
-## Preparação do ambiente
-
-Requer SDK .NET 10, Visual Studio ou VS Code e PostgreSQL.
-
-1. Extrair o projeto e abrir `DockIn.Backend.sln` no Visual Studio, ou a pasta `DockIn.Backend` no VS Code.
-2. Criar uma base de desenvolvimento PostgreSQL.
-3. Preparar as tabelas `armazem`, `localizacao` e `ligacao_localizacao`, conforme o modelo de dados. No pacote completo da implementação, usar `database/001-localizacoes.sql` numa base nova; o script não migra automaticamente tabelas existentes.
-4. Para dados de demonstração, usar `database/002-dados-demo.sql` apenas numa base vazia. Consultar os IDs efetivamente criados.
-5. Configurar a API com User Secrets ou variáveis de ambiente.
-
-**Ficheiros auxiliares:** Não inclui as pastas `tests/`, `database/` ou `tools/`. Os comandos e ficheiros dessas pastas referem-se ao pacote completo da I022 entregue anteriormente. Para executar os testes ou os scripts, conservar essas pastas no checkout de trabalho.
-
-### Configuração local
-
-No Visual Studio, clicar com o botão direito em `DockIn.Api` e selecionar **Gerir Segredos de Utilizador**.
-
-```json
-{
-  "ConnectionStrings": {
-    "DockIn": "Host=localhost;Port=5432;Database=dockin;Username=UTILIZADOR;Password=PASSWORD_LOCAL"
-  },
-  "Jwt": {
-    "Issuer": "DockIn",
-    "Audience": "DockIn.Web",
-    "SigningKey": "SUBSTITUIR_POR_CHAVE_ALEATORIA_COM_PELO_MENOS_32_BYTES"
-  }
-}
-```
-
-Não colocar passwords ou chaves reais no código versionado. A gestão completa dos armazéns e a autenticação do projeto pertencem às issues próprias; reutilizar a sua configuração na integração.
-
-## Compilar e executar
-
-Na pasta `DockIn.Backend`, com os projetos referenciados pela solução presentes:
-
-```powershell
-dotnet restore DockIn.Backend.sln
-dotnet build DockIn.Backend.sln
-dotnet run --project src/DockIn.Api
-```
-
-Também é possível executar o projeto `DockIn.Api` diretamente, quando se pretende testar apenas a API:
-
-```powershell
-dotnet run --project src/DockIn.Api
-```
-
-Usar o endereço que aparece em `Now listening on`. No Visual Studio, definir `DockIn.Api` como projeto de arranque e executar com F5.
-
-## Autorização
-
-Os endpoints da I022 exigem token JWT válido com:
-
-- Perfil: `Administrador`.
-- Plataforma: `Web`.
-
-Enviar o token no cabeçalho `Authorization: Bearer TOKEN`. Sem autenticação, a resposta é `401`; perfil ou plataforma não autorizados recebem `403`.
-
-O script `tools/token-dev.py`, disponibilizado no pacote completo, gera um token exclusivamente para testes locais com a chave configurada. Na integração com a I020, usar os tokens do autenticador real.
-
-## Endpoints
-
-| Método | Rota | Operação |
+| DiretÃ³rio | Componente | Estado atual |
 |---|---|---|
-| GET | `/localizacoes` | Listar, com filtros `armazemId` e `ativa` e paginação. |
-| POST | `/localizacoes` | Criar localização. |
-| GET | `/localizacoes/{id}` | Consultar localização. |
-| PUT | `/localizacoes/{id}` | Alterar código e tipo. |
-| PUT | `/localizacoes/{id}/estado` | Ativar ou inativar. |
-| GET | `/localizacoes/{id}/adjacentes` | Consultar vizinhos diretos da topologia. |
-| GET | `/ligacoes` | Listar ligações, com filtro de armazém e paginação. |
-| PUT | `/ligacoes/{localizacaoAId}/{localizacaoBId}` | Criar ligação; recusar duplicados. |
-| DELETE | `/ligacoes/{localizacaoAId}/{localizacaoBId}` | Remover ligação. |
+| `DockIn.Backend/` | Backend ASP.NET Core/.NET 10, soluÃ§Ã£o e testes | Estrutura inicial criada; funcionalidades por implementar. |
+| `DockIn.Web/` | Frontend Angular | Previsto; diretÃ³rio e projeto ainda nÃ£o criados. |
+| `DockIn.Mobile/` | AplicaÃ§Ã£o Android/Kotlin | Previsto; diretÃ³rio e projeto ainda nÃ£o criados. |
 
-Paginação: `numeroPagina` a partir de 1 e `tamanhoPagina` entre 1 e 100. IDs no corpo JSON são strings; campos desconhecidos são recusados.
+O `.gitignore` da raiz abrange os trÃªs componentes. Cada componente terÃ¡ a sua
+configuraÃ§Ã£o de ferramentas; o `global.json` pertence ao backend.
 
-### Criar uma localização
+A opÃ§Ã£o por um Ãºnico repositÃ³rio deve ficar refletida na secÃ§Ã£o 10.1 do
+Regulamento Interno, cuja v02 ainda identifica repositÃ³rios separados. Este
+README descreve a organizaÃ§Ã£o tÃ©cnica adotada e nÃ£o substitui esse registo formal.
 
-```http
-POST /localizacoes
-Authorization: Bearer TOKEN
-Content-Type: application/json
+Este guia de implementaÃ§Ã£o complementa o README cumulativo de submissÃ£o,
+conservado em `00-indice-e-submissao` na estrutura documental do projeto.
+
+## Backend: projetos e dependÃªncias
+
+| Projeto | Responsabilidade | ReferÃªncias diretas |
+|---|---|---|
+| DockIn.Domain | Entidades e regras de negÃ³cio | Nenhuma |
+| DockIn.Application | Casos de uso e contratos de persistÃªncia | Domain |
+| DockIn.Infrastructure | PersistÃªncia e serviÃ§os tÃ©cnicos | Application, Domain |
+| DockIn.Api | Entrada HTTP e configuraÃ§Ã£o da aplicaÃ§Ã£o | Application, Infrastructure |
+
+Os projetos encontram-se em `DockIn.Backend/src/` e pertencem Ã  soluÃ§Ã£o
+`DockIn.Backend/DockIn.Backend.sln`. A pasta `tests/` fica ao lado de `src/`
+e contÃ©m os projetos xUnit preparados para as Issues de implementaÃ§Ã£o.
+
+```text
+DockIn.Backend/
+â”œâ”€â”€ DockIn.Backend.sln
+â”œâ”€â”€ global.json
+â”œâ”€â”€ src/
+â”‚   â”œâ”€â”€ DockIn.Api/
+â”‚   â”œâ”€â”€ DockIn.Application/
+â”‚   â”œâ”€â”€ DockIn.Domain/
+â”‚   â””â”€â”€ DockIn.Infrastructure/
+â””â”€â”€ tests/
+    â”œâ”€â”€ DockIn.Domain.UnitTests/
+    â”œâ”€â”€ DockIn.Application.UnitTests/
+    â”œâ”€â”€ DockIn.Infrastructure.IntegrationTests/
+    â””â”€â”€ DockIn.Api.IntegrationTests/
 ```
 
-```json
-{
-  "armazemId": "1",
-  "codigo": "A-01",
-  "tipo": "Prateleira"
-}
-```
+A Api referencia Infrastructure para configurar as implementaÃ§Ãµes atravÃ©s de
+injeÃ§Ã£o de dependÃªncias. Application utiliza os contratos que Infrastructure
+implementarÃ¡. Domain permanece independente dos restantes projetos.
 
-Resposta esperada: `201 Created`. O armazém indicado tem de existir e estar ativo.
+## Backend: convenÃ§Ã£o de organizaÃ§Ã£o interna
 
-### Alterar dados e estado
+A documentaÃ§Ã£o de arquitetura m2, secÃ§Ã£o 6, define as fronteiras e dependÃªncias
+dos quatro projetos e declara que nÃ£o impÃµe uma estrutura de pastas ou classes
+alÃ©m dessas fronteiras. A organizaÃ§Ã£o abaixo Ã© uma convenÃ§Ã£o de implementaÃ§Ã£o
+para orientar as Issues; nÃ£o corresponde a uma estrutura jÃ¡ prescrita em m2.
 
-Para `PUT /localizacoes/{id}`:
+Criar subpastas quando existirem ficheiros para colocar nelas. O Executor de
+cada Issue organiza os ficheiros que implementa segundo esta convenÃ§Ã£o e os
+modelos de classes aplicÃ¡veis; o Revisor verifica a localizaÃ§Ã£o e as dependÃªncias.
 
-```json
-{
-  "codigo": "A-02",
-  "tipo": "Corredor"
-}
-```
+| Projeto | Subpastas, quando necessÃ¡rias | ConteÃºdo |
+|---|---|---|
+| DockIn.Domain | `Entities/`, `Enums/`, `ValueObjects/`, `Exceptions/` | Entidades, estados, objetos de valor e exceÃ§Ãµes de negÃ³cio. |
+| DockIn.Application | `Abstractions/`, `Features/<Area>/` | Interfaces de persistÃªncia/serviÃ§os tÃ©cnicos e casos de uso agrupados por Ã¡rea funcional, com os respetivos pedidos e resultados. |
+| DockIn.Infrastructure | `Persistence/`, `Services/` | Acesso a dados, configuraÃ§Ãµes e implementaÃ§Ãµes dos contratos tÃ©cnicos definidos na Application. |
+| DockIn.Api | `Contracts/<Area>/`, `Middleware/`, `Controllers/` ou `Endpoints/` | Pedidos/respostas HTTP, middleware e operaÃ§Ãµes expostas. Escolher a abordagem HTTP na implementaÃ§Ã£o e mantÃª-la consistente. |
+| Projetos de testes | Subpastas por Ã¡rea funcional | Testes agrupados pelas regras e casos de uso que verificam. |
 
-Para `PUT /localizacoes/{id}/estado`:
+Dentro das pastas que crescerem, agrupar por Ã¡rea funcional, como `Stock`,
+`Transferencias` ou `Licitacoes`, mantendo os nomes das classes definidos nos
+modelos tÃ©cnicos. Os namespaces acompanham o projeto e a organizaÃ§Ã£o das pastas.
 
-```json
-{
-  "ativa": false
-}
-```
+### LocalizaÃ§Ã£o dos objetos e serviÃ§os
 
-### Criar e consultar uma ligação
+- Entidades de negÃ³cio pertencem a Domain. Evitar uma pasta genÃ©rica `Models/`
+  para misturar entidades, contratos HTTP e objetos de persistÃªncia.
+- Enums de negÃ³cio pertencem a Domain; enums especÃ­ficos de transporte ou de
+  infraestrutura ficam na camada a que pertencem.
+- Pedidos e resultados de casos de uso pertencem Ã  respetiva Ã¡rea em Application.
+  Se houver vÃ¡rios DTOs nessa Ã¡rea, podem ser agrupados numa subpasta `Dtos/`.
+- DTOs de pedidos e respostas HTTP pertencem a `Api/Contracts/<Area>/`. NÃ£o expor
+  diretamente entidades do domÃ­nio ou detalhes de persistÃªncia no contrato HTTP.
+- Interfaces de persistÃªncia e serviÃ§os tÃ©cnicos utilizados pelos casos de uso
+  pertencem a Application/Abstractions; as implementaÃ§Ãµes pertencem a Infrastructure.
+- ServiÃ§os que coordenam casos de uso pertencem Ã  respetiva Ã¡rea de Application;
+  uma pasta chamada `Services` nÃ£o altera a responsabilidade ou a camada do serviÃ§o.
+- ExceÃ§Ãµes de negÃ³cio pertencem a Domain quando fizerem parte do modelo aprovado.
+  Tratamento HTTP de exceÃ§Ãµes pertence a Api; detalhes de erros de persistÃªncia
+  pertencem a Infrastructure.
 
-```http
-PUT /ligacoes/1/2
-Authorization: Bearer TOKEN
-```
+A separaÃ§Ã£o em pastas nÃ£o cria novos projetos nem autoriza referÃªncias contrÃ¡rias
+Ã  arquitetura. NÃ£o acrescentar abstraÃ§Ãµes, DTOs, exceÃ§Ãµes ou serviÃ§os sem uma
+necessidade concreta da Issue e dos modelos aplicÃ¡veis.
 
-```http
-GET /localizacoes/1/adjacentes
-Authorization: Bearer TOKEN
-```
+## Backend: compilar e executar
 
-Usar os IDs reais das localizações. Uma ligação repetida, incluindo o par inverso, recebe `409`.
+Requer um SDK .NET 10 estÃ¡vel. O `DockIn.Backend/global.json` permite utilizar as versÃµes
+atualizadas do SDK 10.0, incluindo novas feature bands.
 
-## Respostas relevantes
-
-| Código HTTP | Situação |
-|---|---|
-| 200 | Consulta, edição, alteração de estado ou criação de ligação concluída. |
-| 201 | Localização criada. |
-| 204 | Remoção de ligação concluída. |
-| 400 | Dados, identificadores ou paginação inválidos; extremos iguais. |
-| 401 | Autenticação ausente ou inválida. |
-| 403 | Perfil ou plataforma não autorizados. |
-| 404 | Armazém ou localização não encontrados. |
-| 409 | Código/ligação duplicados, armazém inativo, armazéns diferentes ou conflito concorrente. |
-
-## Testes e resultados
-
-Com os projetos de testes presentes, executar na pasta `DockIn.Backend`:
+Entrar na pasta do backend antes de executar os comandos, para que a seleÃ§Ã£o
+do SDK respeite o global.json:
 
 ```powershell
-dotnet test tests/DockIn.Domain.UnitTests --logger "trx;LogFileName=domain.trx" --results-directory TestResults
-dotnet test tests/DockIn.Application.UnitTests --logger "trx;LogFileName=application.trx" --results-directory TestResults
-dotnet test tests/DockIn.Api.IntegrationTests --logger "trx;LogFileName=api.trx" --results-directory TestResults
+cd DockIn.Backend
+dotnet restore DockIn.Backend.sln
+dotnet build DockIn.Backend.sln --no-restore
+dotnet run --project src/DockIn.Api --no-launch-profile --urls http://localhost:5040
 ```
 
-Os testes HTTP utilizam autenticação e persistência substituídas no ambiente de testes. Não demonstram, por si, validação de tokens reais nem persistência PostgreSQL.
+Nesta versÃ£o, a Api inicia o servidor, mas ainda nÃ£o tem endpoints funcionais.
+Um pedido Ã  raiz recebe HTTP 404. As funcionalidades serÃ£o acrescentadas nas
+respetivas Issues.
 
-Para os testes de persistência, quando os cenários da I022 estiverem presentes em `Infrastructure.IntegrationTests`:
+## Backend: testes
+
+| Projeto | Finalidade | ReferÃªncia direta |
+|---|---|---|
+| DockIn.Domain.UnitTests | Regras e invariantes sem I/O | Domain |
+| DockIn.Application.UnitTests | Casos de uso com dependÃªncias substituÃ­das | Application |
+| DockIn.Infrastructure.IntegrationTests | PersistÃªncia e transaÃ§Ãµes | Infrastructure |
+| DockIn.Api.IntegrationTests | Contratos HTTP e integraÃ§Ã£o da API | Api |
+
+Os quatro projetos usam xUnit, Microsoft.NET.Test.Sdk e coverlet.collector.
+Domain concede acesso aos seus tipos e membros internal exclusivamente a
+DockIn.Domain.UnitTests atravÃ©s de InternalsVisibleTo. Isto permite testar
+construtores ou fÃ¡bricas internal quando implementados, sem os tornar pÃºblicos.
+Membros private continuam privados; as regras e invariantes continuam aplicÃ¡veis.
+O projeto da Api inclui Microsoft.AspNetCore.Mvc.Testing e a classe
+DockInApiFactory, que inicia a aplicaÃ§Ã£o no ambiente Testing.
+A preparaÃ§Ã£o da base de dados isolada e os cenÃ¡rios de teste serÃ£o feitos
+nas respetivas Issues. Atualmente nÃ£o hÃ¡ testes funcionais implementados;
+uma execuÃ§Ã£o sem testes descobertos nÃ£o demonstra qualidade das funcionalidades.
+
+Na pasta `DockIn.Backend/`:
 
 ```powershell
-$env:DOCKIN_TEST_POSTGRES = "Host=localhost;Database=dockin_testes;Username=UTILIZADOR_TESTE;Password=PASSWORD_TESTE"
-dotnet test tests/DockIn.Infrastructure.IntegrationTests --logger "trx;LogFileName=postgres.trx" --results-directory TestResults
+dotnet test DockIn.Backend.sln
+dotnet test tests/DockIn.Domain.UnitTests
+dotnet test tests/DockIn.Application.UnitTests
+dotnet test tests/DockIn.Infrastructure.IntegrationTests
+dotnet test tests/DockIn.Api.IntegrationTests
 ```
 
-Usar uma base exclusiva de testes. A fixture do pacote completo cria e elimina apenas o seu esquema temporário. Os relatórios `.trx` são guardados em `DockIn.Backend/TestResults` quando os comandos são executados nessa pasta.
+Quando existirem cenÃ¡rios implementados, a cobertura pode ser recolhida com
+`dotnet test DockIn.Backend.sln --collect:"XPlat Code Coverage"`.
 
-### Cenários a comprovar
+## Backend: configuraÃ§Ã£o local
 
-- Criação, consulta, edição e mudança de estado.
-- Código repetido no mesmo armazém recusado; código igual em armazéns diferentes permitido.
-- Ligação duplicada ou inversa, extremos iguais e armazéns diferentes recusados.
-- Armazém inexistente ou inativo tratado corretamente.
-- Consulta de adjacência em ambos os sentidos, limitada aos vizinhos diretos.
-- Remoção de ligação sem eliminar localizações.
-- Operações inválidas sem registos parciais.
-- Permissões, persistência e pedidos concorrentes.
+O appsettings.json versionado contÃ©m apenas configuraÃ§Ã£o nÃ£o sensÃ­vel.
+Fornecer segredos e parÃ¢metros especÃ­ficos do ambiente atravÃ©s de variÃ¡veis
+de ambiente ou User Secrets quando configurados na Issue correspondente.
+Por exemplo, uma futura connection string pode ser fornecida por
+ConnectionStrings__DockIn; nÃ£o colocar credenciais reais nos ficheiros versionados.
 
-## Evidências da issue
+O .gitignore exclui resultados de compilaÃ§Ã£o, caches de editores, relatÃ³rios
+gerados, ficheiros .env, configuraÃ§Ã£o local, certificados privados e dados
+locais de PostgreSQL. Ficheiros .env.example podem ser versionados desde
+que contenham apenas valores fictÃ­cios.
 
-Conservar código e testes versionados, identificação do commit testado, Merge Request associado à I022, resultados reais dos testes, pedidos/respostas da API, verificação dos dados persistidos e documentação atualizada, conforme O9 do Backlog.
+## Fluxo de trabalho
 
-A execução inicial dos testes HTTP revelou um erro nos atributos de validação dos records. A correção substitui `[property: Required]` por `[Required]` nos parâmetros dos três records de `Pedidos.cs`, preservando a obrigatoriedade dos campos. O Executor confirmou a resolução na conversa; os resultados finais devem ser comprovados pelos relatórios da execução real.
-
-Este README não declara todos os testes aprovados, cobertura atingida, auditoria concluída ou aceitação formal. 
+As branches permanentes sÃ£o master e development. As branches de trabalho
+seguem <tipo>/<numero-issue>-<descricao-curta>, com feature ou bugfix.
+A integraÃ§Ã£o passa por Merge Request e pelo fluxo de revisÃ£o, auditoria,
+autorizaÃ§Ã£o e aceitaÃ§Ã£o definido nos regulamentos.
