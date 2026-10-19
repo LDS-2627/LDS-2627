@@ -1,13 +1,12 @@
 # DockIn — Monorepositório
 
-Repositório de implementação do DockIn, organizado por componente. A estrutura
-inicial do backend segue a arquitetura definida em m2.
+Repositório de implementação do DockIn, organizado por componente. O backend inclui o catálogo de artigos da I023 e segue a arquitetura definida em m2.
 
 ## Organização do repositório
 
 | Diretório | Componente | Estado atual |
 |---|---|---|
-| `DockIn.Backend/` | Backend ASP.NET Core/.NET 10, solução e testes | Estrutura inicial criada; funcionalidades por implementar. |
+| `DockIn.Backend/` | Backend ASP.NET Core/.NET 10, solução e testes | Catálogo de artigos implementado, com limitações de integração descritas abaixo. |
 | `DockIn.Web/` | Frontend Angular | Previsto; diretório e projeto ainda não criados. |
 | `DockIn.Mobile/` | Aplicação Android/Kotlin | Previsto; diretório e projeto ainda não criados. |
 
@@ -52,7 +51,7 @@ DockIn.Backend/
 
 A Api referencia Infrastructure para configurar as implementações através de
 injeção de dependências. Application utiliza os contratos que Infrastructure
-implementará. Domain permanece independente dos restantes projetos.
+implementa. Domain permanece independente dos restantes projetos.
 
 ## Backend: convenção de organização interna
 
@@ -114,9 +113,66 @@ dotnet build DockIn.Backend.sln --no-restore
 dotnet run --project src/DockIn.Api --no-launch-profile --urls http://localhost:5040
 ```
 
-Nesta versão, a Api inicia o servidor, mas ainda não tem endpoints funcionais.
-Um pedido à raiz recebe HTTP 404. As funcionalidades serão acrescentadas nas
-respetivas Issues.
+A API expõe as operações do catálogo descritas abaixo. A raiz `/` não tem
+endpoint definido; HTTP 404 nessa rota não indica que o catálogo esteja indisponível.
+
+## Backend: catálogo de artigos — I023
+
+| Método | Rota | Operação |
+|---|---|---|
+| GET | `/catalogo/artigos` | Listar artigos, com pesquisa, filtro de estado e paginação. |
+| GET | `/catalogo/artigos/{id}` | Consultar um artigo pelo identificador. |
+| POST | `/catalogo/artigos` | Criar um artigo, inicialmente ativo. |
+| PUT | `/catalogo/artigos/{id}` | Atualizar nome, descrição, unidade e nível mínimo de stock, sujeito às limitações abaixo. |
+| PUT | `/catalogo/artigos/{id}/estado` | Ativar ou desativar um artigo sem o eliminar. |
+| GET | `/catalogo/unidades` | Consultar unidades e respetiva precisão. |
+
+A listagem aceita `numeroPagina` (mínimo 1), `tamanhoPagina` (1 a 100),
+`pesquisa` e `ativo`. Os valores por omissão são página 1 e tamanho 30.
+
+Exemplo de corpo JSON para criar um artigo:
+
+```json
+{
+  "nome": "Parafuso",
+  "descricao": "Parafuso de aço",
+  "unidade": "Unidade",
+  "nivelMinimoStock": "10"
+}
+```
+
+O nível mínimo é enviado como texto decimal, com ponto como separador quando
+necessário (por exemplo, `"1.500"`). As unidades aceites são `Unidade`, `Caixa`,
+`Quilograma` e `Litro`, com essa capitalização. Unidade/Caixa admitem valores
+inteiros; Quilograma/Litro admitem até três casas decimais. O mínimo deve ser
+maior ou igual a zero e inferior a 10^15, sem arredondamento ou conversão de unidades.
+
+Para desativar um artigo, enviar `{"ativo": false}` para
+`PUT /catalogo/artigos/{id}/estado`; para reativar, enviar `{"ativo": true}`.
+A desativação altera o estado e conserva o registo.
+
+### Limitações e dependências de integração
+
+- **D01 — consulta de referências:** conforme o acordo da equipa comunicado pelo
+  executor, a implementação desta consulta fica fora das correções a realizar
+  nesta entrega da I023 e será tratada na integração das dependências. As entidades
+  `Lote` e `ArtigoLicitacao` e os respetivos mapeamentos ainda não estão presentes
+  nesta branch. `ArtigoRepository.TemReferenciasAsync` continua por implementar:
+  uma atualização que altere a unidade chama esse método e lança
+  `NotImplementedException`. Assim, a alteração de unidade ainda não está
+  operacional nesta versão. A regra de impedir alterações quando existem
+  referências mantém-se; esta dependência não é apresentada como defeito resolvido.
+- **D03 — unidade e mínimo:** o fluxo atual ainda aplica `AlterarUnidade` antes de
+  `DefinirMinimo`. Depois de integrada a consulta de referências, esta ordem pode
+  rejeitar uma atualização válida ao validar o mínimo antigo na nova unidade.
+- **D04 — estado na edição:** o DTO de atualização ainda contém `Ativo`, mas o
+  serviço ignora esse campo. Utilizar a rota `/estado` para alterar o estado.
+- A tradução das exceções de negócio para respostas HTTP e as condições de
+  autorização devem ser verificadas na integração da API; a existência de
+  validações no serviço não comprova, por si só, os códigos HTTP esperados.
+
+A coleção de pedidos e as instruções de utilização encontram-se em
+[`tests/postman/artigo/`](DockIn.Backend/tests/postman/artigo/README.md).
 
 ## Backend: testes
 
@@ -134,9 +190,15 @@ construtores ou fábricas internal quando implementados, sem os tornar públicos
 Membros private continuam privados; as regras e invariantes continuam aplicáveis.
 O projeto da Api inclui Microsoft.AspNetCore.Mvc.Testing e a classe
 DockInApiFactory, que inicia a aplicação no ambiente Testing.
-A preparação da base de dados isolada e os cenários de teste serão feitos
-nas respetivas Issues. Atualmente não há testes funcionais implementados;
-uma execução sem testes descobertos não demonstra qualidade das funcionalidades.
+Existem testes do domínio, serviço, repositório e controller do catálogo.
+Os testes de persistência de `ArtigoRepository` usam PostgreSQL 18 através de
+Testcontainers e requerem Docker disponível. Os testes com dependências
+substituídas não comprovam a integração da consulta de referências do D01.
+
+Este README identifica os testes existentes e os comandos para os executar;
+não declara uma execução bem-sucedida. Registar resultados, cobertura e commit
+testado nas evidências da entrega. Uma execução sem testes descobertos não
+demonstra qualidade das funcionalidades.
 
 Na pasta `DockIn.Backend/`:
 
@@ -148,7 +210,7 @@ dotnet test tests/DockIn.Infrastructure.IntegrationTests
 dotnet test tests/DockIn.Api.IntegrationTests
 ```
 
-Quando existirem cenários implementados, a cobertura pode ser recolhida com
+A cobertura pode ser recolhida com
 `dotnet test DockIn.Backend.sln --collect:"XPlat Code Coverage"`.
 
 ## Backend: configuração local
@@ -156,8 +218,13 @@ Quando existirem cenários implementados, a cobertura pode ser recolhida com
 O appsettings.json versionado contém apenas configuração não sensível.
 Fornecer segredos e parâmetros específicos do ambiente através de variáveis
 de ambiente ou User Secrets quando configurados na Issue correspondente.
-Por exemplo, uma futura connection string pode ser fornecida por
-ConnectionStrings__DockIn; não colocar credenciais reais nos ficheiros versionados.
+A configuração atual regista o contexto em `Program.cs` e em
+`DependencyInjection.cs`, utilizando, respetivamente, `ConnectionStrings__DockIn`
+e `ConnectionStrings__DefaultConnection`. Até à harmonização destes registos,
+configurar ambas para a mesma base PostgreSQL acessível. Não colocar credenciais
+reais nos ficheiros versionados. Em Development, a aplicação chama
+`EnsureCreatedAsync`; isso não integra automaticamente entidades ausentes do
+modelo nem substitui a gestão do esquema completo.
 
 O .gitignore exclui resultados de compilação, caches de editores, relatórios
 gerados, ficheiros .env, configuração local, certificados privados e dados

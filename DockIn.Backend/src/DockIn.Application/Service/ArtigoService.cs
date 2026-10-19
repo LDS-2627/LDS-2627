@@ -23,6 +23,7 @@ public sealed class ArtigoService : IArtigoService
     public async Task<ArtigoDto> CriarAsync(CriarArtigoDto dto)
     {
         ArgumentNullException.ThrowIfNull(dto);
+        ValidarNomeObrigatorio(dto.Nome);
 
         var unidade = ConverterUnidade(dto.Unidade);
         var minimo = ConverterQuantidade(dto.NivelMinimoStock);
@@ -108,14 +109,32 @@ public sealed class ArtigoService : IArtigoService
         }
 
         await ValidarNomeDuplicadoAsync(dto.Nome, id);
+
         artigo.AlterarDados(dto.Nome, dto.Descricao);
 
-        if (artigo.Unidade != unidade)
+        if (artigo.Unidade == unidade)
         {
-            artigo.AlterarUnidade(unidade);
+            artigo.DefinirMinimo(minimo);
         }
+        else
+        {
+            int precisaoAtual =
+                PoliticaQuantidade.ObterCasasDecimais(artigo.Unidade);
 
-        artigo.DefinirMinimo(minimo);
+            int novaPrecisao =
+                PoliticaQuantidade.ObterCasasDecimais(unidade);
+
+            if (novaPrecisao <= precisaoAtual)
+            {
+                artigo.DefinirMinimo(minimo);
+                artigo.AlterarUnidade(unidade);
+            }
+            else
+            {
+                artigo.AlterarUnidade(unidade);
+                artigo.DefinirMinimo(minimo);
+            }
+        }
 
         await _artigoRepository.AtualizarAsync(artigo);
 
@@ -234,17 +253,32 @@ public sealed class ArtigoService : IArtigoService
         return quantidade;
     }
 
+    private static void ValidarNomeObrigatorio(string? nome)
+    {
+        if (string.IsNullOrWhiteSpace(nome))
+        {
+            throw new ErroArtigoException(
+                TipoErroArtigo.PedidoInvalido,
+                "PEDIDO_INVALIDO",
+                "O nome do artigo é obrigatório.",
+                "nome");
+        }
+    }
+
     private async Task ValidarNomeDuplicadoAsync(
-        string nome,
+        string? nome,
         long? excluirId = null)
     {
+        ValidarNomeObrigatorio(nome);
+
         if (await _artigoRepository.ExisteNomeAsync(
-            nome.Trim(), excluirId))
+            nome!.Trim(), excluirId))
         {
             throw new ErroArtigoException(
                 TipoErroArtigo.Conflito,
                 "ARTIGO_NOME_DUPLICADO",
-                "Já existe um artigo com esse nome.");
+                "Já existe um artigo com esse nome.",
+                "nome");
         }
     }
 

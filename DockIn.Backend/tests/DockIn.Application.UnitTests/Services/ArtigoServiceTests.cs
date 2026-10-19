@@ -121,8 +121,7 @@ public class ArtigoServiceTests
             "Parafuso",
             null,
             "Quilograma",
-            "10",
-            true);
+            "10");
 
         // Act
         var excecao = await Assert.ThrowsAsync<ErroArtigoException>(
