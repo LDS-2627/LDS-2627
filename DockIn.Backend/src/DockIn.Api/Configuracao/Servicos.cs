@@ -20,6 +20,7 @@ public static class Servicos
         services.AddScoped<IArtigoService, ArtigoService>();
         services.AddScoped<IEntradaStockService, EntradaStockService>();
         services.AddScoped<ConsultaExistenciasService>();
+        services.AddScoped<ConsultaValidadesService>();
         services.AddScoped<LocalizacaoService>();
         services.AddScoped<LigacaoService>();
         return services;
