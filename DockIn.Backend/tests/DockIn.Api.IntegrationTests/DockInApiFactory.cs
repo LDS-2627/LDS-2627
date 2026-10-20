@@ -1,30 +1,35 @@
-using DockIn.Application.Abstractions;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Moq;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net.Http.Json;
 using System.Text;
+using DockIn.Application.Abstractions;
+using DockIn.Application.Dtos.Existencias;
 using DockIn.Application.DTOs;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Models.Consultas;
 using DockIn.Domain.Entidades;
 using DockIn.Domain.Enums;
 using DockIn.Infrastructure.Authentication;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
-using DockIn.Application.Dtos.Existencias;
-using DockIn.Application.Models.Consultas;
-using DockIn.Infrastructure.Repositories;
+using Moq;
 
 namespace DockIn.Api.IntegrationTests;
 
 public sealed class DockInApiFactory : WebApplicationFactory<Program>
 {
     public Mock<IArtigoService> ArtigoServiceMock { get; } = new();
+
+    public Mock<ILocalizacaoRepository> LocalizacaoRepositoryMock { get; } = new();
+
+    public Mock<ILigacaoRepository> LigacaoRepositoryMock { get; } = new();
+
+    public Mock<IArmazemRepository> ArmazemRepositoryMock { get; } = new();
 
     internal const string ChaveTeste = "Chave_apenas_para_testes_I024_1234567890_ABC";
 
@@ -51,24 +56,13 @@ public sealed class DockInApiFactory : WebApplicationFactory<Program>
                 _ => ArtigoServiceMock.Object);
 
             services.RemoveAll<IConsultaExistenciasRepository>();
-            services.AddSingleton<IConsultaExistenciasRepository>(new ConsultaExistenciasRepository(
-                localizacoes:
-                [
-                    new IdentificacaoConsultaDto(101, 10, "A", "Zona", true),
-                    new IdentificacaoConsultaDto(102, 10, "B", "Rack", false),
-                    new IdentificacaoConsultaDto(103, 10, "C", "Piso", true),
-                    new IdentificacaoConsultaDto(104, 10, "D", "Zona", true)
-                ],
-                existencias:
-                [
-                    new ExistenciaConsulta(9007199254740993, 101, 100, "Caixas", true,
-                        200, "L1", null, 3m, "Unidade", 9007199254740993),
-                    new ExistenciaConsulta(2, 101, 101, "Farinha", true,
-                        201, "L2", null, 1.250m, "Quilograma", 0),
-                    new ExistenciaConsulta(3, 102, 100, "Caixas", true,
-                        200, "L1", null, 0m, "Unidade", 0)
-                ],
-                ligacoes: [(10L, 101L, 102L), (10L, 102L, 103L)]));
+            services.AddSingleton(CriarConsultaExistenciasMock().Object);
+            services.RemoveAll<ILocalizacaoRepository>();
+            services.AddSingleton(LocalizacaoRepositoryMock.Object);
+            services.RemoveAll<ILigacaoRepository>();
+            services.AddSingleton(LigacaoRepositoryMock.Object);
+            services.RemoveAll<IArmazemRepository>();
+            services.AddSingleton(ArmazemRepositoryMock.Object);
             // Só a persistência é substituída; login, hashing, JWT, sessão e eventos são reais da I020.
             var hasher = new PalavraPasseService();
             var users = new Dictionary<string, Utilizador>();
@@ -90,6 +84,34 @@ public sealed class DockInApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IUtilizadorRepository>();
             services.AddSingleton(repository.Object);
         });
+    }
+
+    private static Mock<IConsultaExistenciasRepository> CriarConsultaExistenciasMock()
+    {
+        IdentificacaoConsultaDto[] localizacoes =
+        [
+            new(101, 10, "A", "Zona", true),
+            new(102, 10, "B", "Rack", false),
+            new(103, 10, "C", "Piso", true),
+            new(104, 10, "D", "Zona", true)
+        ];
+        ExistenciaConsulta[] existencias =
+        [
+            new(9007199254740993, 101, 100, "Caixas", true, 200, "L1", null, 3m, "Unidade", 9007199254740993),
+            new(2, 101, 101, "Farinha", true, 201, "L2", null, 1.250m, "Quilograma", 0),
+            new(3, 102, 100, "Caixas", true, 200, "L1", null, 0m, "Unidade", 0)
+        ];
+        (long A, long B)[] ligacoes = [(101, 102), (102, 103)];
+
+        var mock = new Mock<IConsultaExistenciasRepository>();
+        mock.Setup(r => r.ObterLocalizacaoAsync(It.IsAny<long>()))
+            .ReturnsAsync((long id) => localizacoes.SingleOrDefault(l => l.LocalizacaoId == id));
+        mock.Setup(r => r.ObterExistenciasAsync(It.IsAny<long>()))
+            .ReturnsAsync((long id) => existencias.Where(e => e.LocalizacaoId == id).ToArray());
+        mock.Setup(r => r.ObterAdjacentesAsync(It.IsAny<long>(), 10))
+            .ReturnsAsync((long id, long _) => ligacoes.Where(l => l.A == id || l.B == id)
+                .Select(l => l.A == id ? l.B : l.A).Order().ToArray());
+        return mock;
     }
 
     public async Task<string> CriarTokenAsync(string cenario)

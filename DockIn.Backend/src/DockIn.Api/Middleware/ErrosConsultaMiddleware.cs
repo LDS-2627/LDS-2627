@@ -1,3 +1,4 @@
+using DockIn.Application.Exceptions;
 using DockIn.Domain.Exceptions;
 
 namespace DockIn.Api.Middleware;

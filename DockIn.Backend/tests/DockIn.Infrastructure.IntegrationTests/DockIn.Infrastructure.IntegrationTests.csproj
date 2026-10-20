@@ -19,6 +19,6 @@
     <ProjectReference Include="..\..\src\DockIn.Infrastructure\DockIn.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <None Update="Fixtures/EsquemaConsulta.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures/DadosConsulta.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -1,43 +1,43 @@
-using DockIn.Application.Dtos.Existencias;
 using DockIn.Application.Abstractions;
-using DockIn.Infrastructure.Persistence;
+using DockIn.Application.Dtos.Existencias;
 using DockIn.Application.Models.Consultas;
+using DockIn.Infrastructure.Persistence;
+using DockIn.Infrastructure.Persistence.Leitura;
+using Microsoft.EntityFrameworkCore;
 
 namespace DockIn.Infrastructure.Repositories;
 
-/// <summary>Snapshots usados nos testes. Não é o repositório registado no arranque da API.</summary>
-public class ConsultaExistenciasRepository : IConsultaExistenciasRepository
+public sealed class ConsultaExistenciasRepository(ApplicationDbContext context) : IConsultaExistenciasRepository
 {
-    private readonly IdentificacaoConsultaDto[] _localizacoes;
-    private readonly ExistenciaConsulta[] _existencias;
-    private readonly (long ArmazemId, long LocalizacaoAId, long LocalizacaoBId)[] _ligacoes;
-
-    public ConsultaExistenciasRepository(DadosEmMemoria dados)
-    {
-        ArgumentNullException.ThrowIfNull(dados);
-        _localizacoes = dados.Localizacoes;
-        _existencias = dados.Existencias;
-        _ligacoes = dados.Ligacoes;
-        if (_localizacoes.GroupBy(l => l.LocalizacaoId).Any(g => g.Count() > 1))
-        {
-            throw new DockIn.Domain.Exceptions.DadosConsultaInconsistentesException("Localizações duplicadas.");
-        }
-    }
-
-    public ConsultaExistenciasRepository(IEnumerable<IdentificacaoConsultaDto>? localizacoes = null,
-        IEnumerable<ExistenciaConsulta>? existencias = null, IEnumerable<(long ArmazemId, long LocalizacaoAId, long LocalizacaoBId)>? ligacoes = null)
-        : this(new DadosEmMemoria(localizacoes, existencias, ligacoes))
-    {
-    }
-
     public Task<IdentificacaoConsultaDto?> ObterLocalizacaoAsync(long id)
-        => Task.FromResult(_localizacoes.SingleOrDefault(l => l.LocalizacaoId == id));
+    {
+        return context.Localizacoes.AsNoTracking()
+            .Where(localizacao => localizacao.Id == id)
+            .Select(localizacao => new IdentificacaoConsultaDto(localizacao.Id, localizacao.ArmazemId,
+                localizacao.Codigo, localizacao.Tipo, localizacao.Ativo))
+            .SingleOrDefaultAsync();
+    }
 
-    public Task<IReadOnlyList<ExistenciaConsulta>> ObterExistenciasAsync(long id)
-        => Task.FromResult<IReadOnlyList<ExistenciaConsulta>>(_existencias.Where(e => e.LocalizacaoId == id).ToArray());
+    public async Task<IReadOnlyList<ExistenciaConsulta>> ObterExistenciasAsync(long localizacaoId)
+    {
+        return await (from stock in context.Set<StockLeitura>().AsNoTracking()
+                      join lote in context.Set<LoteLeitura>().AsNoTracking() on stock.LoteId equals lote.Id
+                      join artigo in context.Artigos.AsNoTracking() on lote.ArtigoId equals artigo.Id
+                      where stock.LocalizacaoId == localizacaoId
+                      orderby lote.Id
+                      select new ExistenciaConsulta(stock.Id, stock.LocalizacaoId, artigo.Id, artigo.Nome,
+                          artigo.Ativo, lote.Id, lote.Referencia, lote.Validade, stock.Quantidade,
+                          artigo.Unidade.ToString(), stock.Versao))
+            .ToArrayAsync();
+    }
 
-    public Task<IReadOnlyList<long>> ObterAdjacentesAsync(long id, long armazemId)
-        => Task.FromResult<IReadOnlyList<long>>(_ligacoes.Where(l => l.ArmazemId == armazemId &&
-            (l.LocalizacaoAId == id || l.LocalizacaoBId == id))
-            .Select(l => l.LocalizacaoAId == id ? l.LocalizacaoBId : l.LocalizacaoAId).Distinct().ToArray());
+    public async Task<IReadOnlyList<long>> ObterAdjacentesAsync(long localizacaoId, long armazemId)
+    {
+        return await context.Ligacoes.AsNoTracking()
+            .Where(ligacao => ligacao.ArmazemId == armazemId &&
+                              (ligacao.LocalizacaoAId == localizacaoId || ligacao.LocalizacaoBId == localizacaoId))
+            .Select(ligacao => ligacao.LocalizacaoAId == localizacaoId ? ligacao.LocalizacaoBId : ligacao.LocalizacaoAId)
+            .OrderBy(id => id)
+            .ToArrayAsync();
+    }
 }

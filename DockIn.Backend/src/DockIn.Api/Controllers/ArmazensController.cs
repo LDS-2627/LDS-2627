@@ -41,7 +41,10 @@ public sealed class ArmazensController : ControllerBase
 
         return CreatedAtAction(
             nameof(ObterPorId),
-            new { id = armazem.Id },
+            new
+            {
+                id = armazem.Id
+            },
             armazem);
     }
 

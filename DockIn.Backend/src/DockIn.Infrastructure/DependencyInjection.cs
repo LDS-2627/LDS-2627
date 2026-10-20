@@ -1,31 +1,43 @@
 using DockIn.Application.Abstractions;
-using DockIn.Application.Service;
+using DockIn.Application.Interfaces;
+using DockIn.Infrastructure.Authentication;
 using DockIn.Infrastructure.Persistence;
 using DockIn.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace DockIn.Infrastructure
+namespace DockIn.Infrastructure;
+
+public static class DependencyInjection
 {
-    public static class DependecyInjection
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services,
+        IConfiguration configuration)
     {
-        public static IServiceCollection AdicionarInfrastutura(this IServiceCollection services,
-            IConfiguration configuration)
-        {
-            var connectionString = configuration.GetConnectionString("DefaultConnection");
+        services.AddDbContext<ApplicationDbContext>(options =>
+            options.UseNpgsql(ObterConnectionString(configuration), p => p.SetPostgresVersion(18, 0))
+                .UseSnakeCaseNamingConvention());
 
-            services.AddDbContext<ApplicationDbContext>(options =>
-                options.UseNpgsql(connectionString));
+        services.AddScoped<IUtilizadorRepository, UtilizadorRepository>();
+        services.AddScoped<IArmazemRepository, ArmazemRepository>();
+        services.AddScoped<IArtigoRepository, ArtigoRepository>();
+        services.AddScoped<IEntradaStockRepository, EntradaStockRepository>();
+        services.AddScoped<ILocalizacaoRepository, LocalizacaoRepository>();
+        services.AddScoped<ILigacaoRepository, LigacaoRepository>();
+        services.AddScoped<IConsultaExistenciasRepository, ConsultaExistenciasRepository>();
 
-            //Repositórios
-            services.AddScoped<IArtigoRepository, ArtigoRepository>();
-            services.AddScoped<IArmazemRepository, ArmazemRepository>();
+        services.AddMemoryCache();
+        services.AddScoped<IPalavraPasseService, PalavraPasseService>();
+        services.AddScoped<ITokenService, JwtTokenService>();
+        services.AddScoped<ISessoesStore, SessoesStore>();
+        return services;
+    }
 
-            //Serviços
-            services.AddScoped<IArtigoService, ArtigoService>();
-            services.AddScoped<IArmazemService, ArmazemService>();
-            return services;
-        }
+    private static string ObterConnectionString(IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("DockIn");
+        if (string.IsNullOrWhiteSpace(connectionString))
+            throw new InvalidOperationException("Configurar ConnectionStrings__DockIn antes de utilizar a base de dados.");
+        return connectionString;
     }
 }

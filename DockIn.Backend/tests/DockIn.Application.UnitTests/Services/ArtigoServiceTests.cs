@@ -1,6 +1,6 @@
-
 using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos.Artigos;
+using DockIn.Application.Exceptions;
 using DockIn.Application.Service;
 using DockIn.Domain.Enums;
 using DockIn.Domain.Exceptions;

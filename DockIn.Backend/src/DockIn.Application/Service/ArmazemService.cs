@@ -2,6 +2,7 @@ using System.Globalization;
 using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Armazem;
+using DockIn.Application.Exceptions;
 using DockIn.Application.Mapper;
 using DockIn.Domain.Exceptions;
 using DockIn.Domain.Models;
@@ -123,14 +124,14 @@ public sealed class ArmazemService : IArmazemService
 
         if (filtro.NumeroPagina < 1 ||
         filtro.TamanhoPagina is < 1 or > 100)
-    {
-        throw new ErroAplicacaoException(
-            TipoErroAplicacao.PedidoInvalido,
-            "Os parâmetros de paginação são inválidos.",
-            filtro.NumeroPagina < 1
-                ? "numeroPagina"
-                : "tamanhoPagina");
-    }
+        {
+            throw new ErroAplicacaoException(
+                TipoErroAplicacao.PedidoInvalido,
+                "Os parâmetros de paginação são inválidos.",
+                filtro.NumeroPagina < 1
+                    ? "numeroPagina"
+                    : "tamanhoPagina");
+        }
 
         var pesquisa = string.IsNullOrWhiteSpace(filtro.Pesquisa)
             ? null

@@ -11,7 +11,6 @@ public interface IArmazemRepository
         int tamanhoPagina,
         string? pesquisa,
         bool? ativo);
-
     Task AdicionarAsync(Armazem armazem);
 
     Task AtualizarAsync(Armazem armazem);

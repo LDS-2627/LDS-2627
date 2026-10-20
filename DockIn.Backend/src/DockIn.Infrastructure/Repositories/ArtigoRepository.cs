@@ -45,7 +45,7 @@ public sealed class ArtigoRepository : IArtigoRepository
         {
             query = query.Where(a => a.Ativo == ativo.Value);
         }
-        
+
         var total = await query.LongCountAsync();
 
         var itens = await query
@@ -65,7 +65,7 @@ public sealed class ArtigoRepository : IArtigoRepository
         await _context.SaveChangesAsync();
     }
 
-    
+
     public async Task<bool> ExisteNomeAsync(
         string nome,
         long? excluirId = null)
