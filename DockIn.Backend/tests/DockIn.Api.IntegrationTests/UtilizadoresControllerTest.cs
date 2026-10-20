@@ -14,21 +14,21 @@ public class UtilizadoresControllerTests
     public async Task Criar_Devolve201ComDtoERotaParaConsultarUtilizador()
     {
         var dto = new CriarUtilizadorDTO
-            { Nome = "Ana", Email = "ana@dockin.local", PalavraPasse = "segredo", Perfil = Perfil.Operador };
-        
+        { Nome = "Ana", Email = "ana@dockin.local", PalavraPasse = "segredo", Perfil = Perfil.Operador };
+
         var resposta = new UtilizadorRespostaDTO
-            { Id = "7", Nome = "Ana", Email = dto.Email, Perfil = Perfil.Operador, Ativo = true };
-        
+        { Id = "7", Nome = "Ana", Email = dto.Email, Perfil = Perfil.Operador, Ativo = true };
+
         var service = new Mock<IUtilizadorServico>(MockBehavior.Strict);
-        
+
         service.Setup(x => x.CriarUtilizador(dto)).ReturnsAsync(resposta);
-        
+
         var controller = new UtilizadoresController(service.Object);
 
         var resultado = await controller.Criar(dto);
 
         var created = Assert.IsType<CreatedAtActionResult>(resultado.Result);
-        
+
         Assert.Equal(201, created.StatusCode);
         Assert.Equal(nameof(UtilizadoresController.Obter), created.ActionName);
         Assert.Equal("7", created.RouteValues!["id"]);
@@ -41,18 +41,18 @@ public class UtilizadoresControllerTests
     public async Task Listar_EncaminhaPaginacaoEFiltrosEDevolve200()
     {
         var pagina = new PaginaUtilizadorDTO
-            { NumeroPagina = 2, TamanhoPagina = 5, Total = "6", Itens = [new() { Id = "8", Nome = "Ana" }] };
-        
+        { NumeroPagina = 2, TamanhoPagina = 5, Total = "6", Itens = [new() { Id = "8", Nome = "Ana" }] };
+
         var service = new Mock<IUtilizadorServico>(MockBehavior.Strict);
-        
+
         service.Setup(x => x.ListarUtilizadores(2, 5, "Ana", false)).ReturnsAsync(pagina);
-        
+
         var controller = new UtilizadoresController(service.Object);
 
         var resultado = await controller.Listar(2, 5, "Ana", false);
-        
+
         var ok = Assert.IsType<OkObjectResult>(resultado.Result);
-        
+
         Assert.Equal(200, ok.StatusCode);
         Assert.Same(pagina, ok.Value);
         service.Verify(x => x.ListarUtilizadores(2, 5, "Ana", false), Times.Once);

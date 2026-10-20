@@ -103,8 +103,10 @@ public class UtilizadorServico : IUtilizadorServico
         var users = await _repo.ObterUsersPaginados(pagina, tamanho, pesquisa, ativo);
         return new PaginaUtilizadorDTO
         {
-            Itens = UtilizadorMapper.ParaListaUtilizadorRespostaDTO(users), NumeroPagina = pagina,
-            TamanhoPagina = tamanho, Total = total.ToString(CultureInfo.InvariantCulture)
+            Itens = UtilizadorMapper.ParaListaUtilizadorRespostaDTO(users),
+            NumeroPagina = pagina,
+            TamanhoPagina = tamanho,
+            Total = total.ToString(CultureInfo.InvariantCulture)
         };
     }
 

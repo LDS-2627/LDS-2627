@@ -13,7 +13,7 @@ public class UtilizadorTests
         var user = comHash
             ? Utilizador.Criar(" Ana ", " ANA@DockIn.Local ", "hash", Perfil.Operador)
             : Utilizador.Criar(" Ana ", " ANA@DockIn.Local ", Perfil.Operador);
-        
+
         Assert.Equal("Ana", user.Nome);
         Assert.Equal("ana@dockin.local", user.EmailNormalizado);
         Assert.True(user.Ativo);
@@ -49,10 +49,10 @@ public class UtilizadorTests
     public void AlterarDados_NormalizaEPreservaHashPerfilEEstado()
     {
         var user = Conta();
-        
+
         user.Desativar();
         user.AlterarDados(" Maria ", " MARIA@dockin.local ");
-        
+
         Assert.Equal("Maria", user.Nome);
         Assert.Equal("maria@dockin.local", user.EmailNormalizado);
         Assert.Equal("hash", user.PasswordHash);
@@ -66,7 +66,7 @@ public class UtilizadorTests
     public void AlterarDados_Invalidos_PreservaConta(string nome, string email)
     {
         var user = Conta();
-        
+
         Assert.Throws<ArgumentException>(() => user.AlterarDados(nome, email));
         Assert.Equal("Ana", user.Nome);
         Assert.Equal("ana@dockin.local", user.EmailNormalizado);
@@ -76,9 +76,9 @@ public class UtilizadorTests
     public void Perfil_AtualizaERecusaValorInvalidoSemAlterar()
     {
         var user = Conta();
-        
+
         user.AtribuirPerfil(Perfil.GestorStock);
-        
+
         Assert.Throws<ArgumentOutOfRangeException>(() => user.AtribuirPerfil((Perfil)999));
         Assert.Equal(Perfil.GestorStock, user.Perfil);
     }
@@ -87,9 +87,9 @@ public class UtilizadorTests
     public void Hash_AtualizaERecusaVaziaSemApagarAnterior()
     {
         var user = Conta();
-       
+
         user.SetPasswordHash("nova-hash");
-        
+
         Assert.Throws<ArgumentException>(() => user.SetPasswordHash(" "));
         Assert.Equal("nova-hash", user.PasswordHash);
     }
@@ -98,13 +98,13 @@ public class UtilizadorTests
     public void DesativarEReativar_PreservaDados()
     {
         var user = Conta();
-        
+
         user.Desativar();
-        
+
         Assert.False(user.Ativo);
-        
+
         user.Ativar();
-        
+
         Assert.True(user.Ativo);
         Assert.Equal("Ana", user.Nome);
         Assert.Equal("hash", user.PasswordHash);

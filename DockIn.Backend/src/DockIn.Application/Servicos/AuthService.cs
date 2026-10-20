@@ -48,7 +48,9 @@ public class AuthService : IAuthService
         var token = _tokens.Criar(user);
         _sessoes.Criar(token.Id, new SessaoAutenticada
         {
-            UtilizadorId = user.Id, Perfil = user.Perfil.ToString(), Plataforma = dto.Plataforma
+            UtilizadorId = user.Id,
+            Perfil = user.Perfil.ToString(),
+            Plataforma = dto.Plataforma
         }, token.ExpiraEm);
         return AutenticacaoMapper.ParaSessaoRespostaDTO(token, user);
     }

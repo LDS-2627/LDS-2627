@@ -23,7 +23,10 @@ public class UtilizadorServicoTestes
     {
         return new()
         {
-            Nome = " Ana ", Email = " ANA@dockin.local ", PalavraPasse = " segredo ", Perfil = Perfil.Operador
+            Nome = " Ana ",
+            Email = " ANA@dockin.local ",
+            PalavraPasse = " segredo ",
+            Perfil = Perfil.Operador
         };
     }
 
@@ -127,14 +130,14 @@ public class UtilizadorServicoTestes
     public async Task AlterarPerfil_GravaPerfilENaoAlteraEstado()
     {
         var user = Conta();
-        
+
         _repo.Setup(r => r.ObterUserId(1)).ReturnsAsync(user);
-        
+
         var dto = await Sut().AlterarPerfil(1, Perfil.GestorStock);
-        
+
         Assert.Equal(Perfil.GestorStock, dto.Perfil);
         Assert.True(dto.Ativo);
-        
+
         _repo.Verify(r => r.GuardarAlteracoes(), Times.Once);
     }
 
@@ -142,11 +145,11 @@ public class UtilizadorServicoTestes
     public async Task Estado_DesativacaoIdempotenteEReativacao()
     {
         var user = Conta();
-        
+
         _repo.Setup(r => r.ObterUserId(1)).ReturnsAsync(user);
-        
+
         var sut = Sut();
-        
+
         Assert.False((await sut.DesativarConta(1)).Ativo);
         Assert.False((await sut.DesativarConta(1)).Ativo);
         Assert.True((await sut.AtivarConta(1)).Ativo);
@@ -165,9 +168,9 @@ public class UtilizadorServicoTestes
     {
         _repo.Setup(r => r.ContarUsers("Ana", true)).ReturnsAsync(31L);
         _repo.Setup(r => r.ObterUsersPaginados(2, 30, "Ana", true)).ReturnsAsync(new[] { Conta() });
-        
+
         var dto = await Sut().ListarUtilizadores(2, 30, " Ana ", true);
-        
+
         Assert.Equal("31", dto.Total);
         Assert.Equal(2, dto.NumeroPagina);
         Assert.Equal(30, dto.TamanhoPagina);
@@ -185,9 +188,9 @@ public class UtilizadorServicoTestes
     public async Task Gestao_SemAutorizacao_NaoConsultaRepositorio()
     {
         _autorizacao.Setup(a => a.ExigirGestaoUtilizadores()).Throws(new AcessoNegadoException("Sem permissão"));
-        
+
         await Assert.ThrowsAsync<AcessoNegadoException>(() => Sut().CriarUtilizador(Dados()));
-        
+
         _repo.Verify(r => r.ObterUserEmail(It.IsAny<string>()), Times.Never);
     }
 }
