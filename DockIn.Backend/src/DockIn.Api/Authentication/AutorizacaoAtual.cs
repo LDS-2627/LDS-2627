@@ -14,7 +14,7 @@ public sealed class AutorizacaoAtual(IHttpContextAccessor accessor) : IAutorizac
         if (!user.IsInRole("Administrador") || user.FindFirstValue("plataforma") != "Web")
             throw new AcessoNegadoException("A gestão de utilizadores exige Administrador na Web.");
     }
-    
+
     public void ExigirConsultaExistencias()
     {
         var user = accessor.HttpContext?.User;

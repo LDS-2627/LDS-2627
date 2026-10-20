@@ -1,8 +1,8 @@
 using System.Globalization;
-using DockIn.Application.Dtos.Localizacao;
-using DockIn.Application.Dtos.Ligacao;
 using DockIn.Application.Dtos.Adjacencias;
 using DockIn.Application.Dtos.Existencias;
+using DockIn.Application.Dtos.Ligacao;
+using DockIn.Application.Dtos.Localizacao;
 
 namespace DockIn.Api.Contracts;
 

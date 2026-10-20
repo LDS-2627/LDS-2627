@@ -1,9 +1,9 @@
-using DockIn.Application.Exceptions;
+using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos.Existencias;
+using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Models.Consultas;
 using DockIn.Application.Service;
-using DockIn.Application.Abstractions;
 using DockIn.Domain.Exceptions;
 using Moq;
 
