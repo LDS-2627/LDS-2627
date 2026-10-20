@@ -2,7 +2,6 @@ using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using DockIn.Application.DTOs;
 using DockIn.Application.Interfaces;
 using DockIn.Domain.Entidades;
 using Microsoft.Extensions.Configuration;
@@ -26,7 +25,11 @@ public class JwtTokenService : ITokenService
         }
 
         _duracaoMinutos = configuration.GetValue<int?>("Jwt:DuracaoMinutos") ?? 30;
-        if (_duracaoMinutos <= 0) throw new InvalidOperationException("Jwt:DuracaoMinutos deve ser positivo.");
+        if (_duracaoMinutos <= 0)
+        {
+            throw new InvalidOperationException("Jwt:DuracaoMinutos deve ser positivo.");
+        }
+
         _chave = chave;
         _issuer = configuration["Jwt:Issuer"] ?? "DockIn";
         _audience = configuration["Jwt:Audience"] ?? "DockInClientes";

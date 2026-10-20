@@ -4,44 +4,50 @@ using Testcontainers.PostgreSql;
 
 namespace DockIn.Infrastructure.IntegrationTests.Fixtures;
 
-public sealed class PostgreSqlFixture : IAsyncLifetime
+/// <summary>Base de dados descartável com o esquema criado pelas migrations reais.</summary>
+public class PostgreSqlFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18-alpine")
-        .WithDatabase("dockin_integration_tests")
-        .WithUsername("dockin_test")
-        .WithPassword(Guid.NewGuid().ToString("N"))
-        .Build();
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18-alpine").Build();
+
+    /// <summary>Ficheiro SQL em Fixtures/ aplicado depois das migrations; null para uma base vazia.</summary>
+    protected virtual string? Dados => null;
 
     public ApplicationDbContext CreateContext()
     {
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+        return new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>()
             .UseNpgsql(_container.GetConnectionString(), postgres => postgres.SetPostgresVersion(18, 0))
             .UseSnakeCaseNamingConvention()
-            .Options;
-
-        return new ApplicationDbContext(options);
+            .Options);
     }
 
     public async Task InitializeAsync()
     {
-        try
-        {
-            await _container.StartAsync();
-            await using var context = CreateContext();
+        await _container.StartAsync();
+        await using var context = CreateContext();
+        await context.Database.MigrateAsync();
 
-            // Este esquema mínimo pertence exclusivamente ao contentor descartável de testes.
-            var esquema = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "EsquemaConsulta.sql"));
-            await context.Database.ExecuteSqlRawAsync(esquema);
-        }
-        catch
+        if (Dados is not null)
         {
-            await _container.DisposeAsync();
-            throw;
+            var sql = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", Dados));
+            await context.Database.ExecuteSqlRawAsync(sql);
         }
     }
 
-    public async Task DisposeAsync()
+    /// <summary>Isola cada teste sem recriar o contentor.</summary>
+    public async Task LimparAsync()
     {
-        await _container.DisposeAsync();
+        await using var context = CreateContext();
+        await context.Database.ExecuteSqlRawAsync(
+            "TRUNCATE public.armazem, public.artigo, public.utilizador RESTART IDENTITY CASCADE");
     }
+
+    public Task DisposeAsync()
+    {
+        return _container.DisposeAsync().AsTask();
+    }
+}
+
+public sealed class ConsultaExistenciasFixture : PostgreSqlFixture
+{
+    protected override string Dados => "DadosConsulta.sql";
 }

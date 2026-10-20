@@ -1,8 +1,9 @@
+using DockIn.Application.Exceptions;
 using DockIn.Application.Dtos.Existencias;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Models.Consultas;
-using DockIn.Application.Services;
-using DockIn.Application.UnitTests.Apoio;
+using DockIn.Application.Service;
+using DockIn.Application.Abstractions;
 using DockIn.Domain.Exceptions;
 using Moq;
 
@@ -10,25 +11,42 @@ namespace DockIn.Application.UnitTests.Unitarios;
 
 public class ConsultaExistenciasServiceTests
 {
-    private static ConsultaExistenciasRepositoryFake Dados()
+    private static Mock<IConsultaExistenciasRepository> Dados()
     {
-        var repo = new ConsultaExistenciasRepositoryFake();
-        repo.Localizacoes.AddRange(new[]
-        {
-            new IdentificacaoConsultaDto(1, 10, "A", "Zona", true),
-            new IdentificacaoConsultaDto(2, 10, "B", "Rack", false),
-            new IdentificacaoConsultaDto(3, 10, "C", "Piso", true),
-            new IdentificacaoConsultaDto(4, 20, "D", "Zona", true)
-        });
-        repo.Ligacoes.AddRange(new[]
-        {
-            (10L, 1L, 2L),
-            (10L, 2L, 3L)
-        });
+        var repo = new Mock<IConsultaExistenciasRepository>(MockBehavior.Strict);
+        repo.Setup(r => r.ObterLocalizacaoAsync(It.IsAny<long>()))
+            .ReturnsAsync((IdentificacaoConsultaDto?)null);
+        repo.Setup(r => r.ObterLocalizacaoAsync(1))
+            .ReturnsAsync(new IdentificacaoConsultaDto(1, 10, "A", "Zona", true));
+        repo.Setup(r => r.ObterLocalizacaoAsync(2))
+            .ReturnsAsync(new IdentificacaoConsultaDto(2, 10, "B", "Rack", false));
+        repo.Setup(r => r.ObterLocalizacaoAsync(3))
+            .ReturnsAsync(new IdentificacaoConsultaDto(3, 10, "C", "Piso", true));
+        repo.Setup(r => r.ObterLocalizacaoAsync(4))
+            .ReturnsAsync(new IdentificacaoConsultaDto(4, 20, "D", "Zona", true));
+        repo.Setup(r => r.ObterExistenciasAsync(It.IsAny<long>()))
+            .ReturnsAsync(Array.Empty<ExistenciaConsulta>());
+        repo.Setup(r => r.ObterAdjacentesAsync(1, 10)).ReturnsAsync(new long[] { 2 });
+        repo.Setup(r => r.ObterAdjacentesAsync(2, 10)).ReturnsAsync(new long[] { 1, 3 });
+        repo.Setup(r => r.ObterAdjacentesAsync(4, 20)).ReturnsAsync(Array.Empty<long>());
         return repo;
     }
 
-    private static ConsultaExistenciasService Servico(ConsultaExistenciasRepositoryFake repo) => new(repo, AutorizacaoPermitida(), new RelogioConsultaFake());
+    private static void DefinirExistencias(Mock<IConsultaExistenciasRepository> repo,
+        params ExistenciaConsulta[] existencias)
+    {
+        repo.Setup(r => r.ObterExistenciasAsync(It.IsAny<long>()))
+            .ReturnsAsync((long id) => (IReadOnlyList<ExistenciaConsulta>)existencias
+                .Where(e => e.LocalizacaoId == id).ToArray());
+    }
+
+    private static ConsultaExistenciasService Servico(Mock<IConsultaExistenciasRepository> repo)
+    {
+        var relogio = new Mock<TimeProvider>(MockBehavior.Strict);
+        relogio.Setup(r => r.GetUtcNow())
+            .Returns(new DateTimeOffset(2026, 10, 15, 12, 0, 0, TimeSpan.Zero));
+        return new(repo.Object, AutorizacaoPermitida(), relogio.Object);
+    }
 
     private static IAutorizacao AutorizacaoPermitida()
     {
@@ -51,7 +69,7 @@ public class ConsultaExistenciasServiceTests
     public async Task QuantidadeZeroMantemRegistoMasNaoTemStock()
     {
         var repo = Dados();
-        repo.Existencias.Add(Linha(1, 1, 100, 200, 0, "Unidade"));
+        DefinirExistencias(repo, Linha(1, 1, 100, 200, 0, "Unidade"));
         var resultado = await Servico(repo).ConsultarAsync(1);
         Assert.False(resultado.TemStock);
         Assert.True(resultado.TemRegistos);
@@ -62,7 +80,7 @@ public class ConsultaExistenciasServiceTests
     public async Task ArtigosELotesDistintosNaoMisturamUnidadesOuQuantidades()
     {
         var repo = Dados();
-        repo.Existencias.AddRange(new[]
+        DefinirExistencias(repo, new[]
         {
             Linha(1, 1, 100, 200, 3, "Unidade"),
             Linha(2, 1, 100, 201, 5, "Unidade"),
@@ -100,7 +118,7 @@ public class ConsultaExistenciasServiceTests
     public async Task LocalizacaoInativaEArtigoInativoContinuamVisiveis()
     {
         var repo = Dados();
-        repo.Existencias.Add(Linha(1, 2, 100, 200, 2, "Unidade", ativo: false));
+        DefinirExistencias(repo, Linha(1, 2, 100, 200, 2, "Unidade", ativo: false));
         var resultado = await Servico(repo).ConsultarAdjacentesAsync(1);
         var local = Assert.Single(resultado.Adjacentes);
         Assert.False(local.Ativa);
@@ -113,7 +131,7 @@ public class ConsultaExistenciasServiceTests
     public async Task ValidadePassadaHojeENulaSemApagarExistencias()
     {
         var repo = Dados();
-        repo.Existencias.AddRange(new[]
+        DefinirExistencias(repo, new[]
         {
             Linha(1, 1, 100, 200, 2, "Unidade", new DateOnly(2026, 10, 14)),
             Linha(2, 1, 100, 201, 2, "Unidade", new DateOnly(2026, 10, 15)),
@@ -138,7 +156,7 @@ public class ConsultaExistenciasServiceTests
     public async Task AdjacenciaDeOutroArmazemRecusada()
     {
         var repo = Dados();
-        repo.AdjacenciasForcadas = new long[] { 4 };
+        repo.Setup(r => r.ObterAdjacentesAsync(1, 10)).ReturnsAsync(new long[] { 4 });
         await Assert.ThrowsAsync<DadosConsultaInconsistentesException>(() => Servico(repo).ConsultarAdjacentesAsync(1));
     }
 
@@ -146,30 +164,33 @@ public class ConsultaExistenciasServiceTests
     public async Task NaoDuplicaAdjacencias()
     {
         var repo = Dados();
-        repo.AdjacenciasForcadas = new long[] { 2, 2 };
+        repo.Setup(r => r.ObterAdjacentesAsync(1, 10)).ReturnsAsync(new long[] { 2, 2 });
         Assert.Single((await Servico(repo).ConsultarAdjacentesAsync(1)).Adjacentes);
     }
 
     [Fact]
-    public async Task ConsultarNaoAlteraDadosOuLigacoes()
+    public async Task ConsultarUsaApenasOperacoesDeLeitura()
     {
         var repo = Dados();
-        repo.Existencias.Add(Linha(1, 2, 100, 200, 2, "Unidade"));
-        var antes = repo.Existencias.ToArray();
-        var locais = repo.Localizacoes.ToArray();
-        var ligacoes = repo.Ligacoes.ToArray();
-        await Servico(repo).ConsultarAsync(2);
-        await Servico(repo).ConsultarAdjacentesAsync(1);
-        Assert.Equal(antes, repo.Existencias.ToArray());
-        Assert.Equal(locais, repo.Localizacoes.ToArray());
-        Assert.Equal(ligacoes, repo.Ligacoes.ToArray());
+        var linha = Linha(1, 2, 100, 200, 2, "Unidade");
+        DefinirExistencias(repo, linha);
+        var service = Servico(repo);
+
+        await service.ConsultarAsync(2);
+        await service.ConsultarAdjacentesAsync(1);
+
+        repo.Verify(r => r.ObterLocalizacaoAsync(1), Times.Once);
+        repo.Verify(r => r.ObterLocalizacaoAsync(2), Times.Exactly(2));
+        repo.Verify(r => r.ObterExistenciasAsync(2), Times.Exactly(2));
+        repo.Verify(r => r.ObterAdjacentesAsync(1, 10), Times.Once);
+        repo.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task QuantidadeNegativaRecusada()
     {
         var repo = Dados();
-        repo.Existencias.Add(Linha(1, 1, 100, 200, -1m, "Unidade"));
+        DefinirExistencias(repo, Linha(1, 1, 100, 200, -1m, "Unidade"));
         await Assert.ThrowsAsync<DadosConsultaInconsistentesException>(() => Servico(repo).ConsultarAsync(1));
     }
 
@@ -178,7 +199,7 @@ public class ConsultaExistenciasServiceTests
     {
         var repo = Dados();
         var linha = Linha(1, 1, 100, 200, 1m, "Unidade");
-        repo.Existencias.AddRange(new[]
+        DefinirExistencias(repo, new[]
         {
             linha,
             linha
@@ -190,7 +211,7 @@ public class ConsultaExistenciasServiceTests
     public async Task MesmoArtigoComUnidadesDiferentesRecusado()
     {
         var repo = Dados();
-        repo.Existencias.AddRange(new[]
+        DefinirExistencias(repo, new[]
         {
             Linha(1, 1, 100, 200, 1m, "Unidade"),
             Linha(2, 1, 100, 201, 1m, "Quilograma")
@@ -204,10 +225,7 @@ public class ConsultaExistenciasServiceTests
     public async Task AdjacenciaInvalidaRecusada(long id)
     {
         var repo = Dados();
-        repo.AdjacenciasForcadas = new[]
-        {
-            id
-        };
+        repo.Setup(r => r.ObterAdjacentesAsync(1, 10)).ReturnsAsync(new[] { id });
         await Assert.ThrowsAsync<DadosConsultaInconsistentesException>(() => Servico(repo).ConsultarAdjacentesAsync(1));
     }
 
@@ -220,7 +238,7 @@ public class ConsultaExistenciasServiceTests
     public async Task PrecisaoOuUnidadeInvalidaNaoEArredondada(string unidade, string quantidade)
     {
         var repo = Dados();
-        repo.Existencias.Add(Linha(1, 1, 100, 200, decimal.Parse(quantidade, System.Globalization.CultureInfo.InvariantCulture), unidade));
+        DefinirExistencias(repo, Linha(1, 1, 100, 200, decimal.Parse(quantidade, System.Globalization.CultureInfo.InvariantCulture), unidade));
         await Assert.ThrowsAsync<DadosConsultaInconsistentesException>(() => Servico(repo).ConsultarAsync(1));
     }
 }

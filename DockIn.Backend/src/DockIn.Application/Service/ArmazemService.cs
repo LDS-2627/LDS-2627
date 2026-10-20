@@ -1,3 +1,4 @@
+using DockIn.Application.Exceptions;
 using System.Globalization;
 using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos;

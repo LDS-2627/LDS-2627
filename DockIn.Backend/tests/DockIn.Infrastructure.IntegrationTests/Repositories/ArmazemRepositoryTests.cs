@@ -6,18 +6,19 @@ using Xunit;
 
 namespace DockIn.Infrastructure.IntegrationTests.Repositories;
 
-public sealed class ArmazemRepositoryTests : IAsyncLifetime
+public sealed class ArmazemRepositoryTests(PostgreSqlFixture fixture)
+    : IClassFixture<PostgreSqlFixture>, IAsyncLifetime
 {
-    private readonly PostgreSqlFixture _fixture = new();
+    private readonly PostgreSqlFixture _fixture = fixture;
 
     public Task InitializeAsync()
     {
-        return _fixture.InitializeAsync();
+        return _fixture.LimparAsync();
     }
 
     public Task DisposeAsync()
     {
-        return _fixture.DisposeAsync();
+        return Task.CompletedTask;
     }
 
     [Fact]

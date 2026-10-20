@@ -1,46 +1,29 @@
-
 using DockIn.Domain.Enums;
 using DockIn.Domain.Models;
+using DockIn.Infrastructure.IntegrationTests.Fixtures;
 using DockIn.Infrastructure.Persistence;
 using DockIn.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
-using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace DockIn.Infrastructure.IntegrationTests.Repositories;
 
-public class ArtigoRepositoryTests : IAsyncLifetime
+public class ArtigoRepositoryTests(PostgreSqlFixture fixture)
+    : IClassFixture<PostgreSqlFixture>, IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres =
-        new PostgreSqlBuilder("postgres:18")
-            .WithDatabase("dockin_tests")
-            .WithUsername("dockin")
-            .WithPassword("dockin_tests")
-            .Build();
-
     private ApplicationDbContext _context = null!;
     private ArtigoRepository _repository = null!;
 
     public async Task InitializeAsync()
     {
-        await _postgres.StartAsync();
-
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseNpgsql(_postgres.GetConnectionString())
-            .Options;
-
-        _context = new ApplicationDbContext(options);
-
-        // Requer migrations EF Core válidas para o esquema aprovado.
-        await _context.Database.EnsureCreatedAsync();
-
+        await fixture.LimparAsync();
+        _context = fixture.CreateContext();
         _repository = new ArtigoRepository(_context);
     }
 
     public async Task DisposeAsync()
     {
         await _context.DisposeAsync();
-        await _postgres.DisposeAsync();
     }
 
     [Fact]

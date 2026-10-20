@@ -1,0 +1,99 @@
+using DockIn.Application.Abstractions;
+using DockIn.Application.Dtos.Localizacao;
+using DockIn.Application.Exceptions;
+using DockIn.Application.Mappers;
+using DockIn.Domain.Exceptions;
+using DockIn.Domain.Models;
+
+namespace DockIn.Application.Service;
+
+public class LocalizacaoService(ILocalizacaoRepository localizacoes, IArmazemRepository armazens)
+{
+    public async Task<LocalizacaoDto> ObterPorIdAsync(long id)
+    {
+        return (await ExigirLocalizacao(id)).ToDto();
+    }
+
+    public async Task<(IReadOnlyList<LocalizacaoDto> Itens, long Total)> ListarAsync(
+        int numeroPagina,
+        int tamanhoPagina,
+        long? armazemId,
+        bool? ativa)
+    {
+        if (numeroPagina < 1 || tamanhoPagina is < 1 or > 100)
+        {
+            throw new LocalizacaoInvalidaException("Paginação inválida.");
+        }
+
+        var (itens, total) = await localizacoes.ListarAsync(numeroPagina, tamanhoPagina, armazemId, ativa);
+
+        return (itens.Select(l => l.ToDto()).ToArray(), total);
+    }
+
+    public async Task<LocalizacaoDto> CriarAsync(CriarLocalizacaoDto dto)
+    {
+        await ExigirArmazemAtivo(dto.ArmazemId);
+        var localizacao = Localizacao.Criar(dto.ArmazemId, dto.Codigo, dto.Tipo);
+        await ExigirCodigoLivre(localizacao.ArmazemId, localizacao.Codigo, null);
+
+        await localizacoes.AdicionarAsync(localizacao);
+
+        return localizacao.ToDto();
+    }
+
+    public async Task<LocalizacaoDto> AlterarAsync(long id, AlterarLocalizacaoDto dto)
+    {
+        var localizacao = await ExigirLocalizacao(id);
+        await ExigirArmazemAtivo(localizacao.ArmazemId);
+        localizacao.AlterarDados(dto.Codigo, dto.Tipo);
+        await ExigirCodigoLivre(localizacao.ArmazemId, localizacao.Codigo, id);
+
+        await localizacoes.AtualizarAsync(localizacao);
+
+        return localizacao.ToDto();
+    }
+
+    public async Task<LocalizacaoDto> AlterarEstadoAsync(long id, bool ativa)
+    {
+        var localizacao = await ExigirLocalizacao(id);
+        await ExigirArmazemAtivo(localizacao.ArmazemId);
+
+        if (ativa)
+        {
+            localizacao.Ativar();
+        }
+        else
+        {
+            localizacao.Inativar();
+        }
+
+        await localizacoes.AtualizarAsync(localizacao);
+
+        return localizacao.ToDto();
+    }
+
+    private async Task<Localizacao> ExigirLocalizacao(long id)
+    {
+        return await localizacoes.ObterPorIdAsync(id)
+               ?? throw new LocalizacaoNaoEncontradaException("Localização não encontrada.");
+    }
+
+    private async Task ExigirCodigoLivre(long armazemId, string codigo, long? excluirId)
+    {
+        if (await localizacoes.CodigoExisteAsync(armazemId, codigo, excluirId))
+        {
+            throw new CodigoLocalizacaoDuplicadoException("O código já existe neste armazém.");
+        }
+    }
+
+    private async Task ExigirArmazemAtivo(long armazemId)
+    {
+        var armazem = await armazens.ObterPorIdAsync(armazemId)
+                      ?? throw new NotFoundException("Armazém não encontrado.");
+
+        if (!armazem.Ativo)
+        {
+            throw new DomainException("O armazém está inativo.");
+        }
+    }
+}

@@ -9,7 +9,7 @@ public class LocalizacaoTests
     [Fact]
     public void CriarLocalizacao_ComDadosValidos_DeveInicializarComSucesso()
     {
-        var localizacao = new Localizacao(1, "A-01", "Rack");
+        var localizacao = Localizacao.Criar(1, "A-01", "Rack");
 
         Assert.Equal(1, localizacao.ArmazemId);
         Assert.Equal("A-01", localizacao.Codigo);
@@ -22,7 +22,7 @@ public class LocalizacaoTests
     [InlineData(-1)]
     public void CriarLocalizacao_ComArmazemInvalido_DeveLancarDomainException(int armazemIdInvalido)
     {
-        Assert.Throws<LocalizacaoInvalidaException>(() => new Localizacao(armazemIdInvalido, "A-01", "Rack"));
+        Assert.Throws<LocalizacaoInvalidaException>(() => Localizacao.Criar(armazemIdInvalido, "A-01", "Rack"));
     }
 
     [Theory]
@@ -31,13 +31,13 @@ public class LocalizacaoTests
     [InlineData("   ")]
     public void CriarLocalizacao_SemCodigo_DeveLancarDomainException(string? codigoInvalido)
     {
-        Assert.Throws<LocalizacaoInvalidaException>(() => new Localizacao(1, codigoInvalido!, "Rack"));
+        Assert.Throws<LocalizacaoInvalidaException>(() => Localizacao.Criar(1, codigoInvalido!, "Rack"));
     }
 
     [Fact]
     public void AlterarDados_Valido_DeveAtualizarPropriedades()
     {
-        var localizacao = new Localizacao(1, "A-01", "Rack");
+        var localizacao = Localizacao.Criar(1, "A-01", "Rack");
         localizacao.AlterarDados("B-02", "Piso");
 
         Assert.Equal("B-02", localizacao.Codigo);
@@ -47,10 +47,10 @@ public class LocalizacaoTests
     [Fact]
     public void InativarEAtivar_DeveAlterarEstado()
     {
-        var localizacao = new Localizacao(1, "A-01", "Rack");
+        var localizacao = Localizacao.Criar(1, "A-01", "Rack");
         Assert.True(localizacao.Ativo);
 
-        localizacao.Desativar();
+        localizacao.Inativar();
         Assert.False(localizacao.Ativo);
 
         localizacao.Ativar();
@@ -63,8 +63,8 @@ public class LocalizacaoTests
     [InlineData("   ")]
     public void TipoVazioRecusadoSemAlteracoes(string? tipo)
     {
-        Assert.Throws<LocalizacaoInvalidaException>(() => new Localizacao(1, "A", tipo!));
-        var localizacao = new Localizacao(1, "A", "Rack");
+        Assert.Throws<LocalizacaoInvalidaException>(() => Localizacao.Criar(1, "A", tipo!));
+        var localizacao = Localizacao.Criar(1, "A", "Rack");
         Assert.Throws<LocalizacaoInvalidaException>(() => localizacao.AlterarDados("B", tipo!));
         Assert.Equal("A", localizacao.Codigo);
         Assert.Equal("Rack", localizacao.Tipo);
@@ -73,7 +73,7 @@ public class LocalizacaoTests
     [Fact]
     public void CodigoPreservaMaiusculasEMinusculas()
     {
-        var localizacao = new Localizacao(1, " a-01 ", " Rack ");
+        var localizacao = Localizacao.Criar(1, " a-01 ", " Rack ");
         Assert.Equal("a-01", localizacao.Codigo);
         Assert.Equal("Rack", localizacao.Tipo);
     }

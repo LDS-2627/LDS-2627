@@ -1,0 +1,92 @@
+using DockIn.Application.Abstractions;
+using DockIn.Application.Dtos.Ligacao;
+using DockIn.Application.Exceptions;
+using DockIn.Application.Mappers;
+using DockIn.Domain.Exceptions;
+using DockIn.Domain.Models;
+
+namespace DockIn.Application.Service;
+
+public class LigacaoService(
+    ILigacaoRepository ligacoes,
+    ILocalizacaoRepository localizacoes,
+    IArmazemRepository armazens)
+{
+    public async Task<(IReadOnlyList<LigacaoDto> Itens, long Total)> ListarAsync(
+        int numeroPagina,
+        int tamanhoPagina,
+        long? armazemId)
+    {
+        if (numeroPagina < 1 || tamanhoPagina is < 1 or > 100)
+        {
+            throw new LigacaoInvalidaException("Paginação inválida.");
+        }
+
+        var (itens, total) = await ligacoes.ListarAsync(numeroPagina, tamanhoPagina, armazemId);
+
+        return (itens.Select(l => l.ToDto()).ToArray(), total);
+    }
+
+    public async Task<LigacaoDto> AssegurarAsync(long localizacaoAId, long localizacaoBId)
+    {
+        ValidarParCanonico(localizacaoAId, localizacaoBId);
+
+        var origem = await ExigirLocalizacao(localizacaoAId);
+        var destino = await ExigirLocalizacao(localizacaoBId);
+        var ligacao = LigacaoLocalizacao.Criar(origem, destino);
+        await ExigirArmazemAtivo(ligacao.ArmazemId);
+
+        var existente = await ligacoes.ObterAsync(localizacaoAId, localizacaoBId);
+        if (existente is not null)
+        {
+            return existente.ToDto();
+        }
+
+        try
+        {
+            await ligacoes.AdicionarAsync(ligacao);
+            return ligacao.ToDto();
+        }
+        catch (LigacaoDuplicadaException)
+        {
+            // Outro pedido criou a mesma ligação entretanto; a operação é idempotente.
+            return (await ligacoes.ObterAsync(localizacaoAId, localizacaoBId))!.ToDto();
+        }
+    }
+
+    public async Task RemoverAsync(long localizacaoAId, long localizacaoBId)
+    {
+        ValidarParCanonico(localizacaoAId, localizacaoBId);
+
+        var ligacao = await ligacoes.ObterAsync(localizacaoAId, localizacaoBId)
+                      ?? throw new LigacaoNaoEncontradaException("Ligação não encontrada.");
+        await ExigirArmazemAtivo(ligacao.ArmazemId);
+
+        await ligacoes.RemoverAsync(ligacao);
+    }
+
+    private static void ValidarParCanonico(long localizacaoAId, long localizacaoBId)
+    {
+        if (localizacaoAId <= 0 || localizacaoBId <= localizacaoAId)
+        {
+            throw new LigacaoInvalidaException("O par deve ser canónico: A < B.");
+        }
+    }
+
+    private async Task<Localizacao> ExigirLocalizacao(long id)
+    {
+        return await localizacoes.ObterPorIdAsync(id)
+               ?? throw new LocalizacaoNaoEncontradaException("Localização não encontrada.");
+    }
+
+    private async Task ExigirArmazemAtivo(long armazemId)
+    {
+        var armazem = await armazens.ObterPorIdAsync(armazemId)
+                      ?? throw new NotFoundException("Armazém não encontrado.");
+
+        if (!armazem.Ativo)
+        {
+            throw new DomainException("O armazém está inativo.");
+        }
+    }
+}

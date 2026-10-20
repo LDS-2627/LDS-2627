@@ -11,14 +11,6 @@ public interface IArmazemRepository
         int tamanhoPagina,
         string? pesquisa,
         bool? ativo);
-    Task<IEnumerable<Armazem>?> ObterArmazemPaginado(int pagina, int tamanho = 5);
-
-    Task CriarArmazem(Armazem armazem);
-
-    void RemoverArmazem(Armazem armazem);
-
-    Task GuardarAlteracoes();
-
     Task AdicionarAsync(Armazem armazem);
 
     Task AtualizarAsync(Armazem armazem);

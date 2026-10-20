@@ -1,3 +1,4 @@
+using DockIn.Domain.Exceptions;
 namespace DockIn.Domain.Exceptions;
 
 public class CodigoLocalizacaoDuplicadoException : DomainException

@@ -1,10 +1,17 @@
 using DockIn.Domain.Models;
+
 namespace DockIn.Application.Abstractions;
 
 public interface ILigacaoRepository
 {
-    Task<LigacaoLocalizacao?> ObterLigacao(long localizacaoAId, long localizacaoBId);
-    Task<IEnumerable<LigacaoLocalizacao>> ObterLigacoes(long armazemId);
-    Task CriarLigacao(LigacaoLocalizacao ligacao);
-    Task RemoverLigacao(LigacaoLocalizacao ligacao);
+    Task<LigacaoLocalizacao?> ObterAsync(long localizacaoAId, long localizacaoBId);
+
+    Task<(IReadOnlyList<LigacaoLocalizacao> Itens, long Total)> ListarAsync(
+        int numeroPagina,
+        int tamanhoPagina,
+        long? armazemId);
+
+    Task AdicionarAsync(LigacaoLocalizacao ligacao);
+
+    Task RemoverAsync(LigacaoLocalizacao ligacao);
 }

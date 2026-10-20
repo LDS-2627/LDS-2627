@@ -1,47 +1,60 @@
 using DockIn.Domain.Exceptions;
+
 namespace DockIn.Domain.Models;
 
 public class Localizacao
 {
-    public long LocalizacaoId { get; private set; }
+    public long Id { get; private set; }
+
     public long ArmazemId { get; private set; }
-    public string Codigo { get; private set; }
-    public string Tipo { get; private set; }
+
+    public string Codigo { get; private set; } = string.Empty;
+
+    public string Tipo { get; private set; } = string.Empty;
+
     public bool Ativo { get; private set; }
 
-    protected Localizacao() { Codigo = null!; Tipo = null!; }
-
-    public Localizacao(long armazemId, string codigo, string tipo)
+    private Localizacao()
     {
-        if (armazemId <= 0) throw new LocalizacaoInvalidaException("O armazém associado é obrigatório.");
-        ValidarDados(codigo, tipo);
-        ArmazemId = armazemId;
-        Codigo = codigo.Trim();
-        Tipo = tipo.Trim();
-        Ativo = true;
     }
 
-    internal Localizacao(long localizacaoId, long armazemId, string codigo, string tipo, bool ativo)
-        : this(armazemId, codigo, tipo)
+    public static Localizacao Criar(long armazemId, string codigo, string tipo)
     {
-        if (localizacaoId <= 0) throw new LocalizacaoInvalidaException("Identificador inválido.");
-        LocalizacaoId = localizacaoId;
-        Ativo = ativo;
+        if (armazemId <= 0)
+        {
+            throw new LocalizacaoInvalidaException("O armazém associado é obrigatório.");
+        }
+
+        var localizacao = new Localizacao { ArmazemId = armazemId };
+        localizacao.AlterarDados(codigo, tipo);
+        localizacao.Ativar();
+
+        return localizacao;
     }
 
     public void AlterarDados(string codigo, string tipo)
     {
-        ValidarDados(codigo, tipo);
+        if (string.IsNullOrWhiteSpace(codigo))
+        {
+            throw new LocalizacaoInvalidaException("O código da localização é obrigatório.");
+        }
+
+        if (string.IsNullOrWhiteSpace(tipo))
+        {
+            throw new LocalizacaoInvalidaException("O tipo da localização é obrigatório.");
+        }
+
         Codigo = codigo.Trim();
         Tipo = tipo.Trim();
     }
 
-    public void Ativar() => Ativo = true;
-    public void Desativar() => Ativo = false;
-
-    private static void ValidarDados(string codigo, string tipo)
+    public void Ativar()
     {
-        if (string.IsNullOrWhiteSpace(codigo)) throw new LocalizacaoInvalidaException("O código da localização é obrigatório.");
-        if (string.IsNullOrWhiteSpace(tipo)) throw new LocalizacaoInvalidaException("O tipo da localização é obrigatório.");
+        Ativo = true;
+    }
+
+    public void Inativar()
+    {
+        Ativo = false;
     }
 }

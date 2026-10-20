@@ -1,3 +1,5 @@
+namespace DockIn.Domain.Exceptions;
+
 public class DomainException : Exception
 {
 

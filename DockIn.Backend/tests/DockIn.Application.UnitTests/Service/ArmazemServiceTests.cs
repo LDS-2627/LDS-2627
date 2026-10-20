@@ -1,3 +1,4 @@
+using DockIn.Application.Exceptions;
 using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos.Armazem;
 using DockIn.Application.Service;

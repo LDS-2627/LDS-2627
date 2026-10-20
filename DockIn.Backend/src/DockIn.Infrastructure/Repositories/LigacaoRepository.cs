@@ -1,49 +1,76 @@
 using DockIn.Application.Abstractions;
+using DockIn.Application.Exceptions;
 using DockIn.Domain.Exceptions;
 using DockIn.Domain.Models;
 using DockIn.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace DockIn.Infrastructure.Repositories;
 
-public class LigacaoRepository(DadosEmMemoria dados) : ILigacaoRepository
+public sealed class LigacaoRepository(ApplicationDbContext context) : ILigacaoRepository
 {
-    public Task<LigacaoLocalizacao?> ObterLigacao(long a, long b)
+    public Task<LigacaoLocalizacao?> ObterAsync(long localizacaoAId, long localizacaoBId)
     {
-        lock (dados.Sincronizacao)
-            return Task.FromResult(dados.Ligacoes.SingleOrDefault(l => l.LocalizacaoAId == Math.Min(a, b) && l.LocalizacaoBId == Math.Max(a, b)));
+        return context.Ligacoes.SingleOrDefaultAsync(ligacao =>
+            ligacao.LocalizacaoAId == localizacaoAId && ligacao.LocalizacaoBId == localizacaoBId);
     }
 
-    public Task<IEnumerable<LigacaoLocalizacao>> ObterLigacoes(long armazemId)
+    public async Task<(IReadOnlyList<LigacaoLocalizacao> Itens, long Total)> ListarAsync(
+        int numeroPagina,
+        int tamanhoPagina,
+        long? armazemId)
     {
-        lock (dados.Sincronizacao)
-            return Task.FromResult<IEnumerable<LigacaoLocalizacao>>(dados.Ligacoes.Where(l => armazemId == 0 || l.ArmazemId == armazemId).ToList());
-    }
+        var query = context.Ligacoes.AsNoTracking();
 
-    public Task CriarLigacao(LigacaoLocalizacao ligacao)
-    {
-        if (ligacao is null) throw new LigacaoInvalidaException("A ligação é obrigatória.");
-        lock (dados.Sincronizacao)
+        if (armazemId.HasValue)
         {
-            if (!dados.Localizacoes.Any(l => l.LocalizacaoId == ligacao.LocalizacaoAId && l.ArmazemId == ligacao.ArmazemId) ||
-               !dados.Localizacoes.Any(l => l.LocalizacaoId == ligacao.LocalizacaoBId && l.ArmazemId == ligacao.ArmazemId))
-                throw new LigacaoInvalidaException("Os extremos devem existir no mesmo armazém.");
-            if (dados.Ligacoes.Any(l => l.LocalizacaoAId == ligacao.LocalizacaoAId && l.LocalizacaoBId == ligacao.LocalizacaoBId))
-                throw new LigacaoDuplicadaException("A ligação já existe.");
-            dados.Ligacoes.Add(ligacao);
-            return Task.CompletedTask;
+            query = query.Where(ligacao => ligacao.ArmazemId == armazemId.Value);
+        }
+
+        var total = await query.LongCountAsync();
+        var deslocamento = ((long)numeroPagina - 1) * tamanhoPagina;
+
+        if (deslocamento >= total)
+        {
+            return ([], total);
+        }
+
+        var itens = await query
+            .OrderBy(ligacao => ligacao.LocalizacaoAId)
+            .ThenBy(ligacao => ligacao.LocalizacaoBId)
+            .Skip(checked((int)deslocamento))
+            .Take(tamanhoPagina)
+            .ToArrayAsync();
+
+        return (itens, total);
+    }
+
+    public async Task AdicionarAsync(LigacaoLocalizacao ligacao)
+    {
+        context.Ligacoes.Add(ligacao);
+
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException postgres)
+        {
+            context.Entry(ligacao).State = EntityState.Detached;
+
+            throw postgres.SqlState switch
+            {
+                PostgresErrorCodes.UniqueViolation => new LigacaoDuplicadaException("A ligação já existe."),
+                PostgresErrorCodes.ForeignKeyViolation => new ConflitoException(
+                    "Os extremos da ligação já não estão disponíveis no mesmo armazém.", ex),
+                _ => ex
+            };
         }
     }
 
-    public Task RemoverLigacao(LigacaoLocalizacao ligacao)
+    public async Task RemoverAsync(LigacaoLocalizacao ligacao)
     {
-        if (ligacao is null) throw new LigacaoInvalidaException("A ligação é obrigatória.");
-        lock (dados.Sincronizacao)
-        {
-            var atual = dados.Ligacoes.SingleOrDefault(l => l.ArmazemId == ligacao.ArmazemId &&
-                l.LocalizacaoAId == ligacao.LocalizacaoAId && l.LocalizacaoBId == ligacao.LocalizacaoBId)
-                ?? throw new LigacaoNaoEncontradaException("Ligação não encontrada.");
-            dados.Ligacoes.Remove(atual);
-            return Task.CompletedTask;
-        }
+        context.Ligacoes.Remove(ligacao);
+        await context.SaveChangesAsync();
     }
 }

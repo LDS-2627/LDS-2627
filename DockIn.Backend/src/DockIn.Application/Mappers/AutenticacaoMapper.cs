@@ -1,4 +1,5 @@
 using DockIn.Application.DTOs;
+using DockIn.Application.Interfaces;
 using DockIn.Domain.Entidades;
 
 namespace DockIn.Application.Mappers;
