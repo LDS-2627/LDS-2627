@@ -1,0 +1,234 @@
+using DockIn.Application.Abstractions;
+using DockIn.Application.Dtos.Artigos;
+using DockIn.Application.Exceptions;
+using DockIn.Application.Service;
+using DockIn.Domain.Enums;
+using DockIn.Domain.Exceptions;
+using DockIn.Domain.Models;
+using Moq;
+using Xunit;
+
+namespace DockIn.Application.UnitTests.Services;
+
+public class ArtigoServiceTests
+{
+    private readonly Mock<IArtigoRepository> _repository;
+    private readonly ArtigoService _service;
+
+    public ArtigoServiceTests()
+    {
+        _repository = new Mock<IArtigoRepository>();
+        _service = new ArtigoService(_repository.Object);
+    }
+
+    [Fact]
+    public async Task CriarAsync_DadosValidos_CriaArtigo()
+    {
+        // Arrange
+        var dto = CriarDto();
+
+        _repository
+            .Setup(r => r.ExisteNomeAsync("Parafuso", null))
+            .ReturnsAsync(false);
+
+        // Act
+        var resultado = await _service.CriarAsync(dto);
+
+        // Assert
+        Assert.Equal("Parafuso", resultado.Nome);
+        Assert.True(resultado.Ativo);
+
+        _repository.Verify(
+            r => r.AdicionarAsync(It.IsAny<Artigo>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task CT_ART_05_NomeDuplicado_LancaConflito()
+    {
+        // Arrange
+        var dto = CriarDto();
+
+        _repository
+            .Setup(r => r.ExisteNomeAsync("Parafuso", null))
+            .ReturnsAsync(true);
+
+        // Act
+        var excecao = await Assert.ThrowsAsync<ErroArtigoException>(
+            () => _service.CriarAsync(dto));
+
+        // Assert
+        Assert.Equal("ARTIGO_NOME_DUPLICADO", excecao.Codigo);
+
+        _repository.Verify(
+            r => r.AdicionarAsync(It.IsAny<Artigo>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task ObterPorIdAsync_ArtigoExistente_DevolveArtigo()
+    {
+        // Arrange
+        var artigo = CriarEntidade();
+
+        _repository
+            .Setup(r => r.ObterPorIdAsync(1))
+            .ReturnsAsync(artigo);
+
+        // Act
+        var resultado = await _service.ObterPorIdAsync(1);
+
+        // Assert
+        Assert.Equal("Parafuso", resultado.Nome);
+        Assert.Equal("Unidade", resultado.Unidade);
+    }
+
+    [Fact]
+    public async Task CT_ART_11_ArtigoInexistente_LancaExcecao()
+    {
+        // Arrange
+        _repository
+            .Setup(r => r.ObterPorIdAsync(999))
+            .ReturnsAsync((Artigo?)null);
+
+        // Act
+        var excecao = await Assert.ThrowsAsync<ErroArtigoException>(
+            () => _service.ObterPorIdAsync(999));
+
+        // Assert
+        Assert.Equal("ARTIGO_NAO_ENCONTRADO", excecao.Codigo);
+    }
+
+    [Fact]
+    public async Task CT_ART_06_AlterarUnidadeComReferencias_LancaConflito()
+    {
+        // Arrange
+        var artigo = CriarEntidade();
+
+        _repository
+            .Setup(r => r.ObterPorIdAsync(1))
+            .ReturnsAsync(artigo);
+
+        _repository
+            .Setup(r => r.ExisteNomeAsync("Parafuso", 1))
+            .ReturnsAsync(false);
+
+        _repository
+            .Setup(r => r.TemReferenciasAsync(1))
+            .ReturnsAsync(true);
+
+        var dto = new AtualizarArtigoDto(
+            "Parafuso",
+            null,
+            "Quilograma",
+            "10");
+
+        // Act
+        var excecao = await Assert.ThrowsAsync<ErroArtigoException>(
+            () => _service.AtualizarAsync(1, dto));
+
+        // Assert
+        Assert.Equal("UNIDADE_EM_USO", excecao.Codigo);
+        Assert.Equal(UnidadeMedida.Unidade, artigo.Unidade);
+
+        _repository.Verify(
+            r => r.AtualizarAsync(It.IsAny<Artigo>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task CT_ART_07_DesativarArtigo_AlteraEstado()
+    {
+        // Arrange
+        var artigo = CriarEntidade();
+
+        _repository
+            .Setup(r => r.ObterPorIdAsync(1))
+            .ReturnsAsync(artigo);
+
+        var dto = new AlterarEstadoArtigoDto(false);
+
+        // Act
+        var resultado = await _service.AlterarEstadoAsync(1, dto);
+
+        // Assert
+        Assert.False(resultado.Ativo);
+        Assert.False(artigo.Ativo);
+
+        _repository.Verify(
+            r => r.AtualizarAsync(It.IsAny<Artigo>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task CT_ART_07_ReativarArtigo_AlteraEstado()
+    {
+        // Arrange
+        var artigo = CriarEntidade();
+        artigo.Desativar();
+
+        _repository
+            .Setup(r => r.ObterPorIdAsync(1))
+            .ReturnsAsync(artigo);
+
+        var dto = new AlterarEstadoArtigoDto(true);
+
+        // Act
+        var resultado = await _service.AlterarEstadoAsync(1, dto);
+
+        // Assert
+        Assert.True(resultado.Ativo);
+        Assert.True(artigo.Ativo);
+    }
+
+    [Fact]
+    public async Task CT_ART_12_ListarUnidades_DevolvePrecisaoCorreta()
+    {
+        // Arrange
+        _repository
+            .Setup(r => r.ListarUnidadesAsync())
+            .ReturnsAsync(new[]
+            {
+                UnidadeMedida.Unidade,
+                UnidadeMedida.Caixa,
+                UnidadeMedida.Quilograma,
+                UnidadeMedida.Litro
+            }.AsEnumerable());
+
+        // Act
+        var resultado = await _service.ListarUnidadesAsync();
+
+        // Assert
+        Assert.Equal(4, resultado.Itens.Count());
+
+        Assert.Contains(resultado.Itens,
+            u => u.Codigo == "Unidade" && u.CasasDecimais == 0);
+
+        Assert.Contains(resultado.Itens,
+            u => u.Codigo == "Caixa" && u.CasasDecimais == 0);
+
+        Assert.Contains(resultado.Itens,
+            u => u.Codigo == "Quilograma" && u.CasasDecimais == 3);
+
+        Assert.Contains(resultado.Itens,
+            u => u.Codigo == "Litro" && u.CasasDecimais == 3);
+    }
+
+    private static CriarArtigoDto CriarDto()
+    {
+        return new CriarArtigoDto(
+            "Parafuso",
+            "Parafuso metálico",
+            "Unidade",
+            "10");
+    }
+
+    private static Artigo CriarEntidade()
+    {
+        return Artigo.Criar(
+            "Parafuso",
+            null,
+            UnidadeMedida.Unidade,
+            10m);
+    }
+}

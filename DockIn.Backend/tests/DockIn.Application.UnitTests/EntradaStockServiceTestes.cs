@@ -1,0 +1,131 @@
+using DockIn.Application.DTOs;
+using DockIn.Application.Exceptions;
+using DockIn.Application.Interfaces;
+using DockIn.Application.Servicos;
+using DockIn.Domain.Entidades;
+using Moq;
+namespace DockIn.Application.UnitTests;
+
+public class EntradaStockServiceTestes
+{
+    private readonly Mock<IEntradaStockRepository> repo = new(MockBehavior.Strict);
+    private readonly Mock<ITransacaoEntradaStock> tx = new(MockBehavior.Strict);
+    private readonly Mock<IOperadorEntradaAtual> operador = new(MockBehavior.Strict);
+    private readonly EntradaStockService service;
+    private readonly CancellationToken ct = CancellationToken.None;
+    private static readonly DateTimeOffset Agora = new(2026, 10, 16, 12, 0, 0, TimeSpan.Zero);
+    private static RegistarEntradaStockDTO Pedido => new("101", "2.500", null,
+        new("5", "  LOTE-01  ", new DateOnly(2027, 1, 30)));
+
+    public EntradaStockServiceTestes()
+    {
+        operador.Setup(x => x.ExigirOperadorMobile()).Returns(7);
+        repo.Setup(x => x.IniciarAsync(ct)).ReturnsAsync(tx.Object);
+        tx.Setup(x => x.ObterDestinoAsync(101, ct)).ReturnsAsync(new DestinoParaEntrada(true, true));
+        tx.Setup(x => x.ObterArtigoAsync(5, ct)).ReturnsAsync(new ArtigoParaEntrada(5, "Litro", true, true));
+        tx.Setup(x => x.ExisteReferenciaAsync(5, "LOTE-01", ct)).ReturnsAsync(false);
+        tx.Setup(x => x.CriarLoteAsync(5, "LOTE-01", new DateOnly(2027, 1, 30), ct))
+            .ReturnsAsync(new LoteEntrada(9, 5, "LOTE-01", new DateOnly(2027, 1, 30)));
+        tx.Setup(x => x.ObterOuCriarStockAsync(101, 9, ct)).ReturnsAsync(new StockEntrada(10, 2, 3m));
+        tx.Setup(x => x.GuardarEntradaAsync(new StockEntrada(10, 2, 3m), 5.5m, 7, Agora, ct))
+            .ReturnsAsync(new MovimentoEntrada(29, 10, 7, "Entrada", 3m, 5.5m, Agora));
+        tx.Setup(x => x.ConfirmarAsync(ct)).Returns(Task.CompletedTask);
+        tx.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
+        service = new(repo.Object, operador.Object, new Relogio());
+    }
+
+    [Fact]
+    public async Task NovoLote_NormalizaReferenciaESomaEConfirma()
+    {
+        var resposta = await service.RegistarAsync(Pedido);
+        Assert.Equal("29", resposta.Id);
+        Assert.Equal("3", resposta.QuantidadeAnterior);
+        Assert.Equal("5.5", resposta.QuantidadeNova);
+        Assert.Equal("7", resposta.UtilizadorId);
+        Assert.EndsWith("Z", resposta.Data);
+        tx.Verify(x => x.ConfirmarAsync(ct), Times.Once);
+        tx.Verify(x => x.DisposeAsync(), Times.Once);
+    }
+    [Fact]
+    public async Task LoteExistente_ResolveArtigoSemCriarLote()
+    {
+        tx.Setup(x => x.ObterLoteAsync(9, ct))
+            .ReturnsAsync(new LoteEntrada(9, 5, "LOTE-01", new DateOnly(2027, 1, 30)));
+        await service.RegistarAsync(new("101", "2.5", "9"));
+        tx.Verify(x => x.CriarLoteAsync(It.IsAny<long>(), It.IsAny<string>(), It.IsAny<DateOnly?>(), ct), Times.Never);
+        tx.Verify(x => x.ConfirmarAsync(ct), Times.Once);
+    }
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("9", true)]
+    [InlineData("-1", false)]
+    public async Task PedidoInvalido_NaoIniciaTransacao(string? lote, bool novo)
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() => service.RegistarAsync(
+            new("101", "2", lote, novo ? Pedido.NovoLote : null)));
+        repo.Verify(x => x.IniciarAsync(ct), Times.Never);
+    }
+    [Fact]
+    public async Task ArtigoInativo_NaoConfirma()
+    {
+        tx.Setup(x => x.ObterArtigoAsync(5, ct)).ReturnsAsync(new ArtigoParaEntrada(5, "Litro", false, true));
+        await Assert.ThrowsAsync<PedidoInvalidoException>(() => service.RegistarAsync(Pedido));
+        tx.Verify(x => x.ConfirmarAsync(ct), Times.Never);
+        tx.Verify(x => x.DisposeAsync(), Times.Once);
+    }
+    [Fact]
+    public async Task DestinoInativo_NaoEscreve()
+    {
+        tx.Setup(x => x.ObterDestinoAsync(101, ct)).ReturnsAsync(new DestinoParaEntrada(true, false));
+        await Assert.ThrowsAsync<PedidoInvalidoException>(() => service.RegistarAsync(Pedido));
+        tx.Verify(x => x.ObterOuCriarStockAsync(It.IsAny<long>(), It.IsAny<long>(), ct), Times.Never);
+    }
+    [Fact]
+    public async Task RegraValidadeDesconhecida_NaoAssumeValor()
+    {
+        tx.Setup(x => x.ObterArtigoAsync(5, ct)).ReturnsAsync(new ArtigoParaEntrada(5, "Litro", true, null));
+        await Assert.ThrowsAsync<ConfiguracaoPendenteException>(() => service.RegistarAsync(Pedido));
+    }
+    [Fact]
+    public async Task ReferenciaDuplicada_DeveDarConflito()
+    {
+        tx.Setup(x => x.ExisteReferenciaAsync(5, "LOTE-01", ct)).ReturnsAsync(true);
+        await Assert.ThrowsAsync<ConflitoException>(() => service.RegistarAsync(Pedido));
+        tx.Verify(x => x.ConfirmarAsync(ct), Times.Never);
+    }
+    [Fact]
+    public async Task FalhaAoGuardar_NaoConfirmaEDescartaTransacao()
+    {
+        tx.Setup(x => x.GuardarEntradaAsync(It.IsAny<StockEntrada>(), It.IsAny<decimal>(), 7, Agora, ct))
+            .ThrowsAsync(new InvalidOperationException("Falha de persistência simulada."));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.RegistarAsync(Pedido));
+        tx.Verify(x => x.ConfirmarAsync(ct), Times.Never);
+        tx.Verify(x => x.DisposeAsync(), Times.Once);
+    }
+    [Fact]
+    public async Task SemPermissao_NaoAcedeAoRepositorio()
+    {
+        operador.Setup(x => x.ExigirOperadorMobile()).Throws(new AcessoNegadoException("Sem permissão."));
+        await Assert.ThrowsAsync<AcessoNegadoException>(() => service.RegistarAsync(Pedido));
+        repo.Verify(x => x.IniciarAsync(ct), Times.Never);
+    }
+    [Fact]
+    public async Task Obter_RestringeAoResponsavelAutenticado()
+    {
+        repo.Setup(x => x.ObterMovimentoAsync(29, 7, ct)).ReturnsAsync((MovimentoEntrada?)null);
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.ObterAsync("29"));
+        repo.Verify(x => x.ObterMovimentoAsync(29, 7, ct), Times.Once);
+    }
+    [Theory]
+    [InlineData("1.0001")]
+    [InlineData("1.00000000000000000000000000001")]
+    public async Task PrecisaoExcessiva_NaoArredondaNemIniciaTransacao(string quantidade)
+    {
+        await Assert.ThrowsAsync<PedidoInvalidoException>(() => service.RegistarAsync(Pedido with { Quantidade = quantidade }));
+        repo.Verify(x => x.IniciarAsync(ct), Times.Never);
+    }
+    private sealed class Relogio : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => Agora;
+    }
+}

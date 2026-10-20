@@ -11,7 +11,7 @@ namespace DockIn.Api.Controllers;
 public class AuthController(IAuthService auth) : ControllerBase
 {
     [AllowAnonymous, HttpPost("sessoes")]
-    public async Task<ActionResult<SessaoRespostaDTO>> Login(LoginDTO dto)
+    public async Task<ActionResult<SessaoRespostaDTO>> Login([FromBody] LoginDTO dto)
     {
         return Ok(await auth.LoginAsync(dto));
     }
@@ -29,7 +29,10 @@ public class AuthController(IAuthService auth) : ControllerBase
     public async Task<ActionResult<UtilizadorAutenticadoDTO>> ObterUtilizadorAtual()
     {
         if (!long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
+        {
             throw new UnauthorizedAccessException("Sessão inválida.");
+        }
+
         return Ok(await auth.ObterAtualAsync(id));
     }
 }

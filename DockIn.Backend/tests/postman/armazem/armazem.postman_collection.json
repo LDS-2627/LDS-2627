@@ -1,0 +1,466 @@
+{
+  "info": {
+    "name": "DockIn — Armazéns",
+    "description": "Executar os 11 pedidos por ordem numa base de desenvolvimento. Cria um armazém por execução. Cenários de erro e autorização pendentes; consultar README.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5040",
+      "type": "string"
+    },
+    {
+      "key": "armazemId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "nomeInicial",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "nomeAtualizado",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pesquisaArmazem",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 — Fluxo funcional",
+      "item": [
+        {
+          "name": "01 — Criar armazém",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset('armazemId');",
+                  "const identificador = pm.variables.replaceIn('{{$guid}}');",
+                  "pm.collectionVariables.set('nomeInicial', 'Postman Armazem ' + identificador);",
+                  "pm.collectionVariables.set('nomeAtualizado', 'Postman Armazem ' + identificador + ' atualizado');",
+                  "pm.collectionVariables.set('pesquisaArmazem', ('Postman Armazem ' + identificador).toLowerCase());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let valido = false;",
+                  "pm.test('Estado HTTP 201 e dados do armazém corretos', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "    const dados = pm.response.json();",
+                  "    pm.expect(dados.id).to.be.a('string').and.match(/^[1-9][0-9]*$/);",
+                  "    ",
+                  "    pm.expect(dados.nome).to.eql(pm.collectionVariables.get('nomeInicial'));",
+                  "    pm.expect(dados.descricao).to.eql(\"Criado pela colecao Postman\");",
+                  "    pm.expect(dados.ativo).to.eql(true);",
+                  "    const location = pm.response.headers.get('Location');",
+                  "    pm.expect(location).to.be.a('string');",
+                  "    pm.expect(location).to.match(new RegExp('/armazens/' + dados.id + '$'));",
+                  "    pm.collectionVariables.set('armazemId', dados.id);",
+                  "    valido = true;",
+                  "});",
+                  "// No Runner, parar se falhar para não propagar resultados de um passo inválido.",
+                  "if (!valido) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/armazens",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"{{nomeInicial}}\",\n  \"descricao\": \"Criado pela colecao Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "02 — Consultar armazém criado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let valido = false;",
+                  "pm.test('Estado HTTP 200 e dados do armazém corretos', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "    const dados = pm.response.json();",
+                  "    pm.expect(dados.id).to.be.a('string').and.match(/^[1-9][0-9]*$/);",
+                  "    pm.expect(dados.id).to.eql(pm.collectionVariables.get('armazemId'));",
+                  "    pm.expect(dados.nome).to.eql(pm.collectionVariables.get('nomeInicial'));",
+                  "    pm.expect(dados.descricao).to.eql(\"Criado pela colecao Postman\");",
+                  "    pm.expect(dados.ativo).to.eql(true);",
+                  "    ",
+                  "    valido = true;",
+                  "});",
+                  "// No Runner, parar se falhar para não propagar resultados de um passo inválido.",
+                  "if (!valido) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/armazens/{{armazemId}}"
+          }
+        },
+        {
+          "name": "03 — Pesquisar armazém ativo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lista filtrada com paginação e total corretos', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const dados = pm.response.json();",
+                  "    pm.expect(dados.numeroPagina).to.eql(1);",
+                  "    pm.expect(dados.tamanhoPagina).to.eql(30);",
+                  "    pm.expect(dados.total).to.eql('1');",
+                  "    pm.expect(dados.itens).to.be.an('array').with.lengthOf(1);",
+                  "    const armazem = dados.itens[0];",
+                  "    pm.expect(armazem.id).to.eql(pm.collectionVariables.get('armazemId'));",
+                  "    pm.expect(armazem.nome).to.eql(pm.collectionVariables.get('nomeInicial'));",
+                  "    pm.expect(armazem.descricao).to.eql(\"Criado pela colecao Postman\");",
+                  "    pm.expect(armazem.ativo).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/armazens?numeroPagina=1&tamanhoPagina=30&pesquisa={{pesquisaArmazem}}&ativo=true"
+          }
+        },
+        {
+          "name": "04 — Atualizar nome e omitir descrição",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let valido = false;",
+                  "pm.test('Estado HTTP 200 e dados do armazém corretos', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "    const dados = pm.response.json();",
+                  "    pm.expect(dados.id).to.be.a('string').and.match(/^[1-9][0-9]*$/);",
+                  "    pm.expect(dados.id).to.eql(pm.collectionVariables.get('armazemId'));",
+                  "    pm.expect(dados.nome).to.eql(pm.collectionVariables.get('nomeAtualizado'));",
+                  "    pm.expect(dados.descricao).to.eql(null);",
+                  "    pm.expect(dados.ativo).to.eql(true);",
+                  "    ",
+                  "    valido = true;",
+                  "});",
+                  "// No Runner, parar se falhar para não propagar resultados de um passo inválido.",
+                  "if (!valido) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/armazens/{{armazemId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"{{nomeAtualizado}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "05 — Confirmar atualização persistida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let valido = false;",
+                  "pm.test('Estado HTTP 200 e dados do armazém corretos', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "    const dados = pm.response.json();",
+                  "    pm.expect(dados.id).to.be.a('string').and.match(/^[1-9][0-9]*$/);",
+                  "    pm.expect(dados.id).to.eql(pm.collectionVariables.get('armazemId'));",
+                  "    pm.expect(dados.nome).to.eql(pm.collectionVariables.get('nomeAtualizado'));",
+                  "    pm.expect(dados.descricao).to.eql(null);",
+                  "    pm.expect(dados.ativo).to.eql(true);",
+                  "    ",
+                  "    valido = true;",
+                  "});",
+                  "// No Runner, parar se falhar para não propagar resultados de um passo inválido.",
+                  "if (!valido) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/armazens/{{armazemId}}"
+          }
+        },
+        {
+          "name": "06 — Desativar armazém",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let valido = false;",
+                  "pm.test('Estado HTTP 200 e dados do armazém corretos', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "    const dados = pm.response.json();",
+                  "    pm.expect(dados.id).to.be.a('string').and.match(/^[1-9][0-9]*$/);",
+                  "    pm.expect(dados.id).to.eql(pm.collectionVariables.get('armazemId'));",
+                  "    pm.expect(dados.nome).to.eql(pm.collectionVariables.get('nomeAtualizado'));",
+                  "    pm.expect(dados.descricao).to.eql(null);",
+                  "    pm.expect(dados.ativo).to.eql(false);",
+                  "    ",
+                  "    valido = true;",
+                  "});",
+                  "// No Runner, parar se falhar para não propagar resultados de um passo inválido.",
+                  "if (!valido) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/armazens/{{armazemId}}/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ativo\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "07 — Consultar armazém inativo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let valido = false;",
+                  "pm.test('Estado HTTP 200 e dados do armazém corretos', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "    const dados = pm.response.json();",
+                  "    pm.expect(dados.id).to.be.a('string').and.match(/^[1-9][0-9]*$/);",
+                  "    pm.expect(dados.id).to.eql(pm.collectionVariables.get('armazemId'));",
+                  "    pm.expect(dados.nome).to.eql(pm.collectionVariables.get('nomeAtualizado'));",
+                  "    pm.expect(dados.descricao).to.eql(null);",
+                  "    pm.expect(dados.ativo).to.eql(false);",
+                  "    ",
+                  "    valido = true;",
+                  "});",
+                  "// No Runner, parar se falhar para não propagar resultados de um passo inválido.",
+                  "if (!valido) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/armazens/{{armazemId}}"
+          }
+        },
+        {
+          "name": "08 — Pesquisar armazém inativo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lista filtrada com paginação e total corretos', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const dados = pm.response.json();",
+                  "    pm.expect(dados.numeroPagina).to.eql(1);",
+                  "    pm.expect(dados.tamanhoPagina).to.eql(30);",
+                  "    pm.expect(dados.total).to.eql('1');",
+                  "    pm.expect(dados.itens).to.be.an('array').with.lengthOf(1);",
+                  "    const armazem = dados.itens[0];",
+                  "    pm.expect(armazem.id).to.eql(pm.collectionVariables.get('armazemId'));",
+                  "    pm.expect(armazem.nome).to.eql(pm.collectionVariables.get('nomeAtualizado'));",
+                  "    pm.expect(armazem.descricao).to.eql(null);",
+                  "    pm.expect(armazem.ativo).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/armazens?numeroPagina=1&tamanhoPagina=30&pesquisa={{pesquisaArmazem}}&ativo=false"
+          }
+        },
+        {
+          "name": "09 — Reativar armazém",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let valido = false;",
+                  "pm.test('Estado HTTP 200 e dados do armazém corretos', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "    const dados = pm.response.json();",
+                  "    pm.expect(dados.id).to.be.a('string').and.match(/^[1-9][0-9]*$/);",
+                  "    pm.expect(dados.id).to.eql(pm.collectionVariables.get('armazemId'));",
+                  "    pm.expect(dados.nome).to.eql(pm.collectionVariables.get('nomeAtualizado'));",
+                  "    pm.expect(dados.descricao).to.eql(null);",
+                  "    pm.expect(dados.ativo).to.eql(true);",
+                  "    ",
+                  "    valido = true;",
+                  "});",
+                  "// No Runner, parar se falhar para não propagar resultados de um passo inválido.",
+                  "if (!valido) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/armazens/{{armazemId}}/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ativo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "10 — Confirmar reativação persistida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let valido = false;",
+                  "pm.test('Estado HTTP 200 e dados do armazém corretos', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "    const dados = pm.response.json();",
+                  "    pm.expect(dados.id).to.be.a('string').and.match(/^[1-9][0-9]*$/);",
+                  "    pm.expect(dados.id).to.eql(pm.collectionVariables.get('armazemId'));",
+                  "    pm.expect(dados.nome).to.eql(pm.collectionVariables.get('nomeAtualizado'));",
+                  "    pm.expect(dados.descricao).to.eql(null);",
+                  "    pm.expect(dados.ativo).to.eql(true);",
+                  "    ",
+                  "    valido = true;",
+                  "});",
+                  "// No Runner, parar se falhar para não propagar resultados de um passo inválido.",
+                  "if (!valido) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/armazens/{{armazemId}}"
+          }
+        },
+        {
+          "name": "11 — Confirmar ausência nos inativos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lista filtrada com paginação e total corretos', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const dados = pm.response.json();",
+                  "    pm.expect(dados.numeroPagina).to.eql(1);",
+                  "    pm.expect(dados.tamanhoPagina).to.eql(30);",
+                  "    pm.expect(dados.total).to.eql('0');",
+                  "    pm.expect(dados.itens).to.be.an('array').with.lengthOf(0);",
+                  "    ",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/armazens?numeroPagina=1&tamanhoPagina=30&pesquisa={{pesquisaArmazem}}&ativo=false"
+          }
+        }
+      ]
+    }
+  ]
+}

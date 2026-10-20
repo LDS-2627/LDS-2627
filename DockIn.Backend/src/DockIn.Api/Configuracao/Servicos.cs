@@ -1,0 +1,27 @@
+using DockIn.Api.Authentication;
+using DockIn.Application.Abstractions;
+using DockIn.Application.Interfaces;
+using DockIn.Application.Service;
+using DockIn.Application.Servicos;
+
+namespace DockIn.Api.Configuracao;
+
+public static class Servicos
+{
+    public static IServiceCollection AddAplicacao(this IServiceCollection services)
+    {
+        services.AddSingleton(TimeProvider.System);
+        services.AddHttpContextAccessor();
+        services.AddScoped<IAutorizacao, AutorizacaoAtual>();
+        services.AddScoped<IOperadorEntradaAtual, OperadorEntradaHttp>();
+
+        services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IArmazemService, ArmazemService>();
+        services.AddScoped<IArtigoService, ArtigoService>();
+        services.AddScoped<IEntradaStockService, EntradaStockService>();
+        services.AddScoped<ConsultaExistenciasService>();
+        services.AddScoped<LocalizacaoService>();
+        services.AddScoped<LigacaoService>();
+        return services;
+    }
+}

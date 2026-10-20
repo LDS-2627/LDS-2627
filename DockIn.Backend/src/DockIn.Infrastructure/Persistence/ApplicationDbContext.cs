@@ -1,27 +1,24 @@
 using DockIn.Domain.Entidades;
-using DockIn.Infrastructure.Persistence.ModelConfigs;
+using DockIn.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace DockIn.Infrastructure.Persistence;
 
-public sealed class ApplicationDbContext : DbContext
+public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : DbContext(options)
 {
-    public ApplicationDbContext(
-        DbContextOptions<ApplicationDbContext> options)
-        : base(options)
-    {
-    }
+    public DbSet<Utilizador> Utilizadores => Set<Utilizador>();
 
-    public DbSet<Utilizador> Utilizadores
-    {
-        get { return Set<Utilizador>(); }
-    }
+    public DbSet<Armazem> Armazens => Set<Armazem>();
+
+    public DbSet<Artigo> Artigos => Set<Artigo>();
+
+    public DbSet<Localizacao> Localizacoes => Set<Localizacao>();
+
+    public DbSet<LigacaoLocalizacao> Ligacoes => Set<LigacaoLocalizacao>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        base.OnModelCreating(modelBuilder);
-
         modelBuilder.HasDefaultSchema("public");
-        modelBuilder.ApplyConfiguration(new UtilizadorConfig());
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
     }
 }
