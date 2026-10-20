@@ -2,12 +2,10 @@ using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos.Armazem;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Service;
-using DockIn.Domain.Exceptions;
 using DockIn.Domain.Models;
 using Moq;
-using Xunit;
 
-namespace DockIn.Application.UnitTests.Service;
+namespace DockIn.Application.UnitTests.Services;
 
 public sealed class ArmazemServiceTests
 {

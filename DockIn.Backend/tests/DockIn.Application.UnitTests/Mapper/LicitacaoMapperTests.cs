@@ -1,4 +1,6 @@
 using System.Globalization;
+using DockIn.Application.Dtos.Licitacoes;
+using DockIn.Application.Exceptions;
 using DockIn.Application.Mappers;
 using DockIn.Domain.Enums;
 using DockIn.Domain.Models;
@@ -166,5 +168,125 @@ public sealed class LicitacaoMapperTests
         Assert.Equal(
             "2026-10-21T13:00:00.7654321Z",
             dto.PrazoSubmissao);
+    }
+
+    [Fact]
+    public void ParaDadosCriacao_ComPedidoValido_ConverteOsCampos()
+    {
+        var pedido = new CriarLicitacaoDto(
+            "9223372036854775807",
+            "999999999999999.999",
+            "2026-10-21T12:00:00.1234567Z");
+
+        var dados = LicitacaoMapper.ParaDadosCriacao(pedido);
+
+        Assert.Equal(long.MaxValue, dados.ArtigoId);
+        Assert.Equal(
+            999999999999999.999m,
+            dados.QuantidadePretendida);
+        Assert.Equal(
+            new DateTimeOffset(
+                2026, 10, 21, 12, 0, 0, TimeSpan.Zero)
+                .AddTicks(1234567),
+            dados.PrazoSubmissao);
+        Assert.Equal(TimeSpan.Zero, dados.PrazoSubmissao.Offset);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("abc")]
+    [InlineData("9223372036854775808")]
+    public void ParaDadosCriacao_ComArtigoIdInvalido_Rejeita(
+        string? artigoId)
+    {
+        var pedido = new CriarLicitacaoDto(
+            artigoId,
+            "1",
+            "2026-10-21T12:00:00Z");
+
+        Assert.Throws<ArgumentException>(() =>
+            LicitacaoMapper.ParaDadosCriacao(pedido));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("1,5")]
+    [InlineData("1e3")]
+    [InlineData("0.0001")]
+    [InlineData("1.00000000000000000000000000001")]
+    public void ParaDadosCriacao_ComFormatoQuantidadeInvalido_Rejeita(
+        string? quantidade)
+    {
+        var pedido = new CriarLicitacaoDto(
+            "5",
+            quantidade,
+            "2026-10-21T12:00:00Z");
+
+        Assert.Throws<PedidoInvalidoException>(() =>
+            LicitacaoMapper.ParaDadosCriacao(pedido));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("2026-10-21")]
+    [InlineData("2026-10-21T12:00:00")]
+    [InlineData("2026-10-21T12:00:00+01:00")]
+    [InlineData("2026-02-30T12:00:00Z")]
+    public void ParaDadosCriacao_ComFormatoPrazoInvalido_Rejeita(
+        string? prazo)
+    {
+        var pedido = new CriarLicitacaoDto("5", "1", prazo);
+
+        Assert.Throws<PedidoInvalidoException>(() =>
+            LicitacaoMapper.ParaDadosCriacao(pedido));
+    }
+
+    [Fact]
+    public void ParaDadosCriacao_EmCulturaPortuguesa_UsaPontoDecimal()
+    {
+        var culturaOriginal = CultureInfo.CurrentCulture;
+
+        try
+        {
+            CultureInfo.CurrentCulture =
+                CultureInfo.GetCultureInfo("pt-PT");
+
+            var pedido = new CriarLicitacaoDto(
+                "5",
+                "12.500",
+                "2026-10-21T12:00:00Z");
+
+            var dados = LicitacaoMapper.ParaDadosCriacao(pedido);
+
+            Assert.Equal(12.500m, dados.QuantidadePretendida);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culturaOriginal;
+        }
+    }
+
+    [Fact]
+    public void ParaDadosCriacao_QuantidadeZeroEPrazoPassado_ApenasConverte()
+    {
+        var pedido = new CriarLicitacaoDto(
+            "5",
+            "0",
+            "2020-01-01T12:00:00Z");
+
+        var dados = LicitacaoMapper.ParaDadosCriacao(pedido);
+
+        Assert.Equal(0m, dados.QuantidadePretendida);
+        Assert.Equal(
+            new DateTimeOffset(
+                2020, 1, 1, 12, 0, 0, TimeSpan.Zero),
+            dados.PrazoSubmissao);
     }
 }
