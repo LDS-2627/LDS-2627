@@ -215,7 +215,7 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("DockIn.Infrastructure.Persistence.Leitura.LoteLeitura", b =>
+            modelBuilder.Entity("DockIn.Domain.Models.Lote", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -238,15 +238,18 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                         .HasColumnName("validade");
 
                     b.HasKey("Id")
-                        .HasName("pk_lote");
+                        .HasName("lote_pkey");
+
+                    b.HasAlternateKey("ArtigoId", "Referencia")
+                        .HasName("ux_lote_artigo_referencia");
 
                     b.ToTable("lote", "public", t =>
                         {
-                            t.ExcludeFromMigrations();
+                            t.HasCheckConstraint("lote_referencia_check", "length(btrim(referencia)) > 0");
                         });
                 });
 
-            modelBuilder.Entity("DockIn.Infrastructure.Persistence.Leitura.StockLeitura", b =>
+            modelBuilder.Entity("DockIn.Domain.Models.StockLocalizacao", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -269,15 +272,26 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                         .HasColumnName("quantidade");
 
                     b.Property<long>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
                         .HasColumnName("versao");
 
                     b.HasKey("Id")
-                        .HasName("pk_stock_localizacao");
+                        .HasName("stock_localizacao_pkey");
+
+                    b.HasAlternateKey("LocalizacaoId", "LoteId")
+                        .HasName("ux_stock_localizacao_lote");
+
+                    b.HasIndex("LoteId")
+                        .HasDatabaseName("ix_stock_localizacao_lote_id");
 
                     b.ToTable("stock_localizacao", "public", t =>
                         {
-                            t.ExcludeFromMigrations();
+                            t.HasCheckConstraint("stock_localizacao_quantidade_check", "quantidade >= 0");
+
+                            t.HasCheckConstraint("stock_localizacao_versao_check", "versao >= 0");
                         });
                 });
 
@@ -308,6 +322,33 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_localizacao_armazem_armazem_id");
+                });
+
+            modelBuilder.Entity("DockIn.Domain.Models.Lote", b =>
+                {
+                    b.HasOne("DockIn.Domain.Models.Artigo", null)
+                        .WithMany()
+                        .HasForeignKey("ArtigoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("lote_artigo_id_fkey");
+                });
+
+            modelBuilder.Entity("DockIn.Domain.Models.StockLocalizacao", b =>
+                {
+                    b.HasOne("DockIn.Domain.Models.Localizacao", null)
+                        .WithMany()
+                        .HasForeignKey("LocalizacaoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("stock_localizacao_localizacao_id_fkey");
+
+                    b.HasOne("DockIn.Domain.Models.Lote", null)
+                        .WithMany()
+                        .HasForeignKey("LoteId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("stock_localizacao_lote_id_fkey");
                 });
 #pragma warning restore 612, 618
         }
