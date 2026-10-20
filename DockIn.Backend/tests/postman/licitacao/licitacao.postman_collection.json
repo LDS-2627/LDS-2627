@@ -1,0 +1,1155 @@
+{
+  "info": {
+    "name": "DockIn — Licitação — I034",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "# Objetivo\nTestar POST /licitacoes: um artigo por licitação, sem armazéns; só GestorStock Web pode criar.\nInclui os 13 cenários dos testes HTTP do controller (a revogação requer um pedido adicional), validações reais do serviço e medição de tempo de resposta.\nOs testes HTTP usam um serviço simulado; esta coleção usa API e base de dados reais.\n\n# Preparação\n1. Iniciar a API com esquema/migrações compatíveis com licitações. Configurar baseUrl.\n2. Numa base de TESTES, preparar um artigo ativo e outro inativo. Preencher artigoAtivoId e artigoInativoId (IDs em strings, sem zeros iniciais). A quantidade válida é 12, compatível com todas as unidades.\n3. Confirmar que artigoInexistenteId é um ID positivo que não existe nessa base.\n4. Obter sessões reais através de POST /auth/sessoes (email, palavraPasse, plataforma). Colocar os accessToken nas variáveis do ambiente local, com os mesmos nomes das variáveis desta coleção: tokenGestorWeb, tokenGestorMobile, tokenAdministradorWeb, tokenOperadorMobile, tokenLicitadorWeb. Os perfis/plataformas têm de corresponder aos nomes. Os utilizadores dockin.test dos testes C# não são automaticamente criados na base real.\n5. Preencher gestorWebId com o ID do utilizador do tokenGestorWeb.\n6. Criar uma sessão GestorStock Web EXTRA para tokenGestorWebRevogar. Os pedidos 21 e 22 revogam e testam essa sessão. Renovar esse token antes de cada execução funcional. Manter tokenGestorWeb numa sessão distinta.\n7. Executar a pasta 01 na ordem apresentada, uma iteração. Um sucesso cria uma licitação real; não existe limpeza automática nem endpoint GET de licitações nesta issue.\nNunca exportar tokens ou credenciais para o repositório.\n\n# Responsividade e desempenho\nmaxTempoRespostaMs = 2000 é uma referência INICIAL configurável, não um limite retirado do regulamento ou definido pelo professor. Cada resposta deve respeitar esse limite; o teste mede o tempo observado pelo cliente, incluindo rede e servidor.\nPara medir criação repetida, selecionar APENAS o pedido da pasta 02 no Runner, inicialmente 20 iterações sequenciais. Isto cria 20 licitações. Não repetir a pasta funcional para medir carga: contém erros intencionais e revogação de sessão.\nSe estiver disponível no Postman, executar o pedido da pasta 02 em modo Performance: começar com 1 utilizador virtual durante 1 minuto e depois comparar com 5 durante 1 minuto, numa base de testes. Esses valores são uma proposta de ensaio, não um requisito. Cada pedido bem-sucedido cria uma nova licitação; a quantidade depende do débito.\nRegistar ambiente, versão do código, volume inicial de dados, duração, concorrência, total de pedidos, média, p95, máximo, pedidos/segundo e taxa de erros. Guardar os resultados do Runner como evidência. Fazer um aquecimento separado e identificar se foi excluído da medição.\nO limite individual não substitui a análise de p95/débito/erros sob carga. Não há resultados de desempenho medidos incluídos neste ficheiro.\nSe 'responsividade' significar adaptação visual a telemóvel/tablet/desktop, isso deve ser testado no frontend num browser; Postman não avalia layouts.\n\n# Integração futura\nAs pastas podem ser incorporadas na coleção comum da equipa; copiar também as variáveis e os scripts de coleção. Não é necessário README separado."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5040",
+      "type": "string"
+    },
+    {
+      "key": "artigoAtivoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "artigoInativoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "artigoInexistenteId",
+      "value": "9223372036854775807",
+      "type": "string"
+    },
+    {
+      "key": "gestorWebId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenGestorWeb",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenGestorMobile",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenAdministradorWeb",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenOperadorMobile",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenLicitadorWeb",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenGestorWebRevogar",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "maxTempoRespostaMs",
+      "value": "2000",
+      "type": "string"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.variables.set('prazoFuturo', new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString());"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Tempo de resposta dentro do limite configurado', () => {",
+          "  const limite = Number(pm.variables.get('maxTempoRespostaMs'));",
+          "  pm.expect(Number.isFinite(limite) && limite > 0, 'Limite positivo em milissegundos').to.eql(true);",
+          "  pm.expect(pm.response.responseTime, 'Tempo observado em ms').to.be.at.most(limite);",
+          "});",
+          "if (pm.response.code !== 204) {",
+          "  pm.test('Resposta JSON', () => {",
+          "    pm.expect(pm.response.headers.get('Content-Type')).to.match(/application\\/(?:problem\\+)?json/i);",
+          "    pm.expect(() => pm.response.json()).not.to.throw();",
+          "  });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 — Testes funcionais e autorização",
+      "item": [
+        {
+          "name": "01 — Gestor Web cria licitação — 201",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGestorWeb}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/licitacoes",
+            "description": "I034 — criação de licitações. Executar numa base de testes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"artigoId\": \"{{artigoAtivoId}}\",\n  \"quantidadePretendida\": \"12\",\n  \"prazoSubmissao\": \"{{prazoFuturo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "",
+                  "pm.test('Contrato e dados da licitação criada', () => {",
+                  "  const b = pm.response.json();",
+                  "  const pedido = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                  "  pm.expect(b).to.have.all.keys('id', 'artigoId', 'quantidadePretendida',",
+                  "    'criadaPorId', 'dataCriacao', 'prazoSubmissao', 'estado');",
+                  "  pm.expect(b.id).to.be.a('string').and.match(/^[1-9][0-9]*$/);",
+                  "  pm.expect(b.artigoId).to.eql(pedido.artigoId);",
+                  "  pm.expect(b.quantidadePretendida).to.eql('12');",
+                  "  pm.expect(b.criadaPorId).to.eql(String(pm.variables.get('gestorWebId')));",
+                  "  pm.expect(b.estado).to.eql('Aberto');",
+                  "  for (const campo of ['dataCriacao', 'prazoSubmissao']) {",
+                  "    pm.expect(b[campo]).to.match(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{7}Z$/);",
+                  "    pm.expect(Number.isFinite(Date.parse(b[campo]))).to.eql(true);",
+                  "  }",
+                  "  pm.expect(Date.parse(b.prazoSubmissao)).to.eql(Date.parse(pedido.prazoSubmissao));",
+                  "  pm.expect(Date.parse(b.prazoSubmissao)).to.be.above(Date.parse(b.dataCriacao));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 — Sem autenticação — 401",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/licitacoes",
+            "description": "I034 — criação de licitações. Executar numa base de testes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"artigoId\": \"{{artigoAtivoId}}\",\n  \"quantidadePretendida\": \"12\",\n  \"prazoSubmissao\": \"{{prazoFuturo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Código de erro', () => pm.expect(pm.response.json().codigo).to.eql('NAO_AUTENTICADO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3 — Gestor Mobile sem permissão — 403",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGestorMobile}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/licitacoes",
+            "description": "I034 — criação de licitações. Executar numa base de testes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"artigoId\": \"{{artigoAtivoId}}\",\n  \"quantidadePretendida\": \"12\",\n  \"prazoSubmissao\": \"{{prazoFuturo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Código de erro', () => pm.expect(pm.response.json().codigo).to.eql('ACESSO_NEGADO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4 — Administrador Web sem permissão — 403",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdministradorWeb}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/licitacoes",
+            "description": "I034 — criação de licitações. Executar numa base de testes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"artigoId\": \"{{artigoAtivoId}}\",\n  \"quantidadePretendida\": \"12\",\n  \"prazoSubmissao\": \"{{prazoFuturo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Código de erro', () => pm.expect(pm.response.json().codigo).to.eql('ACESSO_NEGADO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5 — Operador Mobile sem permissão — 403",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenOperadorMobile}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/licitacoes",
+            "description": "I034 — criação de licitações. Executar numa base de testes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"artigoId\": \"{{artigoAtivoId}}\",\n  \"quantidadePretendida\": \"12\",\n  \"prazoSubmissao\": \"{{prazoFuturo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Código de erro', () => pm.expect(pm.response.json().codigo).to.eql('ACESSO_NEGADO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6 — Licitador Web sem permissão — 403",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenLicitadorWeb}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/licitacoes",
+            "description": "I034 — criação de licitações. Executar numa base de testes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"artigoId\": \"{{artigoAtivoId}}\",\n  \"quantidadePretendida\": \"12\",\n  \"prazoSubmissao\": \"{{prazoFuturo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Código de erro', () => pm.expect(pm.response.json().codigo).to.eql('ACESSO_NEGADO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 — Identificador inválido — 400",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGestorWeb}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/licitacoes",
+            "description": "I034 — criação de licitações. Executar numa base de testes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"artigoId\": \"abc\",\n  \"quantidadePretendida\": \"12\",\n  \"prazoSubmissao\": \"{{prazoFuturo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Código de erro', () => pm.expect(pm.response.json().codigo).to.eql('PEDIDO_INVALIDO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 — Artigo inexistente — 404",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGestorWeb}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/licitacoes",
+            "description": "I034 — criação de licitações. Executar numa base de testes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"artigoId\": \"{{artigoInexistenteId}}\",\n  \"quantidadePretendida\": \"12\",\n  \"prazoSubmissao\": \"{{prazoFuturo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Código de erro', () => pm.expect(pm.response.json().codigo).to.eql('NAO_ENCONTRADO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 — Quantidade zero — 422",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGestorWeb}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/licitacoes",
+            "description": "I034 — criação de licitações. Executar numa base de testes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"artigoId\": \"{{artigoAtivoId}}\",\n  \"quantidadePretendida\": \"0\",\n  \"prazoSubmissao\": \"{{prazoFuturo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Código de erro', () => pm.expect(pm.response.json().codigo).to.eql('ENTIDADE_IMPROCESSAVEL'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 — Tentativa de definir autor no corpo — 400",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGestorWeb}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/licitacoes",
+            "description": "I034 — criação de licitações. Executar numa base de testes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"artigoId\": \"{{artigoAtivoId}}\",\n  \"quantidadePretendida\": \"12\",\n  \"prazoSubmissao\": \"{{prazoFuturo}}\",\n  \"criadaPorId\": \"999\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 — Identificador numérico em vez de string — 400",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGestorWeb}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/licitacoes",
+            "description": "I034 — criação de licitações. Executar numa base de testes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"artigoId\": 5,\n  \"quantidadePretendida\": \"12\",\n  \"prazoSubmissao\": \"{{prazoFuturo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 — JSON malformado — 400",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGestorWeb}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/licitacoes",
+            "description": "I034 — criação de licitações. Executar numa base de testes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 — Artigo inativo — 422",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGestorWeb}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/licitacoes",
+            "description": "I034 — criação de licitações. Executar numa base de testes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"artigoId\": \"{{artigoInativoId}}\",\n  \"quantidadePretendida\": \"12\",\n  \"prazoSubmissao\": \"{{prazoFuturo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Código de erro', () => pm.expect(pm.response.json().codigo).to.eql('ENTIDADE_IMPROCESSAVEL'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14 — Quantidade negativa — 422",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGestorWeb}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/licitacoes",
+            "description": "I034 — criação de licitações. Executar numa base de testes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"artigoId\": \"{{artigoAtivoId}}\",\n  \"quantidadePretendida\": \"-1\",\n  \"prazoSubmissao\": \"{{prazoFuturo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Código de erro', () => pm.expect(pm.response.json().codigo).to.eql('ENTIDADE_IMPROCESSAVEL'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 — Quantidade com vírgula — 422",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGestorWeb}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/licitacoes",
+            "description": "I034 — criação de licitações. Executar numa base de testes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"artigoId\": \"{{artigoAtivoId}}\",\n  \"quantidadePretendida\": \"1,5\",\n  \"prazoSubmissao\": \"{{prazoFuturo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Código de erro', () => pm.expect(pm.response.json().codigo).to.eql('ENTIDADE_IMPROCESSAVEL'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16 — Quantidade com quatro casas decimais — 422",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGestorWeb}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/licitacoes",
+            "description": "I034 — criação de licitações. Executar numa base de testes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"artigoId\": \"{{artigoAtivoId}}\",\n  \"quantidadePretendida\": \"1.2345\",\n  \"prazoSubmissao\": \"{{prazoFuturo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Código de erro', () => pm.expect(pm.response.json().codigo).to.eql('ENTIDADE_IMPROCESSAVEL'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17 — Quantidade no limite excluído — 422",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGestorWeb}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/licitacoes",
+            "description": "I034 — criação de licitações. Executar numa base de testes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"artigoId\": \"{{artigoAtivoId}}\",\n  \"quantidadePretendida\": \"1000000000000000\",\n  \"prazoSubmissao\": \"{{prazoFuturo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Código de erro', () => pm.expect(pm.response.json().codigo).to.eql('ENTIDADE_IMPROCESSAVEL'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18 — Prazo passado — 422",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGestorWeb}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/licitacoes",
+            "description": "I034 — criação de licitações. Executar numa base de testes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"artigoId\": \"{{artigoAtivoId}}\",\n  \"quantidadePretendida\": \"12\",\n  \"prazoSubmissao\": \"2000-01-01T00:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Código de erro', () => pm.expect(pm.response.json().codigo).to.eql('ENTIDADE_IMPROCESSAVEL'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19 — Prazo sem indicação UTC — 422",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGestorWeb}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/licitacoes",
+            "description": "I034 — criação de licitações. Executar numa base de testes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"artigoId\": \"{{artigoAtivoId}}\",\n  \"quantidadePretendida\": \"12\",\n  \"prazoSubmissao\": \"2030-01-01T00:00:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('Código de erro', () => pm.expect(pm.response.json().codigo).to.eql('ENTIDADE_IMPROCESSAVEL'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20 — Campo armazemId fora do contrato — 400",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGestorWeb}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/licitacoes",
+            "description": "I034 — criação de licitações. Executar numa base de testes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"artigoId\": \"{{artigoAtivoId}}\",\n  \"quantidadePretendida\": \"12\",\n  \"prazoSubmissao\": \"{{prazoFuturo}}\",\n  \"armazemId\": \"1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "21 — Revogar sessão de teste dedicada — 204",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGestorWebRevogar}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": "{{baseUrl}}/auth/sessao",
+            "description": "Preparação do cenário seguinte. Revoga uma sessão GestorStock Web dedicada. Nunca usar aqui o tokenGestorWeb dos restantes pedidos."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22 — Criar com sessão revogada — 401",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGestorWebRevogar}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/licitacoes",
+            "description": "I034 — criação de licitações. Executar numa base de testes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"artigoId\": \"{{artigoAtivoId}}\",\n  \"quantidadePretendida\": \"12\",\n  \"prazoSubmissao\": \"{{prazoFuturo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Código de erro', () => pm.expect(pm.response.json().codigo).to.eql('NAO_AUTENTICADO'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 — Desempenho de criação",
+      "description": "Selecionar só este pedido para repetição ou carga. Cada sucesso cria uma licitação real. Não inclui logout nem cenários de erro intencionais.",
+      "item": [
+        {
+          "name": "Criar licitação — repetir no Runner",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenGestorWeb}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/licitacoes",
+            "description": "I034 — criação de licitações. Executar numa base de testes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"artigoId\": \"{{artigoAtivoId}}\",\n  \"quantidadePretendida\": \"12\",\n  \"prazoSubmissao\": \"{{prazoFuturo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "",
+                  "pm.test('Contrato e dados da licitação criada', () => {",
+                  "  const b = pm.response.json();",
+                  "  const pedido = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                  "  pm.expect(b).to.have.all.keys('id', 'artigoId', 'quantidadePretendida',",
+                  "    'criadaPorId', 'dataCriacao', 'prazoSubmissao', 'estado');",
+                  "  pm.expect(b.id).to.be.a('string').and.match(/^[1-9][0-9]*$/);",
+                  "  pm.expect(b.artigoId).to.eql(pedido.artigoId);",
+                  "  pm.expect(b.quantidadePretendida).to.eql('12');",
+                  "  pm.expect(b.criadaPorId).to.eql(String(pm.variables.get('gestorWebId')));",
+                  "  pm.expect(b.estado).to.eql('Aberto');",
+                  "  for (const campo of ['dataCriacao', 'prazoSubmissao']) {",
+                  "    pm.expect(b[campo]).to.match(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{7}Z$/);",
+                  "    pm.expect(Number.isFinite(Date.parse(b[campo]))).to.eql(true);",
+                  "  }",
+                  "  pm.expect(Date.parse(b.prazoSubmissao)).to.eql(Date.parse(pedido.prazoSubmissao));",
+                  "  pm.expect(Date.parse(b.prazoSubmissao)).to.be.above(Date.parse(b.dataCriacao));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
