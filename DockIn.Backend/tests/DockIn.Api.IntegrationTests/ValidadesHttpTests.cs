@@ -1,0 +1,153 @@
+using System.Net;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
+using System.Text.Json;
+using DockIn.Application.Abstractions;
+using DockIn.Application.Dtos.Alertas;
+using DockIn.Domain.Models;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Moq;
+
+namespace DockIn.Api.IntegrationTests;
+
+public sealed class ValidadesHttpTests : IDisposable
+{
+    private readonly Mock<IConsultaValidadesRepository> repo = new(MockBehavior.Strict);
+    private readonly DockInApiFactory factory = new();
+    private readonly WebApplicationFactory<Program> app;
+    private readonly HttpClient client;
+
+    public ValidadesHttpTests()
+    {
+        
+        repo.Setup(x => x.ConsultarAsync(
+                It.IsAny<PoliticaValidade>(),
+                It.IsAny<FiltroValidadesDto>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((PoliticaValidade politica, FiltroValidadesDto filtro, CancellationToken _) =>
+                CriarResposta(politica, filtro));
+
+        app = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IConsultaValidadesRepository>();
+            services.AddSingleton(repo.Object);
+        }));
+        client = app.CreateClient();
+    }
+
+    [Theory]
+    [InlineData("gestor-web")]
+    [InlineData("gestor-mobile")]
+    public async Task GestorPodeConsultarValidades(string perfil)
+    {
+        await IniciarSessaoAsync(perfil);
+
+        using var response = await client.GetAsync("/alertas/validade");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var root = json.RootElement;
+        Assert.Equal(30, root.GetProperty("antecedenciaDias").GetInt32());
+        Assert.True(root.GetProperty("incluirExpirados").GetBoolean());
+        Assert.False(root.GetProperty("incluirQuantidadeZero").GetBoolean());
+        Assert.Equal("1", root.GetProperty("total").GetString());
+        var item = root.GetProperty("itens")[0];
+        Assert.Equal("9007199254740993", item.GetProperty("loteId").GetString());
+        Assert.Equal("1.250", item.GetProperty("quantidade").GetString());
+        Assert.Equal("101", item.GetProperty("localizacaoId").GetString());
+        Assert.True(item.GetProperty("expirado").GetBoolean());
+        repo.VerifyAll();
+    }
+
+    [Theory]
+    [InlineData("operador-mobile")]
+    [InlineData("administrador-web")]
+    [InlineData("licitador-web")]
+    public async Task OutrosPerfisNaoPodemConsultar(string perfil)
+    {
+        await IniciarSessaoAsync(perfil);
+
+        using var response = await client.GetAsync("/alertas/validade");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        repo.VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("expirado")]
+    [InlineData("revogado")]
+    public async Task SemSessaoValidaDevolve401(string? perfil)
+    {
+        await IniciarSessaoAsync(perfil);
+
+        using var response = await client.GetAsync("/alertas/validade");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        repo.VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData("numeroPagina=0")]
+    [InlineData("tamanhoPagina=101")]
+    [InlineData("artigoId=-1")]
+    public async Task FiltroInvalidoDevolve400(string filtro)
+    {
+        await IniciarSessaoAsync("gestor-web");
+
+        using var response = await client.GetAsync("/alertas/validade?" + filtro);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        repo.VerifyNoOtherCalls();
+    }
+
+    private static PaginaValidadesDto CriarResposta(
+        PoliticaValidade politica,
+        FiltroValidadesDto filtro)
+    {
+        var lote = new ValidadeDto(
+            9007199254740993, 100, "Farinha", "L1",
+            politica.DataReferencia.AddDays(-1),
+            10, 101, "A", "Quilograma", 1.250m, true);
+
+        return new PaginaValidadesDto(
+            [lote], filtro.NumeroPagina, filtro.TamanhoPagina,
+            1, politica.DataReferencia, 30, true, false);
+    }
+
+    private async Task IniciarSessaoAsync(string? perfil)
+    {
+        // Token criado no mesmo host que valida a sessão, através da I020 real.
+        if (perfil is not null)
+        {
+            using var login = await client.PostAsJsonAsync("/auth/sessoes", new DockIn.Application.DTOs.LoginDTO
+            {
+                Email = (perfil is "expirado" or "revogado" ? "gestor-web" : perfil) + "@dockin.test",
+                PalavraPasse = "SegredoTeste!2026",
+                Plataforma = perfil.EndsWith("mobile", StringComparison.Ordinal) ? "Mobile" : "Web"
+            });
+            login.EnsureSuccessStatusCode();
+            var sessao = (await login.Content.ReadFromJsonAsync<DockIn.Application.DTOs.SessaoRespostaDTO>())!;
+            client.DefaultRequestHeaders.Authorization = new("Bearer", sessao.AccessToken);
+            if (perfil == "revogado")
+            {
+                using var logout = await client.DeleteAsync("/auth/sessao");
+                logout.EnsureSuccessStatusCode();
+            }
+            else if (perfil == "expirado")
+            {
+                client.DefaultRequestHeaders.Authorization = new("Bearer", await factory.CriarTokenAsync("expirado"));
+            }
+        }
+
+    }
+
+    public void Dispose()
+    {
+        client.Dispose();
+        app.Dispose();
+        factory.Dispose();
+    }
+}
