@@ -24,7 +24,8 @@ public sealed class ExcecoesMiddleware(
         {
             var (status, codigo) = MapearErro(exception);
 
-            var mensagem = status switch {
+            var mensagem = status switch
+            {
                 StatusCodes.Status500InternalServerError =>
                     "Ocorreu um erro interno.",
 
@@ -117,9 +118,8 @@ public sealed class ExcecoesMiddleware(
                 TipoErroArtigo.NaoEncontrado => (StatusCodes.Status404NotFound, erro.Codigo),
                 TipoErroArtigo.Conflito => (StatusCodes.Status409Conflict, erro.Codigo),
 
-                // Compatibilidade com os serviços atuais, que usam
-                // Validacao também para situações de pedido inválido.
-                TipoErroArtigo.Validacao when erro.Codigo == "PEDIDO_INVALIDO" => (StatusCodes.Status400BadRequest, "PEDIDO_INVALIDO"),
+                TipoErroArtigo.Validacao when erro.Codigo == "PEDIDO_INVALIDO" => (StatusCodes.Status400BadRequest,
+                    "PEDIDO_INVALIDO"),
 
                 TipoErroArtigo.Validacao => (StatusCodes.Status422UnprocessableEntity, erro.Codigo),
 
