@@ -1,5 +1,5 @@
 using DockIn.Application.Abstractions;
-using DockIn.Application.Dtos.Alertas;
+using DockIn.Application.Models.Consultas;
 using DockIn.Domain.Models;
 using DockIn.Infrastructure.Persistence;
 using DockIn.Infrastructure.Persistence.Leitura;
@@ -10,9 +10,9 @@ namespace DockIn.Infrastructure.Repositories;
 public sealed class ConsultaValidadesRepository(
     ApplicationDbContext context) : IConsultaValidadesRepository
 {
-    public async Task<PaginaValidadesDto> ConsultarAsync(
+    public async Task<PaginaValidades> ConsultarAsync(
         PoliticaValidade politica,
-        FiltroValidadesDto filtro,
+        FiltroInventario filtro,
         CancellationToken cancellationToken = default)
     {
         var limite = politica.DataLimite;
@@ -91,7 +91,7 @@ public sealed class ConsultaValidadesRepository(
             .ToArrayAsync(cancellationToken);
 
         var itens = linhas
-            .Select(x => new ValidadeDto(
+            .Select(x => new ValidadeResultado(
                 x.LoteId,
                 x.ArtigoId,
                 x.Nome,
@@ -99,13 +99,12 @@ public sealed class ConsultaValidadesRepository(
                 x.Validade!.Value,
                 x.ArmazemId,
                 x.LocalizacaoId,
-                x.Codigo,
-                x.Unidade.ToString(),
+                x.Unidade,
                 x.Quantidade,
                 politica.Expirado(x.Validade.Value)))
             .ToArray();
 
-        return new PaginaValidadesDto(
+        return new PaginaValidades(
             itens,
             filtro.NumeroPagina,
             filtro.TamanhoPagina,

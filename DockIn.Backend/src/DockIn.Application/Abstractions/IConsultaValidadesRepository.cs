@@ -1,10 +1,8 @@
-using DockIn.Application.Dtos.Alertas;
+using DockIn.Application.Models.Consultas;
 using DockIn.Domain.Models;
-
 namespace DockIn.Application.Abstractions;
-
 public interface IConsultaValidadesRepository
 {
-    Task<PaginaValidadesDto> ConsultarAsync(PoliticaValidade politica,
-        FiltroValidadesDto filtro, CancellationToken cancellationToken = default);
+    Task<PaginaValidades> ConsultarAsync(PoliticaValidade politica,
+        FiltroInventario filtro, CancellationToken cancellationToken = default);
 }

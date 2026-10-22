@@ -15,7 +15,7 @@ public sealed record ValidadeResposta(
     string CodigoLocalizacao,
     string Unidade,
     string Quantidade,
-    bool Expirado
+    string Classificacao
 );
 
 public sealed record PaginaValidadesResposta(
@@ -48,7 +48,7 @@ public static class ValidadesContrato
                 CodigoLocalizacao: item.CodigoLocalizacao,
                 Unidade: item.Unidade,
                 Quantidade: item.Quantidade.ToString(cultura),
-                Expirado: item.Expirado
+                Classificacao: item.Expirado ? "Expirado" : "Proximo"
             ))
             .ToArray();
 

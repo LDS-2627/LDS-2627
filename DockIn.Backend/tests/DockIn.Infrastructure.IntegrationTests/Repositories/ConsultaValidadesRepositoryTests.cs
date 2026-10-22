@@ -1,4 +1,4 @@
-using DockIn.Application.Dtos.Alertas;
+using DockIn.Application.Models.Consultas;
 using DockIn.Domain.Models;
 using DockIn.Infrastructure.IntegrationTests.Fixtures;
 using DockIn.Infrastructure.Repositories;
@@ -20,13 +20,13 @@ public sealed class ConsultaValidadesRepositoryTests(ValidadesFixture fixture) :
     {
         await using var context = fixture.CreateContext();
         var repo = new ConsultaValidadesRepository(context);
-        var pagina = await repo.ConsultarAsync(Politica, new FiltroValidadesDto());
+        var pagina = await repo.ConsultarAsync(Politica, new FiltroInventario());
         Assert.Equal(4L, pagina.Total);
         Assert.Equal(new long[] { 200, 200, 201, 202 }, pagina.Itens.Select(x => x.LoteId));
         Assert.Equal(new long[] { 101, 102, 101, 101 }, pagina.Itens.Select(x => x.LocalizacaoId));
         Assert.Equal(new[] { true, true, false, false }, pagina.Itens.Select(x => x.Expirado));
         Assert.Equal(1.250m, pagina.Itens[3].Quantidade);
-        Assert.Equal("Quilograma", pagina.Itens[3].Unidade);
+        Assert.Equal("Quilograma", pagina.Itens[3].Unidade.ToString());
         Assert.Equal("Farinha", pagina.Itens[3].NomeArtigo);
         Assert.Empty(context.ChangeTracker.Entries());
         Assert.Equal(7, await context.Set<DockIn.Infrastructure.Persistence.Leitura.StockLeitura>().CountAsync());
@@ -37,8 +37,8 @@ public sealed class ConsultaValidadesRepositoryTests(ValidadesFixture fixture) :
     {
         await using var context = fixture.CreateContext();
         var repo = new ConsultaValidadesRepository(context);
-        var primeira = await repo.ConsultarAsync(Politica, new FiltroValidadesDto { TamanhoPagina = 2 });
-        var segunda = await repo.ConsultarAsync(Politica, new FiltroValidadesDto { NumeroPagina = 2, TamanhoPagina = 2 });
+        var primeira = await repo.ConsultarAsync(Politica, new FiltroInventario { TamanhoPagina = 2 });
+        var segunda = await repo.ConsultarAsync(Politica, new FiltroInventario { NumeroPagina = 2, TamanhoPagina = 2 });
         Assert.Equal(4L, primeira.Total);
         Assert.Equal(4L, segunda.Total);
         Assert.Equal(new long[] { 201, 202 }, segunda.Itens.Select(x => x.LoteId));
@@ -49,7 +49,7 @@ public sealed class ConsultaValidadesRepositoryTests(ValidadesFixture fixture) :
     {
         await using var context = fixture.CreateContext();
         var repo = new ConsultaValidadesRepository(context);
-        var filtro = await repo.ConsultarAsync(Politica, new FiltroValidadesDto
+        var filtro = await repo.ConsultarAsync(Politica, new FiltroInventario
         {
             ArmazemId = 20,
             LocalizacaoId = 102,
@@ -66,7 +66,7 @@ public sealed class ConsultaValidadesRepositoryTests(ValidadesFixture fixture) :
     {
         await using var context = fixture.CreateContext();
         var repo = new ConsultaValidadesRepository(context);
-        var vazio = await repo.ConsultarAsync(Politica, new FiltroValidadesDto { ArtigoId = 999 });
+        var vazio = await repo.ConsultarAsync(Politica, new FiltroInventario { ArtigoId = 999 });
         Assert.Equal(0L, vazio.Total);
         Assert.Empty(vazio.Itens);
     }
