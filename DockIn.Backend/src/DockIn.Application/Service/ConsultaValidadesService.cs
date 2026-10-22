@@ -95,7 +95,10 @@ public sealed class ConsultaValidadesService(
             pagina.NumeroPagina,
             pagina.TamanhoPagina,
             pagina.Total,
-            pagina.        adeZero        );
+            pagina.DataReferencia,
+            pagina.AntecedenciaDias,
+            pagina.IncluirExpirados,
+            pagina.IncluirQuantidadeZero);
     }        
         
     //         Verifica se o número e o tamanho da página são válidos.
