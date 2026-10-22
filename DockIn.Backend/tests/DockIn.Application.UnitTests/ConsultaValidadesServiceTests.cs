@@ -76,7 +76,9 @@ public sealed class ConsultaValidadesServiceTests
         var service = new ConsultaValidadesService(repo.Object, Mock.Of<IAutorizacao>(), TimeProvider.System);
         await Assert.ThrowsAsync<ArgumentException>(() => service.ConsultarAsync(new FiltroValidadesDto
         {
-            NumeroPagina = pagina, TamanhoPagina = tamanho, ArtigoId = id
+            NumeroPagina = pagina,
+            TamanhoPagina = tamanho,
+            ArtigoId = id
         }));
         repo.VerifyNoOtherCalls();
     }

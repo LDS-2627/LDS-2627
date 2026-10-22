@@ -1,10 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
-using Microsoft.AspNetCore.Mvc.Testing;
 using System.Text.Json;
 using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos.Alertas;
 using DockIn.Domain.Models;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -21,7 +21,7 @@ public sealed class ValidadesHttpTests : IDisposable
 
     public ValidadesHttpTests()
     {
-        
+
         repo.Setup(x => x.ConsultarAsync(
                 It.IsAny<PoliticaValidade>(),
                 It.IsAny<FiltroValidadesDto>(),

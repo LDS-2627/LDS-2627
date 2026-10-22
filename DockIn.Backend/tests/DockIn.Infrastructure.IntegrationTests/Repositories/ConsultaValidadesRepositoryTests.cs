@@ -51,7 +51,11 @@ public sealed class ConsultaValidadesRepositoryTests(ValidadesFixture fixture) :
         var repo = new ConsultaValidadesRepository(context);
         var filtro = await repo.ConsultarAsync(Politica, new FiltroValidadesDto
         {
-            ArmazemId = 20, LocalizacaoId = 102, ArtigoId = 100, LoteId = 200, Pesquisa = "EXP"
+            ArmazemId = 20,
+            LocalizacaoId = 102,
+            ArtigoId = 100,
+            LoteId = 200,
+            Pesquisa = "EXP"
         });
         Assert.Equal(1L, filtro.Total);
         Assert.Equal(3m, Assert.Single(filtro.Itens).Quantidade);
