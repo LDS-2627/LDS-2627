@@ -38,7 +38,13 @@ public sealed class ConsultaValidadesService(
         // - antecedência de 30 dias;
         // - incluir lotes expirados;
         // - excluir stock com quantidade zero.
-        var politica = new PoliticaValidade(dataReferencia);
+        var politica = new PoliticaValidade
+        {
+            DataReferencia = dataReferencia,
+            AntecedenciaDias = 30,
+            IncluirExpirados = true,
+            IncluirQuantidadeZero = false
+        };
 
         // 6. Remove espaços no início e no fim da pesquisa.
         var filtroNormalizado = filtro with
@@ -89,13 +95,10 @@ public sealed class ConsultaValidadesService(
             pagina.NumeroPagina,
             pagina.TamanhoPagina,
             pagina.Total,
-            pagina.DataReferencia,
-            pagina.AntecedenciaDias,
-            pagina.IncluirExpirados,
-            pagina.IncluirQuantidadeZero);
-    }
-
-    // Verifica se o número e o tamanho da página são válidos.
+            pagina.        adeZero        );
+    }        
+        
+    //         Verifica se o número e o tamanho da página são válidos.
     private static void ValidarPaginacao(FiltroValidadesDto filtro)
     {
         if (filtro.NumeroPagina < 1 ||
