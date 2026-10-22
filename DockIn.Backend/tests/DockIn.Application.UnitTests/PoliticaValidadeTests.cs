@@ -1,6 +1,6 @@
-using DockIn.Domain.Models;
+using DockIn.Application.Models.Consultas;
 
-namespace DockIn.Domain.UnitTests;
+namespace DockIn.Application.UnitTests;
 
 public sealed class PoliticaValidadeTests
 {
@@ -14,7 +14,7 @@ public sealed class PoliticaValidadeTests
     [InlineData(10, -1, false, false)]
     public void SinalizaApenasDatasEQuantidadesPermitidas(int dias, int quantidade, bool sinalizar, bool expirado)
     {
-        var politica = new PoliticaValidade(new DateOnly(2026, 12, 20));
+        var politica = new PoliticaValidade { DataReferencia = new DateOnly(2026, 12, 20) };
         var validade = politica.DataReferencia.AddDays(dias);
         Assert.Equal(sinalizar, politica.Sinalizar(validade, quantidade));
         Assert.Equal(expirado, politica.Expirado(validade));
@@ -23,7 +23,7 @@ public sealed class PoliticaValidadeTests
     [Fact]
     public void SemValidadeNaoSinaliza()
     {
-        var politica = new PoliticaValidade(new DateOnly(2026, 10, 20));
+        var politica = new PoliticaValidade { DataReferencia = new DateOnly(2026, 10, 20) };
 
         var resultado = politica.Sinalizar(null, 10m);
 

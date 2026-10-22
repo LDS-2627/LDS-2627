@@ -1,5 +1,4 @@
 using DockIn.Application.Models.Consultas;
-using DockIn.Domain.Models;
 using DockIn.Infrastructure.IntegrationTests.Fixtures;
 using DockIn.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +12,7 @@ public sealed class ValidadesFixture : PostgreSqlFixture
 
 public sealed class ConsultaValidadesRepositoryTests(ValidadesFixture fixture) : IClassFixture<ValidadesFixture>
 {
-    private static readonly PoliticaValidade Politica = new(new DateOnly(2026, 10, 20));
+    private static readonly PoliticaValidade Politica = new() { DataReferencia = new DateOnly(2026, 10, 20) };
 
     [Fact]
     public async Task ConsultaPostgresRespeitaLimitesSemPerderLocalizacoesOuInativos()

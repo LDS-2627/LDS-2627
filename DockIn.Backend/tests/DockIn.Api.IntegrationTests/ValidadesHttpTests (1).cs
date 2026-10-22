@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos.Alertas;
-using DockIn.Domain.Models;
+using DockIn.Application.Models.Consultas;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,9 +24,9 @@ public sealed class ValidadesHttpTests : IDisposable
 
         repo.Setup(x => x.ConsultarAsync(
                 It.IsAny<PoliticaValidade>(),
-                It.IsAny<FiltroValidadesDto>(),
+                It.IsAny<FiltroInventario>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync((PoliticaValidade politica, FiltroValidadesDto filtro, CancellationToken _) =>
+            .ReturnsAsync((PoliticaValidade politica, FiltroInventario filtro, CancellationToken _) =>
                 CriarResposta(politica, filtro));
 
         app = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
@@ -57,7 +57,8 @@ public sealed class ValidadesHttpTests : IDisposable
         Assert.Equal("9007199254740993", item.GetProperty("loteId").GetString());
         Assert.Equal("1.250", item.GetProperty("quantidade").GetString());
         Assert.Equal("101", item.GetProperty("localizacaoId").GetString());
-        Assert.True(item.GetProperty("expirado").GetBoolean());
+        Assert.Equal("Expirado", item.GetProperty("classificacao").GetString());
+        Assert.False(item.TryGetProperty("expirado", out _));
         repo.VerifyAll();
     }
 
@@ -103,18 +104,19 @@ public sealed class ValidadesHttpTests : IDisposable
         repo.VerifyNoOtherCalls();
     }
 
-    private static PaginaValidadesDto CriarResposta(
+    private static PaginaValidades CriarResposta(
         PoliticaValidade politica,
-        FiltroValidadesDto filtro)
+        FiltroInventario filtro)
     {
-        var lote = new ValidadeDto(
+        var lote = new ValidadeResultado(
             9007199254740993, 100, "Farinha", "L1",
             politica.DataReferencia.AddDays(-1),
-            10, 101, "A", "Quilograma", 1.250m, true);
+            10, 101, DockIn.Domain.Enums.UnidadeMedida.Quilograma, 1.250m, true);
 
-        return new PaginaValidadesDto(
+        return new PaginaValidades(
             [lote], filtro.NumeroPagina, filtro.TamanhoPagina,
-            1, politica.DataReferencia, 30, true, false);
+            1, politica.DataReferencia, politica.AntecedenciaDias,
+            politica.IncluirExpirados, politica.IncluirQuantidadeZero);
     }
 
     private async Task IniciarSessaoAsync(string? perfil)
