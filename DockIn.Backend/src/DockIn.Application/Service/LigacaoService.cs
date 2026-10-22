@@ -19,7 +19,7 @@ public class LigacaoService(
     {
         if (numeroPagina < 1 || tamanhoPagina is < 1 or > 100)
         {
-            throw new LigacaoInvalidaException("Paginação inválida.");
+            throw new ArgumentException("Paginação inválida.");
         }
 
         var (itens, total) = await ligacoes.ListarAsync(numeroPagina, tamanhoPagina, armazemId);
@@ -69,7 +69,7 @@ public class LigacaoService(
     {
         if (localizacaoAId <= 0 || localizacaoBId <= localizacaoAId)
         {
-            throw new LigacaoInvalidaException("O par deve ser canónico: A < B.");
+            throw new ArgumentException("Os identificadores devem ser positivos e respeitar A < B.");
         }
     }
 
@@ -86,7 +86,7 @@ public class LigacaoService(
 
         if (!armazem.Ativo)
         {
-            throw new DomainException("O armazém está inativo.");
+            throw new RecursoInativoException("O armazém está inativo.");
         }
     }
 }

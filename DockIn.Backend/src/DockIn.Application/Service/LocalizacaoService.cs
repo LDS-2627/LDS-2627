@@ -22,7 +22,7 @@ public class LocalizacaoService(ILocalizacaoRepository localizacoes, IArmazemRep
     {
         if (numeroPagina < 1 || tamanhoPagina is < 1 or > 100)
         {
-            throw new LocalizacaoInvalidaException("Paginação inválida.");
+            throw new ArgumentException("Paginação inválida.");
         }
 
         var (itens, total) = await localizacoes.ListarAsync(numeroPagina, tamanhoPagina, armazemId, ativa);
@@ -93,7 +93,7 @@ public class LocalizacaoService(ILocalizacaoRepository localizacoes, IArmazemRep
 
         if (!armazem.Ativo)
         {
-            throw new DomainException("O armazém está inativo.");
+            throw new RecursoInativoException("O armazém está inativo.");
         }
     }
 }

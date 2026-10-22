@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos;
@@ -85,6 +86,7 @@ public sealed class ArtigoService : IArtigoService
         AtualizarArtigoDto dto)
     {
         ArgumentNullException.ThrowIfNull(dto);
+        ValidarNomeObrigatorio(dto.Nome);
 
         var unidade = ConverterUnidade(dto.Unidade);
         var minimo = ConverterQuantidade(dto.NivelMinimoStock);
@@ -253,7 +255,7 @@ public sealed class ArtigoService : IArtigoService
         return quantidade;
     }
 
-    private static void ValidarNomeObrigatorio(string? nome)
+    private static void ValidarNomeObrigatorio([NotNull] string? nome)
     {
         if (string.IsNullOrWhiteSpace(nome))
         {
@@ -272,7 +274,7 @@ public sealed class ArtigoService : IArtigoService
         ValidarNomeObrigatorio(nome);
 
         if (await _artigoRepository.ExisteNomeAsync(
-            nome!.Trim(), excluirId))
+            nome.Trim(), excluirId))
         {
             throw new ErroArtigoException(
                 TipoErroArtigo.Conflito,

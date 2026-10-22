@@ -45,8 +45,7 @@ public sealed class ArtigosController : ControllerBase
     [ProducesResponseType(
         typeof(PaginaDto<ArtigoDto>),
         StatusCodes.Status200OK)]
-    public async Task<ActionResult<PaginaDto<ArtigoDto>>> ListarAsync(
-        [FromQuery] FiltroArtigosDto filtro)
+    public async Task<ActionResult<PaginaDto<ArtigoDto>>> ListarAsync([FromQuery] FiltroArtigosDto filtro)
     {
         var resultado = await _artigoService.ListarAsync(filtro);
 
