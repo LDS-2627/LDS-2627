@@ -9,7 +9,7 @@ namespace DockIn.Application.Service;
 
 public sealed class ConsultaValidadesService(
     IConsultaValidadesRepository repository,
-    IConsultaAutorizacao autorizacao,
+    IAutorizacao autorizacao,
     TimeProvider relogio)
 {
     // Método principal: recebe os filtros da API e devolve

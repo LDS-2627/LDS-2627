@@ -1,6 +1,5 @@
 using DockIn.Application.Abstractions;
 using DockIn.Application.Models.Consultas;
-using DockIn.Domain.Models;
 using DockIn.Infrastructure.Persistence;
 using DockIn.Infrastructure.Persistence.Leitura;
 using Microsoft.EntityFrameworkCore;
