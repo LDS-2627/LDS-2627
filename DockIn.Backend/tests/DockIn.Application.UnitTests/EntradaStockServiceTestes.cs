@@ -69,7 +69,7 @@ public class EntradaStockServiceTestes
     public async Task ArtigoInativo_NaoConfirma()
     {
         tx.Setup(x => x.ObterArtigoAsync(5, ct)).ReturnsAsync(new ArtigoParaEntrada(5, "Litro", false, true));
-        await Assert.ThrowsAsync<PedidoInvalidoException>(() => service.RegistarAsync(Pedido));
+        await Assert.ThrowsAsync<RecursoInativoException>(() => service.RegistarAsync(Pedido));
         tx.Verify(x => x.ConfirmarAsync(ct), Times.Never);
         tx.Verify(x => x.DisposeAsync(), Times.Once);
     }
@@ -77,7 +77,7 @@ public class EntradaStockServiceTestes
     public async Task DestinoInativo_NaoEscreve()
     {
         tx.Setup(x => x.ObterDestinoAsync(101, ct)).ReturnsAsync(new DestinoParaEntrada(true, false));
-        await Assert.ThrowsAsync<PedidoInvalidoException>(() => service.RegistarAsync(Pedido));
+        await Assert.ThrowsAsync<RecursoInativoException>(() => service.RegistarAsync(Pedido));
         tx.Verify(x => x.ObterOuCriarStockAsync(It.IsAny<long>(), It.IsAny<long>(), ct), Times.Never);
     }
     [Fact]

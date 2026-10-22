@@ -10,12 +10,15 @@ public static class ConfiguracaoErros
     {
         builder.Logging.ClearProviders();
 
-        builder.Logging.AddJsonConsole(options =>
+        if (!builder.Environment.IsEnvironment("Testing"))
         {
-            options.IncludeScopes = true;
-            options.UseUtcTimestamp = true;
-            options.TimestampFormat = "yyyy-MM-dd'T'HH:mm:ss.fff'Z'";
-        });
+            builder.Logging.AddJsonConsole(options =>
+            {
+                options.IncludeScopes = true;
+                options.UseUtcTimestamp = true;
+                options.TimestampFormat = "yyyy-MM-dd'T'HH:mm:ss.fff'Z'";
+            });
+        }
 
         builder.Services.Configure<ApiBehaviorOptions>(options =>
         {
