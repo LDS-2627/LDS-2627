@@ -3,7 +3,7 @@ using DockIn.Application.Dtos.Alertas;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Service;
-using DockIn.Domain.Models;
+using DockIn.Application.Models.Consultas;
 using Moq;
 
 namespace DockIn.Application.UnitTests;
@@ -19,16 +19,21 @@ public sealed class ConsultaValidadesServiceTests
         clock.Setup(x => x.GetUtcNow()).Returns(new DateTimeOffset(2026, 10, 20, 0, 30, 0, TimeSpan.FromHours(2)));
         var repo = new Mock<IConsultaValidadesRepository>(MockBehavior.Strict);
         var filtro = new FiltroValidadesDto { Pesquisa = "  lote  ", LocalizacaoId = 101 };
-        var esperado = new PaginaValidadesDto([], 1, 30, 0, new DateOnly(2026, 10, 19), 30, true, false);
+        var esperado = new PaginaValidades([], 1, 30, 0, new DateOnly(2026, 10, 19), 30, true, false);
         using var cts = new CancellationTokenSource();
-        var politicaEsperada = new PoliticaValidade(new DateOnly(2026, 10, 19));
-        var filtroEsperado = filtro with { Pesquisa = "lote" };
+        var politicaEsperada = new PoliticaValidade { DataReferencia = new DateOnly(2026, 10, 19) };
+        var filtroEsperado = new FiltroInventario { Pesquisa = "lote", LocalizacaoId = 101 };
 
         repo.Setup(x => x.ConsultarAsync(politicaEsperada, filtroEsperado, cts.Token))
             .ReturnsAsync(esperado);
 
         var resultado = await new ConsultaValidadesService(repo.Object, auth.Object, clock.Object).ConsultarAsync(filtro, cts.Token);
-        Assert.Same(esperado, resultado);
+        Assert.Empty(resultado.Itens);
+        Assert.Equal(esperado.Total, resultado.Total);
+        Assert.Equal(esperado.DataReferencia, resultado.DataReferencia);
+        Assert.Equal(esperado.AntecedenciaDias, resultado.AntecedenciaDias);
+        Assert.True(resultado.IncluirExpirados);
+        Assert.False(resultado.IncluirQuantidadeZero);
         auth.Verify(x => x.ExigirConsultaExistencias(), Times.Once);
         repo.VerifyAll();
     }
