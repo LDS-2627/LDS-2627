@@ -7,60 +7,60 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace DockIn.Infrastructure.Repositories;
 
 internal sealed class TransacaoLicitacao : ITransacaoLicitacao
+{
+    private readonly ApplicationDbContext _context;
+    private readonly IDbContextTransaction _transacao;
+    private readonly List<Licitacao> _licitacoesAdicionadas = new();
+
+    private bool _confirmada;
+
+    public TransacaoLicitacao(
+        ApplicationDbContext context,
+        IDbContextTransaction transacao)
     {
-        private readonly ApplicationDbContext _context;
-        private readonly IDbContextTransaction _transacao;
-        private readonly List<Licitacao> _licitacoesAdicionadas = new();
+        _context = context;
+        _transacao = transacao;
+    }
 
-        private bool _confirmada;
+    public Task<Artigo?> ObterArtigoAsync(long artigoId)
+    {
+        return _context.Artigos
+            .AsNoTracking()
+            .FirstOrDefaultAsync(artigo => artigo.Id == artigoId);
+    }
 
-        public TransacaoLicitacao(
-            ApplicationDbContext context,
-            IDbContextTransaction transacao)
+    public async Task GuardarAsync(Licitacao licitacao)
+    {
+        ArgumentNullException.ThrowIfNull(licitacao);
+
+        _context.Licitacoes.Add(licitacao);
+        _licitacoesAdicionadas.Add(licitacao);
+
+        await _context.SaveChangesAsync();
+    }
+
+    public async Task ConfirmarAsync()
+    {
+        await _transacao.CommitAsync();
+        _confirmada = true;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
         {
-            _context = context;
-            _transacao = transacao;
+            await _transacao.DisposeAsync();
         }
-
-        public Task<Artigo?> ObterArtigoAsync(long artigoId)
+        finally
         {
-            return _context.Artigos
-                .AsNoTracking()
-                .FirstOrDefaultAsync(artigo => artigo.Id == artigoId);
-        }
-
-        public async Task GuardarAsync(Licitacao licitacao)
-        {
-            ArgumentNullException.ThrowIfNull(licitacao);
-
-            _context.Licitacoes.Add(licitacao);
-            _licitacoesAdicionadas.Add(licitacao);
-
-            await _context.SaveChangesAsync();
-        }
-
-        public async Task ConfirmarAsync()
-        {
-            await _transacao.CommitAsync();
-            _confirmada = true;
-        }
-
-        public async ValueTask DisposeAsync()
-        {
-            try
+            if (!_confirmada)
             {
-                await _transacao.DisposeAsync();
-            }
-            finally
-            {
-                if (!_confirmada)
+                foreach (var licitacao in _licitacoesAdicionadas)
                 {
-                    foreach (var licitacao in _licitacoesAdicionadas)
-                    {
-                        _context.Entry(licitacao).State =
-                            EntityState.Detached;
-                    }
+                    _context.Entry(licitacao).State =
+                        EntityState.Detached;
                 }
             }
         }
     }
+}
