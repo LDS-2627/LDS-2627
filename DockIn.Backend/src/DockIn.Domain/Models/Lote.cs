@@ -38,10 +38,10 @@ public class Lote
         }
 
         //Precisamos de RequerValidade no Artigo
-       // if (artigo.RequerValidade && validade == null)
-       // {
-       //     throw new ArgumentException("A validade é obrigatória para este artigo.", nameof(validade));
-       // }
+        // if (artigo.RequerValidade && validade == null)
+        // {
+        //     throw new ArgumentException("A validade é obrigatória para este artigo.", nameof(validade));
+        // }
 
         // Um lote que expira hoje ainda não está expirado.
         if (validade < hoje)

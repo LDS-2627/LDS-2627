@@ -1,15 +1,38 @@
 using DockIn.Domain.Enums;
 using DockIn.Domain.Models;
+using Domain.Tests;
 
 namespace DockIn.Domain.UnitTests;
 
 public class StockLocalizacaoTests
 {
-    private static readonly DateTimeOffset Agora = new(2026, 10, 16, 12, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset Agora = new(2026,
+        10,
+        16,
+        12,
+        0,
+        0,
+        TimeSpan.Zero);
 
-    private readonly Artigo artigo = Com(Artigo.Criar("Artigo", null, UnidadeMedida.Unidade, 0m), "Id", 5L);
-    private readonly Lote lote = Com(Com((Lote)Activator.CreateInstance(typeof(Lote), nonPublic: true)!, "Id", 9L),
-        "ArtigoId", 5L);
+    private readonly Artigo _artigo = Artigo.Criar("Artigo",
+            null,
+            UnidadeMedida.Unidade,
+            0m)
+        .ComId(5);
+
+    private readonly Lote _lote;
+
+    public StockLocalizacaoTests()
+    {
+        _lote = Lote.Criar(_artigo,
+                NovoArmazem(),
+                "L-001",
+                null,
+                new DateOnly(2026,
+                    10,
+                    16))
+            .ComId(9);
+    }
 
     [Fact]
     public void CriarVazio_ComecaSemQuantidade()
@@ -27,7 +50,7 @@ public class StockLocalizacaoTests
         var origem = Origem(10m);
         var destino = StockLocalizacao.CriarVazio(102, 9);
 
-        origem.AlocarPara(destino, 4m, lote, artigo);
+        origem.AlocarPara(destino, 4m, _lote, _artigo);
 
         Assert.Equal(6m, origem.Quantidade);
         Assert.Equal(4m, destino.Quantidade);
@@ -39,7 +62,7 @@ public class StockLocalizacaoTests
         var origem = Origem(10m);
         var destino = StockLocalizacao.CriarVazio(102, 9);
 
-        origem.AlocarPara(destino, 10m, lote, artigo);
+        origem.AlocarPara(destino, 10m, _lote, _artigo);
 
         Assert.Equal(0m, origem.Quantidade);
         Assert.Equal(10m, destino.Quantidade);
@@ -55,7 +78,11 @@ public class StockLocalizacaoTests
         var origem = Origem(10m);
         var destino = StockLocalizacao.CriarVazio(102, 9);
 
-        Assert.ThrowsAny<ArgumentException>(() => origem.AlocarPara(destino, (decimal)quantidade, lote, artigo));
+        Assert.ThrowsAny<ArgumentException>(() => origem.AlocarPara(destino,
+            (decimal)quantidade,
+            _lote,
+            _artigo));
+
         Assert.Equal(10m, origem.Quantidade);
         Assert.Equal(0m, destino.Quantidade);
     }
@@ -66,26 +93,29 @@ public class StockLocalizacaoTests
         var origem = Origem(10m);
 
         Assert.ThrowsAny<ArgumentException>(() =>
-            origem.AlocarPara(StockLocalizacao.CriarVazio(101, 9), 1m, lote, artigo));
+            origem.AlocarPara(StockLocalizacao.CriarVazio(101, 9), 1m, _lote, _artigo));
         Assert.ThrowsAny<ArgumentException>(() =>
-            origem.AlocarPara(StockLocalizacao.CriarVazio(102, 99), 1m, lote, artigo));
+            origem.AlocarPara(StockLocalizacao.CriarVazio(102, 99), 1m, _lote, _artigo));
     }
 
     [Fact]
     public void AlocarPara_ArtigoQueNaoEDoLote_Recusa()
     {
-        var outroArtigo = Com(Artigo.Criar("Outro", null, UnidadeMedida.Unidade, 0m), "Id", 6L);
+        var outroArtigo = Artigo.Criar("Outro", null, UnidadeMedida.Unidade, 0m)
+            .ComId(6);
 
         Assert.ThrowsAny<ArgumentException>(() =>
-            Origem(10m).AlocarPara(StockLocalizacao.CriarVazio(102, 9), 1m, lote, outroArtigo));
+            Origem(10m)
+                .AlocarPara(StockLocalizacao.CriarVazio(102, 9), 1m, _lote, outroArtigo));
     }
 
     [Fact]
     public void RegistarEntrada_SomaEDevolveMovimentoComQuantidadeResultante()
     {
-        var stock = Com(Origem(1m), "Id", 10L);
+        var stock = Origem(1m)
+            .ComId(10);
 
-        var movimento = stock.RegistarEntrada(2m, lote, artigo, 7, Agora);
+        var movimento = stock.RegistarEntrada(2m, _lote, _artigo, 7, Agora);
 
         Assert.Equal(3m, stock.Quantidade);
         Assert.Equal(TipoOperacaoStock.Entrada, movimento.Tipo);
@@ -99,10 +129,13 @@ public class StockLocalizacaoTests
     [Fact]
     public void RegistarEntrada_LoteExpirado_Recusa()
     {
-        var expirado = Com(Com(Com((Lote)Activator.CreateInstance(typeof(Lote), nonPublic: true)!, "Id", 9L),
-            "ArtigoId", 5L), "Validade", (DateOnly?)new DateOnly(2026, 10, 15));
+        // Válido quando foi criado (a 1 de outubro); a validade passou antes da data da entrada.
+        var expirado = Lote.Criar(_artigo, NovoArmazem(), "L-VELHO", new DateOnly(2026, 10, 15),
+                new DateOnly(2026, 10, 1))
+            .ComId(9);
 
-        Assert.ThrowsAny<ArgumentException>(() => Origem(1m).RegistarEntrada(1m, expirado, artigo, 7, Agora));
+        Assert.ThrowsAny<ArgumentException>(() => Origem(1m)
+            .RegistarEntrada(1m, expirado, _artigo, 7, Agora));
     }
 
     [Theory]
@@ -112,7 +145,7 @@ public class StockLocalizacaoTests
     {
         var stock = Origem(1m);
 
-        Assert.ThrowsAny<ArgumentException>(() => stock.RegistarEntrada((decimal)quantidade, lote, artigo, 7, Agora));
+        Assert.ThrowsAny<ArgumentException>(() => stock.RegistarEntrada((decimal)quantidade, _lote, _artigo, 7, Agora));
         Assert.Equal(1m, stock.Quantidade);
     }
 
@@ -121,7 +154,7 @@ public class StockLocalizacaoTests
     {
         var stock = Origem(10m);
 
-        var movimento = stock.RegistarSaida(10m, lote, artigo, 7, Agora);
+        var movimento = stock.RegistarSaida(10m, _lote, _artigo, 7, Agora);
 
         Assert.Equal(0m, stock.Quantidade);
         Assert.Equal(TipoOperacaoStock.Saida, movimento.Tipo);
@@ -136,7 +169,7 @@ public class StockLocalizacaoTests
     {
         var stock = Origem(10m);
 
-        Assert.ThrowsAny<ArgumentException>(() => stock.RegistarSaida((decimal)quantidade, lote, artigo, 7, Agora));
+        Assert.ThrowsAny<ArgumentException>(() => stock.RegistarSaida((decimal)quantidade, _lote, _artigo, 7, Agora));
         Assert.Equal(10m, stock.Quantidade);
     }
 
@@ -147,7 +180,7 @@ public class StockLocalizacaoTests
     {
         var stock = Origem(10m);
 
-        var movimento = stock.Ajustar((decimal)novaQuantidade, "  Contagem física  ", lote, artigo, 7, Agora);
+        var movimento = stock.Ajustar((decimal)novaQuantidade, "  Contagem física  ", _lote, _artigo, 7, Agora);
 
         Assert.Equal((decimal)novaQuantidade, stock.Quantidade);
         Assert.Equal(TipoOperacaoStock.Ajuste, movimento.Tipo);
@@ -158,25 +191,109 @@ public class StockLocalizacaoTests
     [InlineData(-1, "Contagem")]
     [InlineData(1.5, "Contagem")]
     [InlineData(5, "   ")]
-    public void Ajustar_QuantidadeNegativaPrecisaoOuSemJustificacao_NaoAltera(double novaQuantidade, string justificacao)
+    public void Ajustar_QuantidadeNegativaPrecisaoOuSemJustificacao_NaoAltera(double novaQuantidade,
+        string justificacao)
     {
         var stock = Origem(10m);
 
         Assert.ThrowsAny<ArgumentException>(() =>
-            stock.Ajustar((decimal)novaQuantidade, justificacao, lote, artigo, 7, Agora));
+            stock.Ajustar((decimal)novaQuantidade, justificacao, _lote, _artigo, 7, Agora));
         Assert.Equal(10m, stock.Quantidade);
+    }
+
+    [Fact]
+    public void AlocarPara_SobeAVersaoNaOrigemENoDestino()
+    {
+        var origem = Origem(10m)
+            .Com(nameof(StockLocalizacao.Versao), 3L);
+        var destino = StockLocalizacao.CriarVazio(102, 9)
+            .Com(nameof(StockLocalizacao.Versao), 7L);
+
+        origem.AlocarPara(destino, 4m, _lote, _artigo);
+
+        Assert.Equal(4, origem.Versao);
+        Assert.Equal(8, destino.Versao);
+    }
+
+    [Fact]
+    public void AlocarPara_Recusada_NaoAlteraQuantidadesNemVersoes()
+    {
+        var origem = Origem(10m);
+        var destino = StockLocalizacao.CriarVazio(102, 9);
+
+        Assert.ThrowsAny<ArgumentException>(() => origem.AlocarPara(destino, 11m, _lote, _artigo));
+
+        Assert.Equal(10m, origem.Quantidade);
+        Assert.Equal(0m, destino.Quantidade);
+        Assert.Equal(0, origem.Versao);
+        Assert.Equal(0, destino.Versao);
+    }
+
+    [Theory]
+    [InlineData(0.001, true)]
+    [InlineData(1.000, true)]
+    [InlineData(12.500, true)]
+    [InlineData(0.0001, false)]
+    [InlineData(1.0005, false)]
+    [InlineData(12.501, false)]
+    public void AlocarPara_Litro_RespeitaTresCasasEODisponivel(double quantidade, bool aceita)
+    {
+        var artigoLitro = Artigo.Criar("Óleo", null, UnidadeMedida.Litro, 0m)
+            .ComId(5);
+        var loteLitro = Lote.Criar(artigoLitro, NovoArmazem(), "L-OLEO", null, new DateOnly(2026, 10, 16))
+            .ComId(9);
+        var origem = Origem(12.500m);
+        var destino = StockLocalizacao.CriarVazio(102, 9);
+
+        if (aceita)
+        {
+            origem.AlocarPara(destino, (decimal)quantidade, loteLitro, artigoLitro);
+
+            Assert.Equal(12.500m - (decimal)quantidade, origem.Quantidade);
+            Assert.Equal((decimal)quantidade, destino.Quantidade);
+        }
+        else
+        {
+            Assert.ThrowsAny<ArgumentException>(() =>
+                origem.AlocarPara(destino, (decimal)quantidade, loteLitro, artigoLitro));
+            Assert.Equal(12.500m, origem.Quantidade);
+            Assert.Equal(0m, destino.Quantidade);
+        }
+    }
+
+    [Theory]
+    [InlineData(999_999_999_999_998, 1, true)]
+    [InlineData(999_999_999_999_998, 2, false)]
+    public void AlocarPara_DestinoNaFronteiraDoLimite(long quantidadeNoDestino, long alocar, bool aceita)
+    {
+        var origem = Origem(10m);
+        var destino = StockLocalizacao.CriarVazio(102, 9)
+            .Com(nameof(StockLocalizacao.Quantidade), (decimal)quantidadeNoDestino);
+
+        if (aceita)
+        {
+            origem.AlocarPara(destino, alocar, _lote, _artigo);
+
+            Assert.Equal(9m, origem.Quantidade);
+            Assert.Equal(quantidadeNoDestino + alocar, destino.Quantidade);
+        }
+        else
+        {
+            Assert.ThrowsAny<ArgumentException>(() => origem.AlocarPara(destino, alocar, _lote, _artigo));
+            Assert.Equal(10m, origem.Quantidade);
+            Assert.Equal(quantidadeNoDestino, destino.Quantidade);
+        }
     }
 
     private static StockLocalizacao Origem(decimal quantidade)
     {
-        return Com(StockLocalizacao.CriarVazio(101, 9), "Quantidade", quantidade);
+        return StockLocalizacao.CriarVazio(101, 9)
+            .Com(nameof(StockLocalizacao.Quantidade), quantidade);
     }
 
-    // Simula o estado vindo da base de dados; o domínio não o expõe para escrita.
-    private static T Com<T>(T entidade, string propriedade, object valor)
-        where T : class
+    private static Armazem NovoArmazem()
     {
-        typeof(T).GetProperty(propriedade)!.SetValue(entidade, valor);
-        return entidade;
+        return Armazem.Criar("Central", null)
+            .ComId(1);
     }
 }

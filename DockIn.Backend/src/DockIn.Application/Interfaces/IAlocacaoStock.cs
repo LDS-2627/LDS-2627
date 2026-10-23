@@ -5,4 +5,4 @@ namespace DockIn.Application.Interfaces;
 public interface IAlocacaoStock
 {
     Task<AlocacaoStockDto> AlocarAsync(AlocarStockDto pedido);
-    }
+}
