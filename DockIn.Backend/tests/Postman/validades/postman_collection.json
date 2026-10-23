@@ -54,7 +54,7 @@
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
               "const r = pm.response.json();",
               "pm.test(\"Política de validade\", () => { pm.expect(r.antecedenciaDias).to.eql(30); pm.expect(r.incluirExpirados).to.eql(true); pm.expect(r.incluirQuantidadeZero).to.eql(false); });",
-              "pm.test(\"Lotes, quantidades e datas\", () => { const limite = new Date(r.dataReferencia + \"T00:00:00Z\"); limite.setUTCDate(limite.getUTCDate() + 30); r.itens.forEach(x => { [x.loteId,x.artigoId,x.localizacaoId,x.armazemId,x.quantidade].forEach(v => pm.expect(v).to.be.a(\"string\")); pm.expect(Number(x.quantidade)).to.be.above(0); pm.expect(new Date(x.validade + \"T00:00:00Z\").getTime()).to.be.at.most(limite.getTime()); pm.expect(x.expirado).to.eql(x.validade < r.dataReferencia); }); });"
+              "pm.test(\"Lotes, quantidades e datas\", () => { const limite = new Date(r.dataReferencia + \"T00:00:00Z\"); limite.setUTCDate(limite.getUTCDate() + 30); r.itens.forEach(x => { [x.loteId,x.artigoId,x.localizacaoId,x.armazemId,x.quantidade].forEach(v => pm.expect(v).to.be.a(\"string\")); pm.expect(Number(x.quantidade)).to.be.above(0); pm.expect(new Date(x.validade + \"T00:00:00Z\").getTime()).to.be.at.most(limite.getTime()); pm.expect(x.classificacao).to.eql(x.validade < r.dataReferencia ? \"Expirado\" : \"Proximo\"); pm.expect(x).not.to.have.property(\"expirado\"); }); });"
             ]
           }
         }
@@ -84,7 +84,7 @@
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
               "const r = pm.response.json();",
               "pm.test(\"Política de validade\", () => { pm.expect(r.antecedenciaDias).to.eql(30); pm.expect(r.incluirExpirados).to.eql(true); pm.expect(r.incluirQuantidadeZero).to.eql(false); });",
-              "pm.test(\"Lotes, quantidades e datas\", () => { const limite = new Date(r.dataReferencia + \"T00:00:00Z\"); limite.setUTCDate(limite.getUTCDate() + 30); r.itens.forEach(x => { [x.loteId,x.artigoId,x.localizacaoId,x.armazemId,x.quantidade].forEach(v => pm.expect(v).to.be.a(\"string\")); pm.expect(Number(x.quantidade)).to.be.above(0); pm.expect(new Date(x.validade + \"T00:00:00Z\").getTime()).to.be.at.most(limite.getTime()); pm.expect(x.expirado).to.eql(x.validade < r.dataReferencia); }); });"
+              "pm.test(\"Lotes, quantidades e datas\", () => { const limite = new Date(r.dataReferencia + \"T00:00:00Z\"); limite.setUTCDate(limite.getUTCDate() + 30); r.itens.forEach(x => { [x.loteId,x.artigoId,x.localizacaoId,x.armazemId,x.quantidade].forEach(v => pm.expect(v).to.be.a(\"string\")); pm.expect(Number(x.quantidade)).to.be.above(0); pm.expect(new Date(x.validade + \"T00:00:00Z\").getTime()).to.be.at.most(limite.getTime()); pm.expect(x.classificacao).to.eql(x.validade < r.dataReferencia ? \"Expirado\" : \"Proximo\"); pm.expect(x).not.to.have.property(\"expirado\"); }); });"
             ]
           }
         }
@@ -114,7 +114,7 @@
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
               "const r = pm.response.json();",
               "pm.test(\"Política de validade\", () => { pm.expect(r.antecedenciaDias).to.eql(30); pm.expect(r.incluirExpirados).to.eql(true); pm.expect(r.incluirQuantidadeZero).to.eql(false); });",
-              "pm.test(\"Lotes, quantidades e datas\", () => { const limite = new Date(r.dataReferencia + \"T00:00:00Z\"); limite.setUTCDate(limite.getUTCDate() + 30); r.itens.forEach(x => { [x.loteId,x.artigoId,x.localizacaoId,x.armazemId,x.quantidade].forEach(v => pm.expect(v).to.be.a(\"string\")); pm.expect(Number(x.quantidade)).to.be.above(0); pm.expect(new Date(x.validade + \"T00:00:00Z\").getTime()).to.be.at.most(limite.getTime()); pm.expect(x.expirado).to.eql(x.validade < r.dataReferencia); }); });"
+              "pm.test(\"Lotes, quantidades e datas\", () => { const limite = new Date(r.dataReferencia + \"T00:00:00Z\"); limite.setUTCDate(limite.getUTCDate() + 30); r.itens.forEach(x => { [x.loteId,x.artigoId,x.localizacaoId,x.armazemId,x.quantidade].forEach(v => pm.expect(v).to.be.a(\"string\")); pm.expect(Number(x.quantidade)).to.be.above(0); pm.expect(new Date(x.validade + \"T00:00:00Z\").getTime()).to.be.at.most(limite.getTime()); pm.expect(x.classificacao).to.eql(x.validade < r.dataReferencia ? \"Expirado\" : \"Proximo\"); pm.expect(x).not.to.have.property(\"expirado\"); }); });"
             ]
           }
         }

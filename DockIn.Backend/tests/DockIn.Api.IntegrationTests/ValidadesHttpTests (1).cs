@@ -21,7 +21,6 @@ public sealed class ValidadesHttpTests : IDisposable
 
     public ValidadesHttpTests()
     {
-
         repo.Setup(x => x.ConsultarAsync(
                 It.IsAny<PoliticaValidade>(),
                 It.IsAny<FiltroInventario>(),
@@ -58,6 +57,7 @@ public sealed class ValidadesHttpTests : IDisposable
         Assert.Equal("1.250", item.GetProperty("quantidade").GetString());
         Assert.Equal("101", item.GetProperty("localizacaoId").GetString());
         Assert.Equal("Expirado", item.GetProperty("classificacao").GetString());
+        Assert.Equal("", item.GetProperty("codigoLocalizacao").GetString());
         Assert.False(item.TryGetProperty("expirado", out _));
         repo.VerifyAll();
     }
@@ -143,7 +143,6 @@ public sealed class ValidadesHttpTests : IDisposable
                 client.DefaultRequestHeaders.Authorization = new("Bearer", await factory.CriarTokenAsync("expirado"));
             }
         }
-
     }
 
     public void Dispose()

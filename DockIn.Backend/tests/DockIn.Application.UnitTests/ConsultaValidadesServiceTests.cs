@@ -21,7 +21,13 @@ public sealed class ConsultaValidadesServiceTests
         var filtro = new FiltroValidadesDto { Pesquisa = "  lote  ", LocalizacaoId = 101 };
         var esperado = new PaginaValidades([], 1, 30, 0, new DateOnly(2026, 10, 19), 30, true, false);
         using var cts = new CancellationTokenSource();
-        var politicaEsperada = new PoliticaValidade { DataReferencia = new DateOnly(2026, 10, 19) };
+        var politicaEsperada = new PoliticaValidade
+        {
+            DataReferencia = new DateOnly(2026, 10, 19),
+            AntecedenciaDias = 30,
+            IncluirExpirados = true,
+            IncluirQuantidadeZero = false
+        };
         var filtroEsperado = new FiltroInventario { Pesquisa = "lote", LocalizacaoId = 101 };
 
         repo.Setup(x => x.ConsultarAsync(politicaEsperada, filtroEsperado, cts.Token))
