@@ -1,6 +1,7 @@
 using System.Data;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Stocks;
 using DockIn.Domain.Entidades;
 using Microsoft.Extensions.Configuration;
 using Npgsql;

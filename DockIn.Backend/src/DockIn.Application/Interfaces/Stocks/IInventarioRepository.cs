@@ -1,6 +1,6 @@
 using DockIn.Domain.Models;
 
-namespace DockIn.Application.Interfaces;
+namespace DockIn.Application.Interfaces.Stocks;
 
 public interface IInventarioRepository
 {

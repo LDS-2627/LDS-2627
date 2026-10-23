@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Security.Claims;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Stocks;
+
 namespace DockIn.Api.Authentication;
 
 public sealed class OperadorEntradaHttp(IHttpContextAccessor accessor) : IOperadorEntradaAtual

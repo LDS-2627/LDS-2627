@@ -1,4 +1,4 @@
-namespace DockIn.Application.Interfaces;
+namespace DockIn.Application.Interfaces.Auth;
 
 public class TokenGerado
 {

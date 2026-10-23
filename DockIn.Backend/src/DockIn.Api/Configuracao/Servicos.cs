@@ -1,6 +1,7 @@
 using DockIn.Api.Authentication;
-using DockIn.Application.Abstractions;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Auth;
+using DockIn.Application.Interfaces.Stocks;
 using DockIn.Application.Service;
 using DockIn.Application.Servicos;
 

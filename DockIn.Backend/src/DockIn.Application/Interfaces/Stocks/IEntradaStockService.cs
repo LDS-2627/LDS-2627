@@ -1,5 +1,6 @@
 using DockIn.Application.DTOs;
-namespace DockIn.Application.Interfaces;
+
+namespace DockIn.Application.Interfaces.Stocks;
 
 public interface IEntradaStockService
 {
