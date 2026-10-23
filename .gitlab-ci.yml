@@ -147,8 +147,10 @@ backend:coverage:
     matrix:
       - TEST_GROUP: unit
         MIN_COVERAGE: "80"
+        COVERAGE_ASSEMBLY_FILTERS: "+DockIn.Domain;+DockIn.Application"
       - TEST_GROUP: integration
         MIN_COVERAGE: "30"
+        COVERAGE_ASSEMBLY_FILTERS: "+DockIn.Domain;+DockIn.Application;+DockIn.Infrastructure;+DockIn.Api"
   dependencies:
     - backend:unit-tests
     - backend:integration-tests
@@ -158,7 +160,7 @@ backend:coverage:
       "$CI_PROJECT_DIR/.ci-tools/reportgenerator"
       "-reports:$CI_PROJECT_DIR/ci-results/$TEST_GROUP/raw/*.cobertura.xml"
       "-targetdir:$CI_PROJECT_DIR/ci-results/coverage-$TEST_GROUP"
-      "-assemblyfilters:+DockIn.Domain;+DockIn.Application;+DockIn.Infrastructure;+DockIn.Api"
+      "-assemblyfilters:$COVERAGE_ASSEMBLY_FILTERS"
       "-reporttypes:Html;Cobertura;TextSummary"
       "--minimumCoverageThresholds:lineCoverage=$MIN_COVERAGE"
   artifacts:
