@@ -1,6 +1,6 @@
 
 using System.Globalization;
-using DockIn.Application.Dtos.Alertas;
+using DockIn.Application.Models.Consultas;
 
 namespace DockIn.Api.Contracts;
 
@@ -32,7 +32,7 @@ public sealed record PaginaValidadesResposta(
 public static class ValidadesContrato
 {
     public static PaginaValidadesResposta ToResposta(
-        this PaginaValidadesDto pagina)
+        this PaginaValidades pagina)
     {
         var cultura = CultureInfo.InvariantCulture;
 
@@ -45,8 +45,8 @@ public static class ValidadesContrato
                 Validade: item.Validade,
                 ArmazemId: item.ArmazemId.ToString(cultura),
                 LocalizacaoId: item.LocalizacaoId.ToString(cultura),
-                CodigoLocalizacao: item.CodigoLocalizacao,
-                Unidade: item.Unidade,
+                CodigoLocalizacao: string.Empty,
+                Unidade: item.Unidade.ToString(),
                 Quantidade: item.Quantidade.ToString(cultura),
                 Classificacao: item.Expirado ? "Expirado" : "Proximo"
             ))

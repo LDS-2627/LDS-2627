@@ -12,32 +12,17 @@ public sealed class ConsultaValidadesService(
     IAutorizacao autorizacao,
     TimeProvider relogio)
 {
-    // Método principal: recebe os filtros da API e devolve
-    // uma página de alertas de validade no formato DTO.
-    public async Task<PaginaValidadesDto> ConsultarAsync(
+    public async Task<PaginaValidades> ConsultarAsync(
         FiltroValidadesDto filtro,
         CancellationToken cancellationToken = default)
     {
-        // 1. Verifica se a operação está autorizada.
         autorizacao.ExigirConsultaExistencias();
-
-        // 2. Impede que o filtro seja nulo.
         ArgumentNullException.ThrowIfNull(filtro);
-
-        // 3. Valida a paginação e os identificadores recebidos.
         ValidarPaginacao(filtro);
         ValidarIdentificadores(filtro);
 
-        // 4. Obtém a data UTC atual do servidor.
-        // Não utiliza uma data enviada pelo utilizador.
-        var dataReferencia = DateOnly.FromDateTime(
-            relogio.GetUtcNow().UtcDateTime);
-
-        // 5. Cria a política de validade.
-        // A política define as regras da consulta:
-        // - antecedência de 30 dias;
-        // - incluir lotes expirados;
-        // - excluir stock com quantidade zero.
+  
+        var dataReferencia = DateOnly.FromDateTime(relogio.GetUtcNow().UtcDateTime);
         var politica = new PoliticaValidade
         {
             DataReferencia = dataReferencia,
@@ -46,62 +31,21 @@ public sealed class ConsultaValidadesService(
             IncluirQuantidadeZero = false
         };
 
-        // 6. Remove espaços no início e no fim da pesquisa.
-        var filtroNormalizado = filtro with
-        {
-            Pesquisa = filtro.Pesquisa?.Trim()
-        };
-
-        // 7. Converte o DTO da API para o modelo interno
-        // FiltroInventario, previsto no M3 v02.
         var filtroInventario = new FiltroInventario
         {
-            ArmazemId = filtroNormalizado.ArmazemId,
-            LocalizacaoId = filtroNormalizado.LocalizacaoId,
-            ArtigoId = filtroNormalizado.ArtigoId,
-            LoteId = filtroNormalizado.LoteId,
-            Pesquisa = filtroNormalizado.Pesquisa,
-            NumeroPagina = filtroNormalizado.NumeroPagina,
-            TamanhoPagina = filtroNormalizado.TamanhoPagina
+            ArmazemId = filtro.ArmazemId,
+            LocalizacaoId = filtro.LocalizacaoId,
+            ArtigoId = filtro.ArtigoId,
+            LoteId = filtro.LoteId,
+            Pesquisa = filtro.Pesquisa?.Trim(),
+            NumeroPagina = filtro.NumeroPagina,
+            TamanhoPagina = filtro.TamanhoPagina
         };
 
-        // 8. Executa a consulta no repositório.
-        // O repositório recebe modelos internos,
-        // e não DTOs da API.
-        var pagina = await repository.ConsultarAsync(
-            politica,
-            filtroInventario,
-            cancellationToken);
-
-        // 9. Converte os resultados internos para DTOs.
-        // Estes DTOs são utilizados para devolver a resposta.
-        var itens = pagina.Itens.Select(item => new ValidadeDto(
-            item.LoteId,
-            item.ArtigoId,
-            item.NomeArtigo,
-            item.ReferenciaLote,
-            item.Validade,
-            item.ArmazemId,
-            item.LocalizacaoId,
-            string.Empty, // Atenção: código da localização não preenchido.
-            item.Unidade.ToString(),
-            item.Quantidade,
-            item.Expirado
-        )).ToArray();
-
-        // 10. Devolve a página com os alertas e os metadados.
-        return new PaginaValidadesDto(
-            itens,
-            pagina.NumeroPagina,
-            pagina.TamanhoPagina,
-            pagina.Total,
-            pagina.DataReferencia,
-            pagina.AntecedenciaDias,
-            pagina.IncluirExpirados,
-            pagina.IncluirQuantidadeZero);
+        return await repository.ConsultarAsync(politica, filtroInventario, cancellationToken);
     }
 
-    //         Verifica se o número e o tamanho da página são válidos.
+  
     private static void ValidarPaginacao(FiltroValidadesDto filtro)
     {
         if (filtro.NumeroPagina < 1 ||
@@ -111,8 +55,6 @@ public sealed class ConsultaValidadesService(
                 "Página inválida: número >= 1 e tamanho entre 1 e 100.");
         }
 
-        // Evita ultrapassar o limite de um inteiro
-        // no cálculo da paginação.
         var registosIgnorados =
             (long)(filtro.NumeroPagina - 1) * filtro.TamanhoPagina;
 
@@ -123,7 +65,6 @@ public sealed class ConsultaValidadesService(
         }
     }
 
-    // Verifica que os IDs fornecidos são positivos.
     private static void ValidarIdentificadores(FiltroValidadesDto filtro)
     {
         if (filtro.ArmazemId is <= 0 ||
