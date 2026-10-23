@@ -65,7 +65,7 @@ public class LogTests
 
         Assert.Equal(LogLevel.Information, registo.Nivel);
         Assert.Equal("POST", registo.Propriedades["Metodo"]);
-        Assert.Equal("/teste-i041", registo.Propriedades["Caminho"]);
+        Assert.Equal("/teste-i041", Assert.IsType<PathString>(registo.Propriedades["Caminho"]).Value);
 
         Assert.Equal(StatusCodes.Status204NoContent, Assert.IsType<int>(registo.Propriedades["StatusCode"]));
 
