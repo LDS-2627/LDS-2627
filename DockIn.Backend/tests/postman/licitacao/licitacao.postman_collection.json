@@ -2,7 +2,7 @@
   "info": {
     "name": "DockIn — Licitação — I034",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "# Objetivo\nTestar POST /licitacoes: um artigo por licitação, sem armazéns; só GestorStock Web pode criar.\nInclui os 13 cenários dos testes HTTP do controller (a revogação requer um pedido adicional), validações reais do serviço e medição de tempo de resposta.\nOs testes HTTP usam um serviço simulado; esta coleção usa API e base de dados reais.\n\n# Preparação\n1. Iniciar a API com esquema/migrações compatíveis com licitações. Configurar baseUrl.\n2. Numa base de TESTES, preparar um artigo ativo e outro inativo. Preencher artigoAtivoId e artigoInativoId (IDs em strings, sem zeros iniciais). A quantidade válida é 12, compatível com todas as unidades.\n3. Confirmar que artigoInexistenteId é um ID positivo que não existe nessa base.\n4. Obter sessões reais através de POST /auth/sessoes (email, palavraPasse, plataforma). Colocar os accessToken nas variáveis do ambiente local, com os mesmos nomes das variáveis desta coleção: tokenGestorWeb, tokenGestorMobile, tokenAdministradorWeb, tokenOperadorMobile, tokenLicitadorWeb. Os perfis/plataformas têm de corresponder aos nomes. Os utilizadores dockin.test dos testes C# não são automaticamente criados na base real.\n5. Preencher gestorWebId com o ID do utilizador do tokenGestorWeb.\n6. Criar uma sessão GestorStock Web EXTRA para tokenGestorWebRevogar. Os pedidos 21 e 22 revogam e testam essa sessão. Renovar esse token antes de cada execução funcional. Manter tokenGestorWeb numa sessão distinta.\n7. Executar a pasta 01 na ordem apresentada, uma iteração. Um sucesso cria uma licitação real; não existe limpeza automática nem endpoint GET de licitações nesta issue.\nNunca exportar tokens ou credenciais para o repositório.\n\n# Responsividade e desempenho\nmaxTempoRespostaMs = 2000 é uma referência INICIAL configurável, não um limite retirado do regulamento ou definido pelo professor. Cada resposta deve respeitar esse limite; o teste mede o tempo observado pelo cliente, incluindo rede e servidor.\nPara medir criação repetida, selecionar APENAS o pedido da pasta 02 no Runner, inicialmente 20 iterações sequenciais. Isto cria 20 licitações. Não repetir a pasta funcional para medir carga: contém erros intencionais e revogação de sessão.\nSe estiver disponível no Postman, executar o pedido da pasta 02 em modo Performance: começar com 1 utilizador virtual durante 1 minuto e depois comparar com 5 durante 1 minuto, numa base de testes. Esses valores são uma proposta de ensaio, não um requisito. Cada pedido bem-sucedido cria uma nova licitação; a quantidade depende do débito.\nRegistar ambiente, versão do código, volume inicial de dados, duração, concorrência, total de pedidos, média, p95, máximo, pedidos/segundo e taxa de erros. Guardar os resultados do Runner como evidência. Fazer um aquecimento separado e identificar se foi excluído da medição.\nO limite individual não substitui a análise de p95/débito/erros sob carga. Não há resultados de desempenho medidos incluídos neste ficheiro.\nSe 'responsividade' significar adaptação visual a telemóvel/tablet/desktop, isso deve ser testado no frontend num browser; Postman não avalia layouts.\n\n# Integração futura\nAs pastas podem ser incorporadas na coleção comum da equipa; copiar também as variáveis e os scripts de coleção. Não é necessário README separado."
+    "description": "# Execução\n1. Manter a API e o PostgreSQL de testes a executar; a migration CriarLicitacoes tem de estar aplicada.\n2. Importar esta coleção como substituição da anterior. Selecionar o ambiente onde já estão adminEmail e adminPalavraPasse válidos. baseUrl usa http://localhost:5040 por omissão.\n3. No Runner selecionar APENAS as pastas 00 e 01, uma iteração. Não é preciso preencher gestorEmail, operadorEmail, licitadorEmail, palavras-passe de teste, tokens ou IDs de artigos: a preparação gera e guarda tudo no ambiente.\n4. Cada execução completa cria três contas, dois artigos (um desativado) e uma licitação. Não remove dados. Usar apenas a base de testes. Não exportar o ambiente preenchido para o Git.\n5. Para repetir apenas pedidos individuais, reutilizar a preparação da execução atual enquanto as sessões forem válidas. Para repetir o cenário de revogação ou após reiniciar a API, voltar a executar 00. O pedido inicial gera um novo conjunto de contas e invalida as referências locais anteriores.\n\n# Contrato\nPOST /licitacoes associa um artigo, sem armazém, e só permite GestorStock Web. Os testes mantêm os estados HTTP e códigos de erro esperados; não aceitam falhas de autenticação como sucesso de criação. POST /utilizadores envia perfil como string, de acordo com a documentação da API. A preparação depende dessa funcionalidade; uma divergência do backend deve ser corrigida na issue responsável.\n\n# Desempenho e responsividade\nDepois de a preparação passar, selecionar APENAS a pasta 02 no Runner para 20 iterações sequenciais ou um ensaio Performance. Cada sucesso cria uma licitação. Não executar logins/criação de contas/revogação durante a medição de criação.\nmaxTempoRespostaMs=2000 é uma referência inicial configurável, não um requisito do professor. Medir média, p95, máximo, débito e erros; registar ambiente, duração, volume de dados, concorrência e versão do código. Para carga, começar com 1 utilizador virtual por 1 minuto e comparar com 5 por 1 minuto na base de testes. O limite por resposta não substitui estas métricas. Responsividade visual exige ensaios do frontend num browser.\n\n# Limites\nEsta coleção não cria o administrador inicial, não aplica migrations e não altera permissões da API. A preparação interrompe o Runner na primeira resposta inesperada. Resolver esse pedido antes de interpretar os testes seguintes. Não existe prova de persistência por GET /licitacoes nesta issue; essa prova pertence aos testes de repositório.\n"
   },
   "variable": [
     {
@@ -64,6 +64,54 @@
       "key": "maxTempoRespostaMs",
       "value": "2000",
       "type": "string"
+    },
+    {
+      "key": "adminEmail",
+      "value": "",
+      "type": "string",
+      "description": "Preencher no ambiente local do Postman. Não exportar credenciais."
+    },
+    {
+      "key": "adminPalavraPasse",
+      "value": "",
+      "type": "string",
+      "description": "Preencher no ambiente local do Postman. Não exportar credenciais."
+    },
+    {
+      "key": "gestorEmail",
+      "value": "",
+      "type": "string",
+      "description": "Preencher no ambiente local do Postman. Não exportar credenciais."
+    },
+    {
+      "key": "gestorPalavraPasse",
+      "value": "",
+      "type": "string",
+      "description": "Preencher no ambiente local do Postman. Não exportar credenciais."
+    },
+    {
+      "key": "operadorEmail",
+      "value": "",
+      "type": "string",
+      "description": "Preencher no ambiente local do Postman. Não exportar credenciais."
+    },
+    {
+      "key": "operadorPalavraPasse",
+      "value": "",
+      "type": "string",
+      "description": "Preencher no ambiente local do Postman. Não exportar credenciais."
+    },
+    {
+      "key": "licitadorEmail",
+      "value": "",
+      "type": "string",
+      "description": "Preencher no ambiente local do Postman. Não exportar credenciais."
+    },
+    {
+      "key": "licitadorPalavraPasse",
+      "value": "",
+      "type": "string",
+      "description": "Preencher no ambiente local do Postman. Não exportar credenciais."
     }
   ],
   "event": [
@@ -97,6 +145,653 @@
     }
   ],
   "item": [
+    {
+      "name": "00 — Preparação automática (executar primeiro)",
+      "description": "Requer apenas adminEmail/adminPalavraPasse no ambiente. Cria três contas com emails únicos e dois artigos. Se uma resposta de preparação falhar, interrompe o Runner; não transforma falhas em sucessos.",
+      "item": [
+        {
+          "name": "01 — Login administrador e preparar variáveis",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/sessoes",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"palavraPasse\": \"{{adminPalavraPasse}}\",\n  \"plataforma\": \"Web\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.name) throw new Error('Selecionar o ambiente que contém adminEmail e adminPalavraPasse.');",
+                  "for (const key of ['adminEmail','adminPalavraPasse']) {",
+                  "  if (!pm.variables.get(key)) throw new Error('Preencher apenas a credencial de administrador: '+key);",
+                  "}",
+                  "const runId = pm.variables.replaceIn('{{$guid}}');",
+                  "pm.environment.set('i034Execucao', runId);",
+                  "for (const role of ['gestor','operador','licitador']) {",
+                  "  pm.environment.set(role+'Email', 'i034.'+role+'.'+runId+'@example.test');",
+                  "  pm.environment.set(role+'PalavraPasse', 'I034!'+pm.variables.replaceIn('{{$guid}}'));",
+                  "}",
+                  "for (const key of ['tokenAdministradorWeb','tokenGestorWeb','tokenGestorMobile','tokenOperadorMobile','tokenLicitadorWeb','tokenGestorWebRevogar','gestorWebId','artigoAtivoId','artigoInativoId']) pm.environment.unset(key);",
+                  "pm.request.body.update(JSON.stringify({email:pm.variables.get('adminEmail'),palavraPasse:pm.variables.get('adminPalavraPasse'),plataforma:'Web'}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "  console.error('Preparação falhou neste pedido. Corrigir a resposta da API antes de continuar.');",
+                  "} else {",
+                  "",
+                  "const b=pm.response.json();",
+                  "let ok=false;",
+                  "pm.test('Sessão do perfil esperado',()=>{",
+                  "  pm.expect(b.utilizador.perfil).to.eql('Administrador');",
+                  "  pm.expect(b.utilizador.ativo).to.eql(true);",
+                  "  pm.expect(b.utilizador.id).to.be.a('string').and.match(/^[1-9][0-9]*$/);",
+                  "  pm.expect(b.accessToken).to.be.a('string').and.not.empty;",
+                  "  ok=true;",
+                  "});",
+                  "if(ok){pm.environment.set('tokenAdministradorWeb',b.accessToken);}",
+                  "else pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar GestorStock de teste desta execução",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/utilizadores",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{tokenAdministradorWeb}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Teste I034 GestorStock\",\n  \"email\": \"{{gestorEmail}}\",\n  \"palavraPasse\": \"{{gestorPalavraPasse}}\",\n  \"perfil\": \"GestorStock\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "  console.error('Preparação falhou neste pedido. Corrigir a resposta da API antes de continuar.');",
+                  "} else {",
+                  "",
+                  "pm.test('Conta ativa criada',()=>{const b=pm.response.json();pm.expect(b.id).to.be.a('string').and.match(/^[1-9][0-9]*$/);pm.expect(b.ativo).to.eql(true);});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar Operador de teste desta execução",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/utilizadores",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{tokenAdministradorWeb}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Teste I034 Operador\",\n  \"email\": \"{{operadorEmail}}\",\n  \"palavraPasse\": \"{{operadorPalavraPasse}}\",\n  \"perfil\": \"Operador\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "  console.error('Preparação falhou neste pedido. Corrigir a resposta da API antes de continuar.');",
+                  "} else {",
+                  "",
+                  "pm.test('Conta ativa criada',()=>{const b=pm.response.json();pm.expect(b.id).to.be.a('string').and.match(/^[1-9][0-9]*$/);pm.expect(b.ativo).to.eql(true);});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar Licitador de teste desta execução",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/utilizadores",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{tokenAdministradorWeb}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Teste I034 Licitador\",\n  \"email\": \"{{licitadorEmail}}\",\n  \"palavraPasse\": \"{{licitadorPalavraPasse}}\",\n  \"perfil\": \"Licitador\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "  console.error('Preparação falhou neste pedido. Corrigir a resposta da API antes de continuar.');",
+                  "} else {",
+                  "",
+                  "pm.test('Conta ativa criada',()=>{const b=pm.response.json();pm.expect(b.id).to.be.a('string').and.match(/^[1-9][0-9]*$/);pm.expect(b.ativo).to.eql(true);});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login GestorStock Web",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/sessoes",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{gestorEmail}}\",\n  \"palavraPasse\": \"{{gestorPalavraPasse}}\",\n  \"plataforma\": \"Web\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "  console.error('Preparação falhou neste pedido. Corrigir a resposta da API antes de continuar.');",
+                  "} else {",
+                  "",
+                  "const b=pm.response.json();",
+                  "let ok=false;",
+                  "pm.test('Sessão do perfil esperado',()=>{",
+                  "  pm.expect(b.utilizador.perfil).to.eql('GestorStock');",
+                  "  pm.expect(b.utilizador.ativo).to.eql(true);",
+                  "  pm.expect(b.utilizador.id).to.be.a('string').and.match(/^[1-9][0-9]*$/);",
+                  "  pm.expect(b.accessToken).to.be.a('string').and.not.empty;",
+                  "  ok=true;",
+                  "});",
+                  "if(ok){pm.environment.set('tokenGestorWeb',b.accessToken);pm.environment.set('gestorWebId',b.utilizador.id);}",
+                  "else pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login GestorStock Mobile",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/sessoes",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{gestorEmail}}\",\n  \"palavraPasse\": \"{{gestorPalavraPasse}}\",\n  \"plataforma\": \"Mobile\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "  console.error('Preparação falhou neste pedido. Corrigir a resposta da API antes de continuar.');",
+                  "} else {",
+                  "",
+                  "const b=pm.response.json();",
+                  "let ok=false;",
+                  "pm.test('Sessão do perfil esperado',()=>{",
+                  "  pm.expect(b.utilizador.perfil).to.eql('GestorStock');",
+                  "  pm.expect(b.utilizador.ativo).to.eql(true);",
+                  "  pm.expect(b.utilizador.id).to.be.a('string').and.match(/^[1-9][0-9]*$/);",
+                  "  pm.expect(b.accessToken).to.be.a('string').and.not.empty;",
+                  "  ok=true;",
+                  "});",
+                  "if(ok){pm.environment.set('tokenGestorMobile',b.accessToken);}",
+                  "else pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Operador Mobile",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/sessoes",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{operadorEmail}}\",\n  \"palavraPasse\": \"{{operadorPalavraPasse}}\",\n  \"plataforma\": \"Mobile\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "  console.error('Preparação falhou neste pedido. Corrigir a resposta da API antes de continuar.');",
+                  "} else {",
+                  "",
+                  "const b=pm.response.json();",
+                  "let ok=false;",
+                  "pm.test('Sessão do perfil esperado',()=>{",
+                  "  pm.expect(b.utilizador.perfil).to.eql('Operador');",
+                  "  pm.expect(b.utilizador.ativo).to.eql(true);",
+                  "  pm.expect(b.utilizador.id).to.be.a('string').and.match(/^[1-9][0-9]*$/);",
+                  "  pm.expect(b.accessToken).to.be.a('string').and.not.empty;",
+                  "  ok=true;",
+                  "});",
+                  "if(ok){pm.environment.set('tokenOperadorMobile',b.accessToken);}",
+                  "else pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Licitador Web",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/sessoes",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{licitadorEmail}}\",\n  \"palavraPasse\": \"{{licitadorPalavraPasse}}\",\n  \"plataforma\": \"Web\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "  console.error('Preparação falhou neste pedido. Corrigir a resposta da API antes de continuar.');",
+                  "} else {",
+                  "",
+                  "const b=pm.response.json();",
+                  "let ok=false;",
+                  "pm.test('Sessão do perfil esperado',()=>{",
+                  "  pm.expect(b.utilizador.perfil).to.eql('Licitador');",
+                  "  pm.expect(b.utilizador.ativo).to.eql(true);",
+                  "  pm.expect(b.utilizador.id).to.be.a('string').and.match(/^[1-9][0-9]*$/);",
+                  "  pm.expect(b.accessToken).to.be.a('string').and.not.empty;",
+                  "  ok=true;",
+                  "});",
+                  "if(ok){pm.environment.set('tokenLicitadorWeb',b.accessToken);}",
+                  "else pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login GestorStock Web — sessão extra para revogar",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/sessoes",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{gestorEmail}}\",\n  \"palavraPasse\": \"{{gestorPalavraPasse}}\",\n  \"plataforma\": \"Web\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "  console.error('Preparação falhou neste pedido. Corrigir a resposta da API antes de continuar.');",
+                  "} else {",
+                  "",
+                  "const b=pm.response.json();",
+                  "let ok=false;",
+                  "pm.test('Sessão do perfil esperado',()=>{",
+                  "  pm.expect(b.utilizador.perfil).to.eql('GestorStock');",
+                  "  pm.expect(b.utilizador.ativo).to.eql(true);",
+                  "  pm.expect(b.utilizador.id).to.be.a('string').and.match(/^[1-9][0-9]*$/);",
+                  "  pm.expect(b.accessToken).to.be.a('string').and.not.empty;",
+                  "  ok=true;",
+                  "});",
+                  "if(ok){pm.environment.set('tokenGestorWebRevogar',b.accessToken);}",
+                  "else pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar artigo ativo",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/catalogo/artigos",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{tokenGestorWeb}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"I034 ativo {{i034Execucao}}\",\n  \"descricao\": \"Dados de teste Postman I034\",\n  \"unidade\": \"Quilograma\",\n  \"nivelMinimoStock\": \"0\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "  console.error('Preparação falhou neste pedido. Corrigir a resposta da API antes de continuar.');",
+                  "} else {",
+                  "",
+                  "const b=pm.response.json();let ok=false;",
+                  "pm.test('Artigo criado e ativo',()=>{pm.expect(b.id).to.be.a('string').and.match(/^[1-9][0-9]*$/);pm.expect(b.ativo).to.eql(true);pm.expect(b.unidade).to.eql('Quilograma');ok=true;});",
+                  "if(ok)pm.environment.set('artigoAtivoId',b.id);else pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar artigo para desativar",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/catalogo/artigos",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{tokenGestorWeb}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"I034 para desativar {{i034Execucao}}\",\n  \"descricao\": \"Dados de teste Postman I034\",\n  \"unidade\": \"Quilograma\",\n  \"nivelMinimoStock\": \"0\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "  console.error('Preparação falhou neste pedido. Corrigir a resposta da API antes de continuar.');",
+                  "} else {",
+                  "",
+                  "const b=pm.response.json();let ok=false;",
+                  "pm.test('Artigo criado e ativo',()=>{pm.expect(b.id).to.be.a('string').and.match(/^[1-9][0-9]*$/);pm.expect(b.ativo).to.eql(true);pm.expect(b.unidade).to.eql('Quilograma');ok=true;});",
+                  "if(ok)pm.environment.set('artigoInativoId',b.id);else pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Desativar segundo artigo",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/catalogo/artigos/{{artigoInativoId}}/estado",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{tokenGestorWeb}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ativo\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "  console.error('Preparação falhou neste pedido. Corrigir a resposta da API antes de continuar.');",
+                  "} else {",
+                  "pm.test('Artigo inativo',()=>pm.expect(pm.response.json().ativo).to.eql(false));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
     {
       "name": "01 — Testes funcionais e autorização",
       "item": [

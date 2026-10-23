@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DockIn.Api.Controllers;
 
-[ApiController, Route("utilizadores"), Authorize(Policy = "AdministradorWeb")]
+[ApiController, Route("utilizadores"), Authorize(Policy = "Administrador")]
 public class UtilizadoresController(IUtilizadorServico servico)
     : ControllerBase
 {
