@@ -22,6 +22,11 @@ public sealed class LoteConfig : IEntityTypeConfiguration<Lote>
         builder.HasAlternateKey(lote => new { lote.ArtigoId, lote.Referencia })
             .HasName("ux_lote_artigo_referencia");
 
+        builder.HasOne<Armazem>()
+            .WithMany()
+            .HasForeignKey(lote => lote.ArmazemId)
+            .OnDelete(DeleteBehavior.NoAction);
+
         builder.HasOne<Artigo>()
             .WithMany()
             .HasForeignKey(lote => lote.ArtigoId)

@@ -224,6 +224,10 @@ namespace DockIn.Infrastructure.Persistence.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<long>("ArmazemId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("armazem_id");
+
                     b.Property<long>("ArtigoId")
                         .HasColumnType("bigint")
                         .HasColumnName("artigo_id");
@@ -242,6 +246,9 @@ namespace DockIn.Infrastructure.Persistence.Migrations
 
                     b.HasAlternateKey("ArtigoId", "Referencia")
                         .HasName("ux_lote_artigo_referencia");
+
+                    b.HasIndex("ArmazemId")
+                        .HasDatabaseName("ix_lote_armazem_id");
 
                     b.ToTable("lote", "public", t =>
                         {
@@ -326,6 +333,13 @@ namespace DockIn.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("DockIn.Domain.Models.Lote", b =>
                 {
+                    b.HasOne("DockIn.Domain.Models.Armazem", null)
+                        .WithMany()
+                        .HasForeignKey("ArmazemId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_lote_armazem_armazem_id");
+
                     b.HasOne("DockIn.Domain.Models.Artigo", null)
                         .WithMany()
                         .HasForeignKey("ArtigoId")

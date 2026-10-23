@@ -102,6 +102,15 @@ public class StockLocalizacao
 
         Quantidade -= quantidade;
         destino.Quantidade += quantidade;
+
+        AvancarVersao();
+        destino.AvancarVersao();
+    }
+
+    // O EF só compara o Versao no UPDATE; quem o faz subir é o domínio, sempre que a quantidade muda.
+    private void AvancarVersao()
+    {
+        Versao++;
     }
 
     // O movimento é criado antes de alterar a quantidade, para que uma recusa não deixe o stock alterado.
@@ -113,6 +122,8 @@ public class StockLocalizacao
     {
         var operacao = OperacaoStock.Criar(Id, utilizadorId, tipo, quantidadeResultante, justificacao, agora);
         Quantidade = quantidadeResultante;
+        AvancarVersao();
+
         return operacao;
     }
 
