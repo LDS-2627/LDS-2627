@@ -1,4 +1,5 @@
 namespace DockIn.Application.Models.Consultas;
+
 public sealed record FiltroInventario
 {
     public long? ArmazemId { get; init; }

@@ -2,8 +2,8 @@
 using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos.Alertas;
 using DockIn.Application.Interfaces;
-using DockIn.Domain.Models;
 using DockIn.Application.Models.Consultas;
+using DockIn.Domain.Models;
 
 namespace DockIn.Application.Service;
 
@@ -99,8 +99,8 @@ public sealed class ConsultaValidadesService(
             pagina.AntecedenciaDias,
             pagina.IncluirExpirados,
             pagina.IncluirQuantidadeZero);
-    }        
-        
+    }
+
     //         Verifica se o número e o tamanho da página são válidos.
     private static void ValidarPaginacao(FiltroValidadesDto filtro)
     {

@@ -2,8 +2,8 @@ using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos.Alertas;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
-using DockIn.Application.Service;
 using DockIn.Application.Models.Consultas;
+using DockIn.Application.Service;
 using Moq;
 
 namespace DockIn.Application.UnitTests;
