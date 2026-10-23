@@ -1,8 +1,15 @@
-# I028 — Testes Postman de alertas de validade
+# I028 — Alertas de validade
 
-1. Iniciar a API e importar `postman_collection.json` no Postman.
-2. Configurar `baseUrl` e os tokens de sessão nas variáveis da coleção. Os tokens têm de corresponder a sessões válidas, exceto `tokenInvalido`.
-3. Executar os pedidos. O contrato devolve `classificacao` (`Expirado` ou `Proximo`), **não** a propriedade `expirado`.
-4. Para os testes C#, executar `dotnet test DockIn.Backend.sln` a partir da pasta `DockIn.Backend`.
+Importar `postman_collection.json` no Postman e configurar `baseUrl` e os tokens de acesso das contas de teste. Executar a API e garantir dados de validade adequados aos cenários antes de correr a coleção.
 
-**Nota:** Não foi possível executar `dotnet test` neste ambiente, por ausência do SDK .NET. Os testes Postman também requerem uma API em execução.
+## Testes C# da I028
+
+A partir de `DockIn.Backend`, executar:
+
+```powershell
+dotnet test DockIn.Backend.sln --filter "FullyQualifiedName~ConsultaValidades|FullyQualifiedName~PoliticaValidade|FullyQualifiedName~ValidadesHttp"
+```
+
+Os testes de integração PostgreSQL dependem de Docker/Testcontainers e das migrations necessárias ao esquema. Este pacote mantém os projetos de testes das restantes issues para preservar as dependências.
+
+A compilação e execução não foram verificadas neste ambiente.
