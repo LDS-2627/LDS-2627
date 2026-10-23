@@ -42,7 +42,10 @@ public sealed class ConsultaValidadesService(
             TamanhoPagina = filtro.TamanhoPagina
         };
 
-        return await repository.ConsultarAsync(politica, filtroInventario, cancellationToken);
+        return await repository.ConsultarAsync(
+            politica, 
+            filtroInventario, 
+            cancellationToken);
     }
 
   

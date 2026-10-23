@@ -45,7 +45,7 @@ public static class ValidadesContrato
                 Validade: item.Validade,
                 ArmazemId: item.ArmazemId.ToString(cultura),
                 LocalizacaoId: item.LocalizacaoId.ToString(cultura),
-                CodigoLocalizacao: string.Empty,
+                CodigoLocalizacao: item.CodigoLocalizacao,
                 Unidade: item.Unidade.ToString(),
                 Quantidade: item.Quantidade.ToString(cultura),
                 Classificacao: item.Expirado ? "Expirado" : "Proximo"

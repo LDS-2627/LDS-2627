@@ -57,7 +57,7 @@ public sealed class ValidadesHttpTests : IDisposable
         Assert.Equal("1.250", item.GetProperty("quantidade").GetString());
         Assert.Equal("101", item.GetProperty("localizacaoId").GetString());
         Assert.Equal("Expirado", item.GetProperty("classificacao").GetString());
-        Assert.Equal("", item.GetProperty("codigoLocalizacao").GetString());
+        Assert.Equal("LOC-101", item.GetProperty("codigoLocalizacao").GetString());
         Assert.False(item.TryGetProperty("expirado", out _));
         repo.VerifyAll();
     }
@@ -111,7 +111,7 @@ public sealed class ValidadesHttpTests : IDisposable
         var lote = new ValidadeResultado(
             9007199254740993, 100, "Farinha", "L1",
             politica.DataReferencia.AddDays(-1),
-            10, 101, DockIn.Domain.Enums.UnidadeMedida.Quilograma, 1.250m, true);
+            10, 101, "LOC-101", DockIn.Domain.Enums.UnidadeMedida.Quilograma, 1.250m, true);
 
         return new PaginaValidades(
             [lote], filtro.NumeroPagina, filtro.TamanhoPagina,

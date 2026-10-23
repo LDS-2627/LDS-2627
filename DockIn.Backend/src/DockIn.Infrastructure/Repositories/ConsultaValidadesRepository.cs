@@ -135,6 +135,7 @@ public sealed class ConsultaValidadesRepository(
                 x.Validade!.Value,
                 x.ArmazemId,
                 x.LocalizacaoId,
+                x.Codigo,
                 x.Unidade,
                 x.Quantidade,
                 politica.Expirado(x.Validade.Value)))
