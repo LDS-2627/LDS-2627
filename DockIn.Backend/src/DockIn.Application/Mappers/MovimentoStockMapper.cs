@@ -16,7 +16,7 @@ public static class MovimentoStockMapper
             movimento.StockLocalizacaoId,
             movimento.UtilizadorId,
             Enum.Parse<TipoOperacaoStock>(movimento.Tipo),
-            movimento.QuantidadeNova,
+            movimento.QuantidadeResultante,
             null,
             movimento.Data);
     }

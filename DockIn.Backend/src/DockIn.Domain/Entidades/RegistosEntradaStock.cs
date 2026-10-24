@@ -9,6 +9,5 @@ public sealed record MovimentoEntrada(
     long StockLocalizacaoId,
     long UtilizadorId,
     string Tipo,
-    decimal QuantidadeAnterior,
-    decimal QuantidadeNova,
+    decimal QuantidadeResultante,
     DateTimeOffset Data);

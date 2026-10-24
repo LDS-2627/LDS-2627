@@ -30,7 +30,7 @@ public class EntradaStockServiceTestes
             .ReturnsAsync(new LoteEntrada(9, 5, 1, "LOTE-01", new DateOnly(2027, 1, 30)));
         tx.Setup(x => x.ObterOuCriarStockAsync(101, 9, ct)).ReturnsAsync(new StockEntrada(10, 2, 3m));
         tx.Setup(x => x.GuardarEntradaAsync(new StockEntrada(10, 2, 3m), 5.5m, 7, Agora, ct))
-            .ReturnsAsync(new MovimentoEntrada(29, 10, 7, "Entrada", 3m, 5.5m, Agora));
+            .ReturnsAsync(new MovimentoEntrada(29, 10, 7, "Entrada", 5.5m, Agora));
         tx.Setup(x => x.ConfirmarAsync(ct)).Returns(Task.CompletedTask);
         tx.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
         service = new(repo.Object, operador.Object, new Relogio());

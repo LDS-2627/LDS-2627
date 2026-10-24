@@ -31,7 +31,7 @@ public sealed class EntradaStockRepository(IConfiguration configuration) : IEntr
         await using var connection = CriarLigacao();
         await connection.OpenAsync(ct);
         await using var command = new NpgsqlCommand("""
-            SELECT id, stock_localizacao_id, utilizador_id, tipo, quantidade_anterior, quantidade_nova, data
+            SELECT id, stock_localizacao_id, utilizador_id, tipo, quantidade_resultante, data
             FROM public.operacao_stock WHERE id = @id AND utilizador_id = @responsavel
             """, connection);
         command.Parameters.AddWithValue("id", id);
@@ -41,8 +41,8 @@ public sealed class EntradaStockRepository(IConfiguration configuration) : IEntr
     }
 
     private static MovimentoEntrada LerMovimento(NpgsqlDataReader r) => new(r.GetInt64(0), r.GetInt64(1),
-        r.GetInt64(2), r.GetString(3), r.GetDecimal(4), r.GetDecimal(5),
-        new DateTimeOffset(DateTime.SpecifyKind(r.GetDateTime(6), DateTimeKind.Utc)));
+        r.GetInt64(2), r.GetString(3), r.GetDecimal(4),
+        new DateTimeOffset(DateTime.SpecifyKind(r.GetDateTime(5), DateTimeKind.Utc)));
 
     private sealed class Transacao(NpgsqlConnection connection, NpgsqlTransaction transaction,
         IConfiguration configuration) : ITransacaoEntradaStock
@@ -136,12 +136,12 @@ public sealed class EntradaStockRepository(IConfiguration configuration) : IEntr
             }
             await using var inserir = Command("""
                 INSERT INTO public.operacao_stock
-                (stock_localizacao_id, utilizador_id, tipo, quantidade_anterior, quantidade_nova, justificacao, data)
-                VALUES (@stock, @responsavel, 'Entrada', @anterior, @nova, NULL, @data) RETURNING id
-                """, ("stock", stock.Id), ("responsavel", responsavelId), ("anterior", stock.Quantidade),
-                ("nova", novaQuantidade), ("data", data.ToUniversalTime()));
+                (stock_localizacao_id, utilizador_id, tipo, quantidade_resultante, justificacao, data)
+                VALUES (@stock, @responsavel, 'Entrada', @resultante, NULL, @data) RETURNING id
+                """, ("stock", stock.Id), ("responsavel", responsavelId),
+                ("resultante", novaQuantidade), ("data", data.ToUniversalTime()));
             var id = (long)(await inserir.ExecuteScalarAsync(ct))!;
-            return new(id, stock.Id, responsavelId, "Entrada", stock.Quantidade, novaQuantidade, data.ToUniversalTime());
+            return new(id, stock.Id, responsavelId, "Entrada", novaQuantidade, data.ToUniversalTime());
         }
         public Task ConfirmarAsync(CancellationToken ct) => transaction.CommitAsync(ct);
         public async ValueTask DisposeAsync()

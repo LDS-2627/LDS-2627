@@ -13,11 +13,13 @@ public class SaidaService : ISaidaStock
 {
     private readonly IInventarioRepository _repository;
     private readonly IOperadorEntradaAtual _entradaAtual;
+    private readonly TimeProvider _relogio;
 
-    public SaidaService(IInventarioRepository repository, IOperadorEntradaAtual entradaAtual)
+    public SaidaService(IInventarioRepository repository, IOperadorEntradaAtual entradaAtual, TimeProvider relogio)
     {
         _repository = repository;
         _entradaAtual = entradaAtual;
+        _relogio = relogio;
     }
 
     public async Task<MovimentoStockDto> RegistarSaidaAsync(RegistarSaidaDto dto)
@@ -60,7 +62,7 @@ public class SaidaService : ISaidaStock
                 lote,
                 artigo,
                 id,
-                DateTimeOffset.UtcNow);
+                _relogio.GetUtcNow());
         }
         catch (ArgumentException exception)
         {
