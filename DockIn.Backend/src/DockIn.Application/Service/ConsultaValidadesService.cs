@@ -1,4 +1,3 @@
-
 using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos.Alertas;
 using DockIn.Application.Interfaces;
@@ -21,7 +20,6 @@ public sealed class ConsultaValidadesService(
         ValidarPaginacao(filtro);
         ValidarIdentificadores(filtro);
 
-  
         var dataReferencia = DateOnly.FromDateTime(relogio.GetUtcNow().UtcDateTime);
         var politica = new PoliticaValidade
         {
@@ -43,12 +41,11 @@ public sealed class ConsultaValidadesService(
         };
 
         return await repository.ConsultarAsync(
-            politica, 
-            filtroInventario, 
+            politica,
+            filtroInventario,
             cancellationToken);
     }
 
-  
     private static void ValidarPaginacao(FiltroValidadesDto filtro)
     {
         if (filtro.NumeroPagina < 1 ||

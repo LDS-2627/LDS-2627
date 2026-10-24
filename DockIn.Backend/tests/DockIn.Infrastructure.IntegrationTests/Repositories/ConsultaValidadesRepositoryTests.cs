@@ -21,7 +21,7 @@ public sealed class ConsultaValidadesRepositoryTests(ValidadesFixture fixture) :
         var repo = new ConsultaValidadesRepository(context);
         var pagina = await repo.ConsultarAsync(Politica, new FiltroInventario());
         Assert.Equal(4L, pagina.Total);
-        Assert.Equal(new long[] { 200, 200, 201, 202 }, pagina.Itens.Select(x => x.LoteId));
+        Assert.Equal(new long[] { 200, 206, 201, 202 }, pagina.Itens.Select(x => x.LoteId));
         Assert.Equal(new long[] { 101, 102, 101, 101 }, pagina.Itens.Select(x => x.LocalizacaoId));
         Assert.Equal(new[] { true, true, false, false }, pagina.Itens.Select(x => x.Expirado));
         Assert.Equal(1.250m, pagina.Itens[3].Quantidade);
@@ -53,7 +53,7 @@ public sealed class ConsultaValidadesRepositoryTests(ValidadesFixture fixture) :
             ArmazemId = 20,
             LocalizacaoId = 102,
             ArtigoId = 100,
-            LoteId = 200,
+            LoteId = 206,
             Pesquisa = "EXP"
         });
         Assert.Equal(1L, filtro.Total);
