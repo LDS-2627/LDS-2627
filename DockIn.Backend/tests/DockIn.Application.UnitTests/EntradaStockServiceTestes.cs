@@ -4,6 +4,7 @@ using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Stocks;
 using DockIn.Application.Servicos;
 using DockIn.Domain.Entidades;
+using DockIn.Domain.Enums;
 using Moq;
 namespace DockIn.Application.UnitTests;
 
@@ -15,7 +16,7 @@ public class EntradaStockServiceTestes
     private readonly EntradaStockService service;
     private readonly CancellationToken ct = CancellationToken.None;
     private static readonly DateTimeOffset Agora = new(2026, 10, 16, 12, 0, 0, TimeSpan.Zero);
-    private static RegistarEntradaStockDTO Pedido => new("101", "2.500", null,
+    private static RegistarEntradaStockDto Pedido => new("101", "2.500", null,
         new("5", "  LOTE-01  ", new DateOnly(2027, 1, 30)));
 
     public EntradaStockServiceTestes()
@@ -39,11 +40,14 @@ public class EntradaStockServiceTestes
     public async Task NovoLote_NormalizaReferenciaESomaEConfirma()
     {
         var resposta = await service.RegistarAsync(Pedido);
-        Assert.Equal("29", resposta.Id);
-        Assert.Equal("3", resposta.QuantidadeAnterior);
-        Assert.Equal("5.5", resposta.QuantidadeNova);
-        Assert.Equal("7", resposta.UtilizadorId);
-        Assert.EndsWith("Z", resposta.Data);
+        Assert.Equal(29, resposta.OperacaoStockId);
+        Assert.Equal(10, resposta.StockLocalizacaoId);
+        Assert.Equal(7, resposta.UtilizadorId);
+        Assert.Equal(TipoOperacaoStock.Entrada, resposta.Tipo);
+        Assert.Equal(5.5m, resposta.QuantidadeResultante);
+        Assert.Equal(Agora, resposta.Data);
+        Assert.Null(resposta.Justificacao);
+
         tx.Verify(x => x.ConfirmarAsync(ct), Times.Once);
         tx.Verify(x => x.DisposeAsync(), Times.Once);
     }

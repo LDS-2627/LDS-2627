@@ -1,0 +1,75 @@
+using System.Diagnostics;
+using DockIn.Application.DTOs;
+using DockIn.Application.Exceptions;
+using DockIn.Application.Interfaces.Auth;
+using DockIn.Application.Interfaces.Stocks;
+using DockIn.Application.Mappers;
+using DockIn.Domain.Exceptions;
+using DockIn.Domain.Models;
+
+namespace DockIn.Application.Service;
+
+public class SaidaService : ISaidaStock
+{
+    private readonly IInventarioRepository _repository;
+    private readonly IOperadorEntradaAtual _entradaAtual;
+
+    public SaidaService(IInventarioRepository repository, IOperadorEntradaAtual entradaAtual)
+    {
+        _repository = repository;
+        _entradaAtual = entradaAtual;
+    }
+
+    public async Task<MovimentoStockDto> RegistarSaidaAsync(RegistarSaidaDto dto)
+    {
+        long id = _entradaAtual.ExigirOperadorMobile();
+
+        if (dto == null)
+        {
+            throw new ArgumentNullException(nameof(dto));
+        }
+
+        Lote? lote = await _repository.ObterLoteAsync(dto.LoteId);
+        if (lote == null)
+        {
+            throw new KeyNotFoundException(nameof(dto.LoteId));
+        }
+
+        Artigo? artigo = await _repository.ObterArtigoAsync(lote.ArtigoId);
+        if (artigo == null)
+        {
+            throw new KeyNotFoundException(nameof(artigo));
+        }
+
+        Localizacao? localizacao = await _repository.ObterLocalizacaoAsync(dto.LocalizacaoId);
+        if (localizacao == null)
+        {
+            throw new KeyNotFoundException(nameof(dto.LocalizacaoId));
+        }
+
+        StockLocalizacao? stock = await _repository.ObterStockAsync(localizacao, lote);
+        if (stock == null)
+        {
+            throw new PedidoInvalidoException(nameof(stock));
+        }
+
+        OperacaoStock movimento;
+        try
+        {
+            movimento = stock.RegistarSaida(dto.Quantidade,
+                lote,
+                artigo,
+                id,
+                DateTimeOffset.UtcNow);
+        }
+        catch (ArgumentException exception)
+        {
+            throw new PedidoInvalidoException(exception.Message);
+        }
+
+        _repository.AdicionarMovimento(movimento);
+        await _repository.GuardarAsync();
+
+        return movimento.ToDto();
+    }
+}

@@ -14,7 +14,7 @@ public sealed class EntradaStockService(
     IOperadorEntradaAtual operador,
     TimeProvider relogio) : IEntradaStockService
 {
-    public async Task<MovimentoStockDTO> RegistarAsync(RegistarEntradaStockDTO pedido, CancellationToken ct = default)
+    public async Task<MovimentoStockDto> RegistarAsync(RegistarEntradaStockDto pedido, CancellationToken ct = default)
     {
         var responsavel = operador.ExigirOperadorMobile();
         if (responsavel <= 0)
@@ -101,17 +101,17 @@ public sealed class EntradaStockService(
         }
 
         var movimento = await transacao.GuardarEntradaAsync(stock, novaQuantidade, responsavel, agora, ct);
-        var resposta = MovimentoStockMapper.ToDTO(movimento);
+        var resposta = MovimentoStockMapper.ToDto(movimento);
         await transacao.ConfirmarAsync(ct);
         return resposta;
     }
 
-    public async Task<MovimentoStockDTO> ObterAsync(string id, CancellationToken ct = default)
+    public async Task<MovimentoStockDto> ObterAsync(string id, CancellationToken ct = default)
     {
         var responsavel = operador.ExigirOperadorMobile();
         var movimento = await repository.ObterMovimentoAsync(LerId(id), responsavel, ct)
             ?? throw new KeyNotFoundException("Movimento não encontrado.");
-        return MovimentoStockMapper.ToDTO(movimento);
+        return MovimentoStockMapper.ToDto(movimento);
     }
 
     private static long LerId(string? valor)

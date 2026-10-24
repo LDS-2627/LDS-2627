@@ -16,7 +16,7 @@ public sealed class OperadorEntradaHttp(IHttpContextAccessor accessor) : IOperad
         if (!user.IsInRole("Operador") || user.FindFirstValue("plataforma") != "Mobile")
             throw new AcessoNegadoException("Entrada reservada ao Operador no Mobile.");
         if (!long.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), NumberStyles.None,
-            CultureInfo.InvariantCulture, out var id) || id <= 0)
+                CultureInfo.InvariantCulture, out var id) || id <= 0)
             throw new UnauthorizedAccessException("Responsável inválido.");
         return id;
     }

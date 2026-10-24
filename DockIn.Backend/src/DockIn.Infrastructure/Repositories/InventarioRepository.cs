@@ -54,6 +54,11 @@ public class InventarioRepository : IInventarioRepository
         return stock;
     }
 
+    public void AdicionarMovimento(OperacaoStock movimento)
+    {
+        _context.Add(movimento);
+    }
+
     public async Task GuardarAsync()
     {
         try

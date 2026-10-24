@@ -1,15 +1,35 @@
-using System.Globalization;
 using DockIn.Application.DTOs;
 using DockIn.Domain.Entidades;
+using DockIn.Domain.Enums;
+using DockIn.Domain.Models;
+
 namespace DockIn.Application.Mappers;
 
 public static class MovimentoStockMapper
 {
-    public static MovimentoStockDTO ToDTO(MovimentoEntrada movimento) => new(
-        movimento.Id.ToString(CultureInfo.InvariantCulture),
-        movimento.StockLocalizacaoId.ToString(CultureInfo.InvariantCulture),
-        movimento.UtilizadorId.ToString(CultureInfo.InvariantCulture), movimento.Tipo,
-        movimento.QuantidadeAnterior.ToString("0.###", CultureInfo.InvariantCulture),
-        movimento.QuantidadeNova.ToString("0.###", CultureInfo.InvariantCulture), null,
-        movimento.Data.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'", CultureInfo.InvariantCulture));
+    // F012 (I031): o movimento ainda traz a quantidade anterior e a nova; a resultante é a nova.
+    public static MovimentoStockDto ToDto(this MovimentoEntrada movimento)
+    {
+        return new
+        (
+            movimento.Id,
+            movimento.StockLocalizacaoId,
+            movimento.UtilizadorId,
+            Enum.Parse<TipoOperacaoStock>(movimento.Tipo),
+            movimento.QuantidadeNova,
+            null,
+            movimento.Data);
+    }
+
+    public static MovimentoStockDto ToDto(this OperacaoStock movimento)
+    {
+        return new(
+            movimento.Id,
+            movimento.StockLocalizacaoId,
+            movimento.UtilizadorId,
+            movimento.Tipo,
+            movimento.QuantidadeResultante,
+            movimento.Justificacao,
+            movimento.Data);
+    }
 }
