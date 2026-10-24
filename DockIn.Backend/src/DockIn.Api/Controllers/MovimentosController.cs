@@ -40,9 +40,14 @@ public sealed class MovimentosController : ControllerBase
         return Ok(await _entradaService.ObterAsync(id, ct));
     }
 
-    [HttpPost("saida")]
+    [HttpPost("saidas")]
+    [ProducesResponseType(typeof(MovimentoStockDto), StatusCodes.Status201Created)]
     public async Task<ActionResult<MovimentoStockDto>> RetirarStock([FromBody] RegistarSaidaDto dto)
     {
-        return Ok(await _saidaStock.RegistarSaidaAsync(dto));
+        var movimento = await _saidaStock.RegistarSaidaAsync(dto);
+        return CreatedAtAction(nameof(Obter), new
+        {
+            id = movimento.OperacaoStockId
+        }, movimento);
     }
 }

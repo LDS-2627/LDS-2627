@@ -1,10 +1,8 @@
-using System.Diagnostics;
 using DockIn.Application.DTOs;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Interfaces.Stocks;
 using DockIn.Application.Mappers;
-using DockIn.Domain.Exceptions;
 using DockIn.Domain.Models;
 
 namespace DockIn.Application.Service;
@@ -34,25 +32,25 @@ public class SaidaService : ISaidaStock
         Lote? lote = await _repository.ObterLoteAsync(dto.LoteId);
         if (lote == null)
         {
-            throw new KeyNotFoundException(nameof(dto.LoteId));
+            throw new KeyNotFoundException("Lote não encontrado.");
         }
 
         Artigo? artigo = await _repository.ObterArtigoAsync(lote.ArtigoId);
         if (artigo == null)
         {
-            throw new KeyNotFoundException(nameof(artigo));
+            throw new KeyNotFoundException("Artigo não encontrado.");
         }
 
         Localizacao? localizacao = await _repository.ObterLocalizacaoAsync(dto.LocalizacaoId);
         if (localizacao == null)
         {
-            throw new KeyNotFoundException(nameof(dto.LocalizacaoId));
+            throw new KeyNotFoundException("Localização não encontrada.");
         }
 
         StockLocalizacao? stock = await _repository.ObterStockAsync(localizacao, lote);
         if (stock == null)
         {
-            throw new PedidoInvalidoException(nameof(stock));
+            throw new PedidoInvalidoException("O lote não existe nesta localização.");
         }
 
         OperacaoStock movimento;
