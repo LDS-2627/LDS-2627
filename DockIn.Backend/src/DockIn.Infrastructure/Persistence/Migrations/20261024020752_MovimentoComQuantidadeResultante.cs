@@ -61,55 +61,14 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                 column: "stock_localizacao_id");
         }
 
+        // A quantidade anterior não é guardada (modelo de dados v02, decisão do professor) e não se reconstrói:
+        // as alocações mudam o stock sem movimento. Repor uma aproximação criaria histórico falso.
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropIndex(
-                name: "ix_operacao_stock_stock_localizacao_id",
-                schema: "public",
-                table: "operacao_stock");
-
-            migrationBuilder.DropCheckConstraint(
-                name: "operacao_stock_quantidade_resultante_check",
-                schema: "public",
-                table: "operacao_stock");
-
-            migrationBuilder.AddColumn<decimal>(
-                name: "quantidade_anterior",
-                schema: "public",
-                table: "operacao_stock",
-                type: "numeric(18,3)",
-                nullable: false,
-                defaultValue: 0m);
-
-            migrationBuilder.AddColumn<decimal>(
-                name: "quantidade_nova",
-                schema: "public",
-                table: "operacao_stock",
-                type: "numeric(18,3)",
-                nullable: false,
-                defaultValue: 0m);
-
-            // A quantidade anterior não é conhecida: aproxima-se pela resultante.
-            migrationBuilder.Sql(
-                "UPDATE public.operacao_stock SET quantidade_nova = quantidade_resultante, quantidade_anterior = quantidade_resultante;");
-
-            migrationBuilder.DropColumn(
-                name: "quantidade_resultante",
-                schema: "public",
-                table: "operacao_stock");
-
-            migrationBuilder.AddCheckConstraint(
-                name: "operacao_stock_quantidade_anterior_check",
-                schema: "public",
-                table: "operacao_stock",
-                sql: "quantidade_anterior >= 0");
-
-            migrationBuilder.AddCheckConstraint(
-                name: "operacao_stock_quantidade_nova_check",
-                schema: "public",
-                table: "operacao_stock",
-                sql: "quantidade_nova >= 0");
+            throw new NotSupportedException(
+                "MovimentoComQuantidadeResultante é irreversível: a quantidade anterior dos movimentos não pode ser reposta. " +
+                "Restaure uma cópia de segurança da base de dados anterior à migração.");
         }
     }
 }

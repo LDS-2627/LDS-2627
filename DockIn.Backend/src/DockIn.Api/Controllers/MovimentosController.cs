@@ -1,3 +1,4 @@
+using DockIn.Api.Contracts;
 using DockIn.Application.DTOs;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Stocks;
@@ -21,8 +22,8 @@ public sealed class MovimentosController : ControllerBase
     }
 
     [HttpPost("entradas")]
-    [ProducesResponseType(typeof(MovimentoStockDto), StatusCodes.Status201Created)]
-    public async Task<ActionResult<MovimentoStockDto>> Registar(
+    [ProducesResponseType(typeof(MovimentoResposta), StatusCodes.Status201Created)]
+    public async Task<ActionResult<MovimentoResposta>> Registar(
         [FromBody] RegistarEntradaStockDto pedido,
         CancellationToken ct)
     {
@@ -30,24 +31,24 @@ public sealed class MovimentosController : ControllerBase
         return CreatedAtAction(nameof(Obter), new
         {
             id = movimento.OperacaoStockId
-        }, movimento);
+        }, movimento.ToResposta());
     }
 
     [HttpGet("{id}")]
-    [ProducesResponseType(typeof(MovimentoStockDto), StatusCodes.Status200OK)]
-    public async Task<ActionResult<MovimentoStockDto>> Obter([FromRoute] string id, CancellationToken ct)
+    [ProducesResponseType(typeof(MovimentoResposta), StatusCodes.Status200OK)]
+    public async Task<ActionResult<MovimentoResposta>> Obter([FromRoute] string id, CancellationToken ct)
     {
-        return Ok(await _entradaService.ObterAsync(id, ct));
+        return Ok((await _entradaService.ObterAsync(id, ct)).ToResposta());
     }
 
     [HttpPost("saidas")]
-    [ProducesResponseType(typeof(MovimentoStockDto), StatusCodes.Status201Created)]
-    public async Task<ActionResult<MovimentoStockDto>> RetirarStock([FromBody] RegistarSaidaDto dto)
+    [ProducesResponseType(typeof(MovimentoResposta), StatusCodes.Status201Created)]
+    public async Task<ActionResult<MovimentoResposta>> RetirarStock([FromBody] RegistarSaidaPedido pedido)
     {
-        var movimento = await _saidaStock.RegistarSaidaAsync(dto);
+        var movimento = await _saidaStock.RegistarSaidaAsync(pedido.ToDto());
         return CreatedAtAction(nameof(Obter), new
         {
             id = movimento.OperacaoStockId
-        }, movimento);
+        }, movimento.ToResposta());
     }
 }

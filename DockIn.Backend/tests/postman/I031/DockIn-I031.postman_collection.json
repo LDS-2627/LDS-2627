@@ -91,7 +91,7 @@
               "if (pm.response.code === 201) {",
               "  const m = pm.response.json();",
               "  pm.collectionVariables.set(\"movimentoId\", m.id);",
-              "  pm.test(\"IDs e quantidades são strings\", () => { pm.expect(m.id).to.be.a(\"string\"); pm.expect(m.quantidadeNova).to.be.a(\"string\"); });",
+              "  pm.test(\"IDs e quantidades são strings\", () => { pm.expect(m.id).to.be.a(\"string\"); pm.expect(m.quantidadeResultante).to.be.a(\"string\"); });",
               "  pm.test(\"Location aponta ao movimento\", () => pm.expect(pm.response.headers.get(\"Location\")).to.include(\"/movimentos/\" + m.id));",
               "  pm.test(\"Autor e instante do servidor\", () => { pm.expect(m.utilizadorId).to.match(/^[0-9]+$/); pm.expect(m.data).to.match(/Z$/); });",
               "}"

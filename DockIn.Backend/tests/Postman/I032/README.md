@@ -32,8 +32,12 @@ Se executares o SQL por `psql`, utiliza `-v ON_ERROR_STOP=1` para interromper em
 
 A coleção continua a consumir stock e termina com o lote 1/localização 1 a zero. Por isso, a consulta inicial não dispensa a reposição antes de repetir. As variáveis calculadas existem para permitir verificar a resposta contra o saldo real, não para aceitar uma recusa num cenário de sucesso.
 
+## Contrato
+
+- Os pedidos enviam `localizacaoId`, `loteId` e `quantidade` como strings, e a resposta devolve `id`, `stockLocalizacaoId`, `utilizadorId` e `quantidadeResultante` como strings, `tipo` como texto e `data` em UTC terminada em `Z` (documentação da API §1.1).
+- Quantidade zero, negativa ou com precisão a mais para a unidade dá 422 `ENTIDADE_IMPROCESSAVEL`.
+- Quantidade superior ao stock da localização dá 409 `CONFLITO` (caso `STOCK_INSUFICIENTE` do catálogo §11). O código específico no corpo depende do tratamento global de erros, que não pertence a esta issue.
+
 ## Limites
 
-As verificações de erro de quantidade mantêm o HTTP 422 atualmente produzido pelo serviço. O catálogo documental prevê 409 para `STOCK_INSUFICIENTE`; essa divergência deve ser alinhada entre implementação e contrato numa alteração própria, sem tornar os testes permissivos aos dois estados.
-
-A validação dos scripts da coleção não substitui a execução contra a API e PostgreSQL reais. A consulta do comprovativo (pedido 31) continua a exigir que `GET /movimentos/{id}` consiga ler movimentos de saída.
+A validação dos scripts da coleção não substitui a execução contra a API e PostgreSQL reais.

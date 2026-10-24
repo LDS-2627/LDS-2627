@@ -414,7 +414,7 @@
         "url": "{{baseUrl}}/movimentos/saidas",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"quantidade\": 1,\n  \"loteId\": 1,\n  \"localizacaoId\": 1\n}",
+          "raw": "{\n  \"quantidade\": \"1\",\n  \"loteId\": \"1\",\n  \"localizacaoId\": \"1\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -457,7 +457,7 @@
         "url": "{{baseUrl}}/movimentos/saidas",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"quantidade\": 1,\n  \"loteId\": 1,\n  \"localizacaoId\": 1\n}",
+          "raw": "{\n  \"quantidade\": \"1\",\n  \"loteId\": \"1\",\n  \"localizacaoId\": \"1\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -500,7 +500,7 @@
         "url": "{{baseUrl}}/movimentos/saidas",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"quantidade\": 0,\n  \"loteId\": 1,\n  \"localizacaoId\": 1\n}",
+          "raw": "{\n  \"quantidade\": \"0\",\n  \"loteId\": \"1\",\n  \"localizacaoId\": \"1\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -543,7 +543,7 @@
         "url": "{{baseUrl}}/movimentos/saidas",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"quantidade\": -1,\n  \"loteId\": 1,\n  \"localizacaoId\": 1\n}",
+          "raw": "{\n  \"quantidade\": \"-1\",\n  \"loteId\": \"1\",\n  \"localizacaoId\": \"1\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -586,7 +586,7 @@
         "url": "{{baseUrl}}/movimentos/saidas",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"quantidade\": 1.5,\n  \"loteId\": 1,\n  \"localizacaoId\": 1\n}",
+          "raw": "{\n  \"quantidade\": \"1.5\",\n  \"loteId\": \"1\",\n  \"localizacaoId\": \"1\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -629,7 +629,7 @@
         "url": "{{baseUrl}}/movimentos/saidas",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"quantidade\": 0.0001,\n  \"loteId\": 2,\n  \"localizacaoId\": 1\n}",
+          "raw": "{\n  \"quantidade\": \"0.0001\",\n  \"loteId\": \"2\",\n  \"localizacaoId\": \"1\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -639,14 +639,15 @@
       }
     },
     {
-      "name": "24 Acima do saldo consultado → 422",
+      "name": "24 Acima do saldo consultado → 409",
       "event": [
         {
           "listen": "test",
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('422 Unprocessable Entity', () => pm.response.to.have.status(422));"
+              "pm.test('409 Conflict (stock insuficiente)', () => pm.response.to.have.status(409));",
+              "pm.test('Código CONFLITO', () => pm.expect(pm.response.json().codigo).to.eql('CONFLITO'));"
             ]
           }
         },
@@ -681,7 +682,7 @@
         "url": "{{baseUrl}}/movimentos/saidas",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"quantidade\": {{quantidadeExcessiva}},\n  \"loteId\": 1,\n  \"localizacaoId\": 1\n}",
+          "raw": "{\n  \"quantidade\": \"{{quantidadeExcessiva}}\",\n  \"loteId\": \"1\",\n  \"localizacaoId\": \"1\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -724,7 +725,7 @@
         "url": "{{baseUrl}}/movimentos/saidas",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"quantidade\": 1,\n  \"loteId\": 2,\n  \"localizacaoId\": 2\n}",
+          "raw": "{\n  \"quantidade\": \"1\",\n  \"loteId\": \"2\",\n  \"localizacaoId\": \"2\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -767,7 +768,7 @@
         "url": "{{baseUrl}}/movimentos/saidas",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"quantidade\": 1,\n  \"loteId\": 999,\n  \"localizacaoId\": 1\n}",
+          "raw": "{\n  \"quantidade\": \"1\",\n  \"loteId\": \"999\",\n  \"localizacaoId\": \"1\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -810,7 +811,7 @@
         "url": "{{baseUrl}}/movimentos/saidas",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"quantidade\": 1,\n  \"loteId\": 1,\n  \"localizacaoId\": 999\n}",
+          "raw": "{\n  \"quantidade\": \"1\",\n  \"loteId\": \"1\",\n  \"localizacaoId\": \"999\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -835,13 +836,13 @@
               "  const r = pm.response.json();",
               "  pm.test('Location aponta para o movimento', () => pm.expect(pm.response.headers.get('Location')).to.include('/movimentos/'));",
               "  pm.test('Comprovativo da saída', () => {",
-              "    pm.expect(r.operacaoStockId).to.be.above(0);",
-              "    pm.expect([1, 'Saida']).to.include(r.tipo);",
-              "    pm.expect(String(r.utilizadorId)).to.eql(String(pm.collectionVariables.get('operadorId')));",
-              "    pm.expect(r.quantidadeResultante).to.eql(Number(pm.collectionVariables.get('saldoAposSaida')));",
-              "    pm.expect(r.data).to.be.a('string').and.not.empty;",
+              "    pm.expect(r.id).to.be.a('string').and.match(/^[1-9][0-9]*$/);",
+              "    pm.expect(r.tipo).to.eql('Saida');",
+              "    pm.expect(r.utilizadorId).to.eql(String(pm.collectionVariables.get('operadorId')));",
+              "    pm.expect(r.quantidadeResultante).to.eql(String(pm.collectionVariables.get('saldoAposSaida')));",
+              "    pm.expect(r.data).to.match(/Z$/);",
               "  });",
-              "  if (r.operacaoStockId > 0) pm.collectionVariables.set('movimentoId', r.operacaoStockId);",
+              "  if (/^[1-9][0-9]*$/.test(r.id)) pm.collectionVariables.set('movimentoId', r.id);",
               "  else pm.execution.setNextRequest(null);",
               "}"
             ]
@@ -869,7 +870,7 @@
         "url": "{{baseUrl}}/movimentos/saidas",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"quantidade\": {{quantidadeSaida}},\n  \"loteId\": 1,\n  \"localizacaoId\": 1\n}",
+          "raw": "{\n  \"quantidade\": \"{{quantidadeSaida}}\",\n  \"loteId\": \"1\",\n  \"localizacaoId\": \"1\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -890,8 +891,8 @@
               "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); } else {",
               "  const r = pm.response.json();",
               "  pm.test('Mesmo movimento e saldo', () => {",
-              "    pm.expect(r.operacaoStockId).to.eql(pm.collectionVariables.get('movimentoId'));",
-              "    pm.expect(r.quantidadeResultante).to.eql(Number(pm.collectionVariables.get('saldoAposSaida')));",
+              "    pm.expect(r.id).to.eql(pm.collectionVariables.get('movimentoId'));",
+              "    pm.expect(r.quantidadeResultante).to.eql(String(pm.collectionVariables.get('saldoAposSaida')));",
               "  });",
               "}"
             ]
@@ -926,7 +927,7 @@
               "if (pm.response.code !== 201) { pm.execution.setNextRequest(null); } else {",
               "  const r = pm.response.json();",
               "  const esperado = Math.round((Number(pm.collectionVariables.get('stockLitroInicial')) - Number(pm.collectionVariables.get('quantidadeLitro'))) * 1000) / 1000;",
-              "  pm.test('Saldo reduzido pela quantidade pedida', () => pm.expect(r.quantidadeResultante).to.eql(esperado));",
+              "  pm.test('Saldo reduzido pela quantidade pedida', () => pm.expect(r.quantidadeResultante).to.eql(String(esperado)));",
               "}"
             ]
           }
@@ -953,7 +954,7 @@
         "url": "{{baseUrl}}/movimentos/saidas",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"quantidade\": {{quantidadeLitro}},\n  \"loteId\": 2,\n  \"localizacaoId\": 1\n}",
+          "raw": "{\n  \"quantidade\": \"{{quantidadeLitro}}\",\n  \"loteId\": \"2\",\n  \"localizacaoId\": \"1\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -974,7 +975,7 @@
               "if (pm.response.code !== 201) { pm.execution.setNextRequest(null); } else {",
               "  const r = pm.response.json();",
               "  const esperado = Math.round((Number(pm.collectionVariables.get('stockInativoInicial')) - Number(pm.collectionVariables.get('quantidadeInativo'))) * 1000) / 1000;",
-              "  pm.test('Saldo reduzido pela quantidade pedida', () => pm.expect(r.quantidadeResultante).to.eql(esperado));",
+              "  pm.test('Saldo reduzido pela quantidade pedida', () => pm.expect(r.quantidadeResultante).to.eql(String(esperado)));",
               "}"
             ]
           }
@@ -1001,7 +1002,7 @@
         "url": "{{baseUrl}}/movimentos/saidas",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"quantidade\": {{quantidadeInativo}},\n  \"loteId\": 1,\n  \"localizacaoId\": 3\n}",
+          "raw": "{\n  \"quantidade\": \"{{quantidadeInativo}}\",\n  \"loteId\": \"1\",\n  \"localizacaoId\": \"3\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -1020,7 +1021,7 @@
             "exec": [
               "pm.test('201 Created', () => pm.response.to.have.status(201));",
               "if (pm.response.code !== 201) { pm.execution.setNextRequest(null); } else {",
-              "  pm.test('Resultante zero', () => pm.expect(pm.response.json().quantidadeResultante).to.eql(0));",
+              "  pm.test('Resultante zero', () => pm.expect(pm.response.json().quantidadeResultante).to.eql('0'));",
               "}"
             ]
           }
@@ -1047,7 +1048,7 @@
         "url": "{{baseUrl}}/movimentos/saidas",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"quantidade\": {{saldoAposSaida}},\n  \"loteId\": 1,\n  \"localizacaoId\": 1\n}",
+          "raw": "{\n  \"quantidade\": \"{{saldoAposSaida}}\",\n  \"loteId\": \"1\",\n  \"localizacaoId\": \"1\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -1057,14 +1058,15 @@
       }
     },
     {
-      "name": "35 Com a existência a zero, qualquer saída é recusada (saldo nunca negativo) → 422",
+      "name": "35 Com a existência a zero, qualquer saída é recusada (saldo nunca negativo) → 409",
       "event": [
         {
           "listen": "test",
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('422 Unprocessable Entity', () => pm.response.to.have.status(422));"
+              "pm.test('409 Conflict (stock insuficiente)', () => pm.response.to.have.status(409));",
+              "pm.test('Código CONFLITO', () => pm.expect(pm.response.json().codigo).to.eql('CONFLITO'));"
             ]
           }
         }
@@ -1090,7 +1092,7 @@
         "url": "{{baseUrl}}/movimentos/saidas",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"quantidade\": 1,\n  \"loteId\": 1,\n  \"localizacaoId\": 1\n}",
+          "raw": "{\n  \"quantidade\": \"1\",\n  \"loteId\": \"1\",\n  \"localizacaoId\": \"1\"\n}",
           "options": {
             "raw": {
               "language": "json"

@@ -195,7 +195,7 @@ public class SaidaServiceTestes
     [Fact]
     public async Task RegistarSaidaAsync_AcimaDoDisponivel_RecusaSemAlterar()
     {
-        await Assert.ThrowsAsync<PedidoInvalidoException>(() => _servico.RegistarSaidaAsync(Pedido(101m)));
+        await Assert.ThrowsAsync<ConflitoException>(() => _servico.RegistarSaidaAsync(Pedido(101m)));
 
         Assert.Equal(100m, _stock.Quantidade);
         Assert.Equal(0, _stock.Versao);

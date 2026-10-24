@@ -53,6 +53,12 @@ public class SaidaService : ISaidaStock
             throw new PedidoInvalidoException("O lote não existe nesta localização.");
         }
 
+        // Stock insuficiente é conflito com o estado atual (409), não pedido inválido (422).
+        if (dto.Quantidade > stock.Quantidade)
+        {
+            throw new ConflitoException("A quantidade é superior à disponível nesta localização.");
+        }
+
         OperacaoStock movimento;
         try
         {
