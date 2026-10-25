@@ -1,7 +1,16 @@
 {
   "ExpandedNodes": [
-    ""
+    "",
+    "\\DockIn.Backend",
+    "\\DockIn.Backend\\src",
+    "\\DockIn.Backend\\src\\DockIn.Api",
+    "\\DockIn.Backend\\src\\DockIn.Application",
+    "\\DockIn.Backend\\src\\DockIn.Application\\Abstractions",
+    "\\DockIn.Backend\\src\\DockIn.Domain",
+    "\\DockIn.Backend\\src\\DockIn.Domain\\Entities",
+    "\\DockIn.Backend\\src\\DockIn.Infrastructure",
+    "\\DockIn.Backend\\src\\DockIn.Infrastructure\\Persistence"
   ],
-  "SelectedNode": "\\DockIn.Backend.sln",
+  "SelectedNode": "\\DockIn.Backend\\src\\DockIn.Application\\Abstractions",
   "PreviewInSolutionExplorer": false
 }

@@ -16,7 +16,9 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\src\DockIn.Infrastructure\DockIn.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <None Update="Fixtures/DadosConsulta.sql" CopyToOutputDirectory="PreserveNewest" />
-    <None Update="Fixtures/DadosValidades.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -16,4 +16,7 @@
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\DockIn.Api\DockIn.Api.csproj" />
+  </ItemGroup>
 </Project>
