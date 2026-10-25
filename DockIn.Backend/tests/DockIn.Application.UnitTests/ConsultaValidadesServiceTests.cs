@@ -1,6 +1,6 @@
-using DockIn.Application.Interfaces;
 using DockIn.Application.Dtos.Alertas;
 using DockIn.Application.Exceptions;
+using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Models.Consultas;
 using DockIn.Application.Service;
