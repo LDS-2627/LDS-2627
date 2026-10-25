@@ -29,4 +29,17 @@ public sealed class AutorizacaoAtual(IHttpContextAccessor accessor) : IAutorizac
         }
     }
 
+    public void ExigirAlocacaoStock()
+    {
+        var user = accessor.HttpContext?.User;
+        if (user?.Identity?.IsAuthenticated != true)
+        {
+            throw new UnauthorizedAccessException("É necessário iniciar sessão.");
+        }
+
+        if (!user.IsInRole("GestorStock") || user.FindFirstValue("plataforma") != "Web")
+        {
+            throw new AcessoNegadoException("A alocação de stock exige GestorStock na Web.");
+        }
+    }
 }

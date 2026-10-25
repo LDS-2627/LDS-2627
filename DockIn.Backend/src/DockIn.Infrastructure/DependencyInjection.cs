@@ -1,5 +1,6 @@
 using DockIn.Application.Abstractions;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Service;
 using DockIn.Infrastructure.Authentication;
 using DockIn.Infrastructure.Persistence;
 using DockIn.Infrastructure.Repositories;
@@ -27,6 +28,9 @@ public static class DependencyInjection
         services.AddScoped<IConsultaExistenciasRepository, ConsultaExistenciasRepository>();
         services.AddScoped<IConsultaValidadesRepository, ConsultaValidadesRepository>();
 
+        services.AddScoped<IInventarioRepository, InventarioRepository>();
+        services.AddScoped<AdministradorInicial>();
+        
         services.AddMemoryCache();
         services.AddScoped<IPalavraPasseService, PalavraPasseService>();
         services.AddScoped<ITokenService, JwtTokenService>();
@@ -38,7 +42,8 @@ public static class DependencyInjection
     {
         var connectionString = configuration.GetConnectionString("DockIn");
         if (string.IsNullOrWhiteSpace(connectionString))
-            throw new InvalidOperationException("Configurar ConnectionStrings__DockIn antes de utilizar a base de dados.");
+            throw new InvalidOperationException(
+                "Configurar ConnectionStrings__DockIn antes de utilizar a base de dados.");
         return connectionString;
     }
 }

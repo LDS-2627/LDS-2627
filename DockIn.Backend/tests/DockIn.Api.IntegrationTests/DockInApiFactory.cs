@@ -41,6 +41,7 @@ public sealed class DockInApiFactory : WebApplicationFactory<Program>
                 ["Jwt:Key"] = ChaveTeste,
                 ["Jwt:Issuer"] = "TesteI024",
                 ["Jwt:Audience"] = "TesteI024",
+                ["BootstrapAdmin:Enabled"] = "false",
                 ["ConnectionStrings:DockIn"] = "Host=localhost;Database=nao_utilizada;Username=teste"
             }));
         return base.CreateHost(builder);

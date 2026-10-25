@@ -46,6 +46,11 @@ public sealed class EntradaStockService(
 
         var lote = loteId.HasValue ? await transacao.ObterLoteAsync(loteId.Value, ct)
             ?? throw new KeyNotFoundException("Lote não encontrado.") : null;
+        if (lote is not null && lote.ArmazemId != destino.ArmazemId)
+        {
+            throw new PedidoInvalidoException("A localização deve pertencer ao armazém do lote.");
+        }
+
         var artigoId = lote?.ArtigoId ?? artigoNovoId!.Value;
         var artigo = await transacao.ObterArtigoAsync(artigoId, ct)
             ?? throw new KeyNotFoundException("Artigo não encontrado.");
@@ -80,7 +85,7 @@ public sealed class EntradaStockService(
                 throw new ConflitoException("Referência já existente neste artigo; utilize loteId.");
             }
 
-            lote = await transacao.CriarLoteAsync(artigoId, referencia, novo.Validade, ct);
+            lote = await transacao.CriarLoteAsync(artigoId, destino.ArmazemId, referencia, novo.Validade, ct);
         }
 
         var stock = await transacao.ObterOuCriarStockAsync(localizacaoId, lote.Id, ct);
