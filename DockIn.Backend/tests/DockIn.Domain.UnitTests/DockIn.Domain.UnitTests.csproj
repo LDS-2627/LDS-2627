@@ -14,7 +14,4 @@
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\..\src\DockIn.Domain\DockIn.Domain.csproj" />
-  </ItemGroup>
 </Project>
