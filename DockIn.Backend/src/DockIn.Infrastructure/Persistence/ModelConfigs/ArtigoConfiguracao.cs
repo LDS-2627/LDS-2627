@@ -32,6 +32,10 @@ public sealed class ArtigoConfiguracao
             .HasConversion<string>()
             .IsRequired();
 
+        builder.Property(a => a.RequerValidade)
+            .HasColumnName("requer_validade")
+            .IsRequired();
+
         builder.Property(a => a.NivelMinimoStock)
             .HasColumnName("nivel_minimo_stock")
             .HasPrecision(18, 3)

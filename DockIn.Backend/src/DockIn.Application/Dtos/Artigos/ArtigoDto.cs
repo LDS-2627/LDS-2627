@@ -5,5 +5,6 @@ public sealed record ArtigoDto(
     string Nome,
     string? Descricao,
     string Unidade,
+    bool RequerValidade,
     string NivelMinimoStock,
     bool Ativo);

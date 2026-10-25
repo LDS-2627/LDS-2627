@@ -13,6 +13,8 @@ public class Artigo
 
     public UnidadeMedida Unidade { get; private set; }
 
+    public bool RequerValidade { get; private set; }
+
     public decimal NivelMinimoStock { get; private set; }
 
     public bool Ativo { get; private set; }
@@ -25,12 +27,14 @@ public class Artigo
         string nome,
         string? descricao,
         UnidadeMedida unidade,
+        bool requerValidade,
         decimal nivelMinimoStock)
     {
         var artigo = new Artigo
         {
             Ativo = true,
-            Unidade = unidade
+            Unidade = unidade,
+            RequerValidade = requerValidade
         };
 
         artigo.AlterarDados(nome, descricao);
@@ -69,6 +73,11 @@ public class Artigo
             NivelMinimoStock);
 
         Unidade = unidade;
+    }
+
+    public void AlterarExigenciaValidade(bool requerValidade)
+    {
+        RequerValidade = requerValidade;
     }
 
     public void Ativar()

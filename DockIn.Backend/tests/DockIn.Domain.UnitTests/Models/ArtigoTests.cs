@@ -7,18 +7,22 @@ namespace DockIn.Domain.UnitTests.Models;
 
 public class ArtigoTests
 {
-    [Fact]
-    public void Criar_ComDadosValidos_CriaArtigoAtivo()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Criar_ComDadosValidos_CriaArtigoAtivo(bool requerValidade)
     {
         var artigo = Artigo.Criar(
             "Parafuso",
             "Parafuso de aço",
             UnidadeMedida.Unidade,
+            requerValidade,
             10m);
 
         Assert.Equal("Parafuso", artigo.Nome);
         Assert.Equal("Parafuso de aço", artigo.Descricao);
         Assert.Equal(UnidadeMedida.Unidade, artigo.Unidade);
+        Assert.Equal(requerValidade, artigo.RequerValidade);
         Assert.Equal(10m, artigo.NivelMinimoStock);
         Assert.True(artigo.Ativo);
     }
@@ -34,6 +38,7 @@ public class ArtigoTests
                 nome!,
                 null,
                 UnidadeMedida.Unidade,
+                false,
                 10m));
     }
 
@@ -45,6 +50,7 @@ public class ArtigoTests
                 "Parafuso",
                 null,
                 UnidadeMedida.Unidade,
+                false,
                 -1m));
     }
 
@@ -93,6 +99,18 @@ public class ArtigoTests
     }
 
     [Fact]
+    public void AlterarExigenciaValidade_AtualizaIndicador()
+    {
+        var artigo = CriarArtigo();
+
+        artigo.AlterarExigenciaValidade(true);
+        Assert.True(artigo.RequerValidade);
+
+        artigo.AlterarExigenciaValidade(false);
+        Assert.False(artigo.RequerValidade);
+    }
+
+    [Fact]
     public void Desativar_ArtigoAtivo_FicaInativo()
     {
         var artigo = CriarArtigo();
@@ -119,6 +137,7 @@ public class ArtigoTests
             "Parafuso",
             null,
             UnidadeMedida.Unidade,
+            false,
             10m);
     }
 }

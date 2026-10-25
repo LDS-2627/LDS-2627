@@ -142,6 +142,7 @@ public sealed class LicitacaoRepositoryTests
             $"Artigo I034 {identificador}",
             null,
             UnidadeMedida.Quilograma,
+            false,
             0m);
 
         var gestor = Utilizador.Criar(

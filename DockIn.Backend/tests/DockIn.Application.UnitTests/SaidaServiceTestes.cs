@@ -19,7 +19,7 @@ public class SaidaServiceTestes
     private readonly Mock<TimeProvider> _relogio = new();
     private readonly SaidaService _servico;
 
-    private readonly Artigo _artigo = Artigo.Criar("Parafuso", null, UnidadeMedida.Unidade, 0m)
+    private readonly Artigo _artigo = Artigo.Criar("Parafuso", null, UnidadeMedida.Unidade, false, 0m)
         .ComId(1);
 
     private readonly Armazem _armazem = Armazem.Criar("Central", null)
@@ -205,7 +205,7 @@ public class SaidaServiceTestes
     [Fact]
     public async Task RegistarSaidaAsync_ArtigoEmLitro_AceitaTresCasasDecimais()
     {
-        var oleo = Artigo.Criar("Óleo", null, UnidadeMedida.Litro, 0m)
+        var oleo = Artigo.Criar("Óleo", null, UnidadeMedida.Litro, false, 0m)
             .ComId(2);
         var loteOleo = Lote.Criar(oleo, _armazem, "L-OLEO", null, CriacaoDoLote)
             .ComId(6);
@@ -227,7 +227,7 @@ public class SaidaServiceTestes
     [Fact]
     public async Task RegistarSaidaAsync_ArtigoEmLitro_RecusaQuatroCasasDecimais()
     {
-        var oleo = Artigo.Criar("Óleo", null, UnidadeMedida.Litro, 0m)
+        var oleo = Artigo.Criar("Óleo", null, UnidadeMedida.Litro, false, 0m)
             .ComId(2);
         var loteOleo = Lote.Criar(oleo, _armazem, "L-OLEO", null, CriacaoDoLote)
             .ComId(6);

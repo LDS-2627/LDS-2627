@@ -11,6 +11,7 @@ public class LoteTests
     private readonly Artigo _artigo = Artigo.Criar("Artigo",
             null,
             UnidadeMedida.Unidade,
+            false,
             0m)
         .ComId(5);
 

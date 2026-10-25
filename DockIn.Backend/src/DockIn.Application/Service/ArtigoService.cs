@@ -35,6 +35,7 @@ public sealed class ArtigoService : IArtigoService
             dto.Nome,
             dto.Descricao,
             unidade,
+            dto.RequerValidade,
             minimo);
 
         await _artigoRepository.AdicionarAsync(artigo);
@@ -111,6 +112,7 @@ public sealed class ArtigoService : IArtigoService
         await ValidarNomeDuplicadoAsync(dto.Nome, id);
 
         artigo.AlterarDados(dto.Nome, dto.Descricao);
+        artigo.AlterarExigenciaValidade(dto.RequerValidade);
 
         if (artigo.Unidade == unidade)
         {

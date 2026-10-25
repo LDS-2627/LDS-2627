@@ -19,7 +19,7 @@ public class AlocacaoStockTestes
     private readonly Mock<IInventarioRepository> repositorio = new(MockBehavior.Strict);
     private readonly AlocacaoStock servico;
 
-    private readonly Artigo artigo = Artigo.Criar("Parafuso", null, UnidadeMedida.Unidade, 0m)
+    private readonly Artigo artigo = Artigo.Criar("Parafuso", null, UnidadeMedida.Unidade, false, 0m)
         .ComId(1);
 
     private readonly Armazem armazem = Armazem.Criar("Central", null)
