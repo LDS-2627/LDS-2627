@@ -26,7 +26,8 @@ var app = builder.Build();
 if (app.Configuration.GetValue<bool>("BootstrapAdmin:Enabled"))
 {
     using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<AdministradorInicial>().CriarAsync();
+    await scope.ServiceProvider.GetRequiredService<AdministradorInicial>()
+        .CriarAsync();
 }
 
 app.UseMiddleware<ExcecoesMiddleware>();

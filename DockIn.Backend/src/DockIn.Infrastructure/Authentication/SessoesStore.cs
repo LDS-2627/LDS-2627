@@ -1,5 +1,6 @@
 using DockIn.Application.DTOs;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Auth;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace DockIn.Infrastructure.Authentication;

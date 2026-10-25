@@ -1,8 +1,10 @@
 using DockIn.Application.DTOs;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Stocks;
 using DockIn.Application.Servicos;
 using DockIn.Domain.Entidades;
+using DockIn.Domain.Enums;
 using Moq;
 namespace DockIn.Application.UnitTests;
 
@@ -14,7 +16,7 @@ public class EntradaStockServiceTestes
     private readonly EntradaStockService service;
     private readonly CancellationToken ct = CancellationToken.None;
     private static readonly DateTimeOffset Agora = new(2026, 10, 16, 12, 0, 0, TimeSpan.Zero);
-    private static RegistarEntradaStockDTO Pedido => new("101", "2.500", null,
+    private static RegistarEntradaStockDto Pedido => new("101", "2.500", null,
         new("5", "  LOTE-01  ", new DateOnly(2027, 1, 30)));
 
     public EntradaStockServiceTestes()
@@ -28,7 +30,7 @@ public class EntradaStockServiceTestes
             .ReturnsAsync(new LoteEntrada(9, 5, 1, "LOTE-01", new DateOnly(2027, 1, 30)));
         tx.Setup(x => x.ObterOuCriarStockAsync(101, 9, ct)).ReturnsAsync(new StockEntrada(10, 2, 3m));
         tx.Setup(x => x.GuardarEntradaAsync(new StockEntrada(10, 2, 3m), 5.5m, 7, Agora, ct))
-            .ReturnsAsync(new MovimentoEntrada(29, 10, 7, "Entrada", 3m, 5.5m, Agora));
+            .ReturnsAsync(new MovimentoEntrada(29, 10, 7, "Entrada", 5.5m, Agora));
         tx.Setup(x => x.ConfirmarAsync(ct)).Returns(Task.CompletedTask);
         tx.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
         service = new(repo.Object, operador.Object, new Relogio());
@@ -38,11 +40,14 @@ public class EntradaStockServiceTestes
     public async Task NovoLote_NormalizaReferenciaESomaEConfirma()
     {
         var resposta = await service.RegistarAsync(Pedido);
-        Assert.Equal("29", resposta.Id);
-        Assert.Equal("3", resposta.QuantidadeAnterior);
-        Assert.Equal("5.5", resposta.QuantidadeNova);
-        Assert.Equal("7", resposta.UtilizadorId);
-        Assert.EndsWith("Z", resposta.Data);
+        Assert.Equal(29, resposta.OperacaoStockId);
+        Assert.Equal(10, resposta.StockLocalizacaoId);
+        Assert.Equal(7, resposta.UtilizadorId);
+        Assert.Equal(TipoOperacaoStock.Entrada, resposta.Tipo);
+        Assert.Equal(5.5m, resposta.QuantidadeResultante);
+        Assert.Equal(Agora, resposta.Data);
+        Assert.Null(resposta.Justificacao);
+
         tx.Verify(x => x.ConfirmarAsync(ct), Times.Once);
         tx.Verify(x => x.DisposeAsync(), Times.Once);
     }

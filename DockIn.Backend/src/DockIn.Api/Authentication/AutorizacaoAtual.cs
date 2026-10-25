@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Auth;
 
 namespace DockIn.Api.Authentication;
 

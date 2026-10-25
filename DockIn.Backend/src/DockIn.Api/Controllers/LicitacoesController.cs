@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
-using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos.Licitacoes;
+using DockIn.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

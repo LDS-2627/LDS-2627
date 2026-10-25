@@ -1,6 +1,6 @@
-using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos.Licitacoes;
 using DockIn.Application.Exceptions;
+using DockIn.Application.Interfaces;
 using DockIn.Application.Mappers;
 using DockIn.Domain.Models;
 

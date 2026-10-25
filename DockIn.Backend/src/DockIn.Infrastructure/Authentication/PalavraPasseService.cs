@@ -1,4 +1,5 @@
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Auth;
 using DockIn.Domain.Entidades;
 using Microsoft.AspNetCore.Identity;
 
