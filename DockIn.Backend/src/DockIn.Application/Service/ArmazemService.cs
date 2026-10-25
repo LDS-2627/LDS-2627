@@ -1,9 +1,9 @@
 using System.Globalization;
-using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Armazem;
 using DockIn.Application.Exceptions;
-using DockIn.Application.Mapper;
+using DockIn.Application.Interfaces;
+using DockIn.Application.Mappers;
 using DockIn.Domain.Exceptions;
 using DockIn.Domain.Models;
 

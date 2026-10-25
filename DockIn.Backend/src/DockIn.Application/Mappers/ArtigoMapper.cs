@@ -11,12 +11,14 @@ public static class ArtigoMapper
         string nome,
         string? descricao,
         UnidadeMedida unidade,
+        bool requerValidade,
         decimal nivelMinimoStock)
     {
         return Artigo.Criar(
             nome,
             descricao,
             unidade,
+            requerValidade,
             nivelMinimoStock);
     }
 
@@ -27,6 +29,7 @@ public static class ArtigoMapper
             artigo.Nome,
             artigo.Descricao,
             artigo.Unidade.ToString(),
+            artigo.RequerValidade,
             artigo.NivelMinimoStock.ToString(
                 "0.###",
                 CultureInfo.InvariantCulture),

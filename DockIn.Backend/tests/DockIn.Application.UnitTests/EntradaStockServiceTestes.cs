@@ -1,8 +1,10 @@
 using DockIn.Application.DTOs;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Stocks;
 using DockIn.Application.Servicos;
 using DockIn.Domain.Entidades;
+using DockIn.Domain.Enums;
 using Moq;
 namespace DockIn.Application.UnitTests;
 
@@ -14,21 +16,21 @@ public class EntradaStockServiceTestes
     private readonly EntradaStockService service;
     private readonly CancellationToken ct = CancellationToken.None;
     private static readonly DateTimeOffset Agora = new(2026, 10, 16, 12, 0, 0, TimeSpan.Zero);
-    private static RegistarEntradaStockDTO Pedido => new("101", "2.500", null,
+    private static RegistarEntradaStockDto Pedido => new("101", "2.500", null,
         new("5", "  LOTE-01  ", new DateOnly(2027, 1, 30)));
 
     public EntradaStockServiceTestes()
     {
         operador.Setup(x => x.ExigirOperadorMobile()).Returns(7);
         repo.Setup(x => x.IniciarAsync(ct)).ReturnsAsync(tx.Object);
-        tx.Setup(x => x.ObterDestinoAsync(101, ct)).ReturnsAsync(new DestinoParaEntrada(true, true));
+        tx.Setup(x => x.ObterDestinoAsync(101, ct)).ReturnsAsync(new DestinoParaEntrada(1, true, true));
         tx.Setup(x => x.ObterArtigoAsync(5, ct)).ReturnsAsync(new ArtigoParaEntrada(5, "Litro", true, true));
         tx.Setup(x => x.ExisteReferenciaAsync(5, "LOTE-01", ct)).ReturnsAsync(false);
-        tx.Setup(x => x.CriarLoteAsync(5, "LOTE-01", new DateOnly(2027, 1, 30), ct))
-            .ReturnsAsync(new LoteEntrada(9, 5, "LOTE-01", new DateOnly(2027, 1, 30)));
+        tx.Setup(x => x.CriarLoteAsync(5, 1, "LOTE-01", new DateOnly(2027, 1, 30), ct))
+            .ReturnsAsync(new LoteEntrada(9, 5, 1, "LOTE-01", new DateOnly(2027, 1, 30)));
         tx.Setup(x => x.ObterOuCriarStockAsync(101, 9, ct)).ReturnsAsync(new StockEntrada(10, 2, 3m));
         tx.Setup(x => x.GuardarEntradaAsync(new StockEntrada(10, 2, 3m), 5.5m, 7, Agora, ct))
-            .ReturnsAsync(new MovimentoEntrada(29, 10, 7, "Entrada", 3m, 5.5m, Agora));
+            .ReturnsAsync(new MovimentoEntrada(29, 10, 7, "Entrada", 5.5m, Agora));
         tx.Setup(x => x.ConfirmarAsync(ct)).Returns(Task.CompletedTask);
         tx.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
         service = new(repo.Object, operador.Object, new Relogio());
@@ -38,11 +40,14 @@ public class EntradaStockServiceTestes
     public async Task NovoLote_NormalizaReferenciaESomaEConfirma()
     {
         var resposta = await service.RegistarAsync(Pedido);
-        Assert.Equal("29", resposta.Id);
-        Assert.Equal("3", resposta.QuantidadeAnterior);
-        Assert.Equal("5.5", resposta.QuantidadeNova);
-        Assert.Equal("7", resposta.UtilizadorId);
-        Assert.EndsWith("Z", resposta.Data);
+        Assert.Equal(29, resposta.OperacaoStockId);
+        Assert.Equal(10, resposta.StockLocalizacaoId);
+        Assert.Equal(7, resposta.UtilizadorId);
+        Assert.Equal(TipoOperacaoStock.Entrada, resposta.Tipo);
+        Assert.Equal(5.5m, resposta.QuantidadeResultante);
+        Assert.Equal(Agora, resposta.Data);
+        Assert.Null(resposta.Justificacao);
+
         tx.Verify(x => x.ConfirmarAsync(ct), Times.Once);
         tx.Verify(x => x.DisposeAsync(), Times.Once);
     }
@@ -50,10 +55,26 @@ public class EntradaStockServiceTestes
     public async Task LoteExistente_ResolveArtigoSemCriarLote()
     {
         tx.Setup(x => x.ObterLoteAsync(9, ct))
-            .ReturnsAsync(new LoteEntrada(9, 5, "LOTE-01", new DateOnly(2027, 1, 30)));
+            .ReturnsAsync(new LoteEntrada(9, 5, 1, "LOTE-01", new DateOnly(2027, 1, 30)));
         await service.RegistarAsync(new("101", "2.5", "9"));
-        tx.Verify(x => x.CriarLoteAsync(It.IsAny<long>(), It.IsAny<string>(), It.IsAny<DateOnly?>(), ct), Times.Never);
+        tx.Verify(x => x.CriarLoteAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<string>(), It.IsAny<DateOnly?>(), ct),
+            Times.Never);
         tx.Verify(x => x.ConfirmarAsync(ct), Times.Once);
+    }
+    [Fact]
+    public async Task LoteDeOutroArmazem_NaoEscreve()
+    {
+        tx.Setup(x => x.ObterLoteAsync(9, ct))
+            .ReturnsAsync(new LoteEntrada(9, 5, 2, "LOTE-01", new DateOnly(2027, 1, 30)));
+        await Assert.ThrowsAsync<PedidoInvalidoException>(() => service.RegistarAsync(new("101", "2.5", "9")));
+        tx.Verify(x => x.ObterOuCriarStockAsync(It.IsAny<long>(), It.IsAny<long>(), ct), Times.Never);
+        tx.Verify(x => x.ConfirmarAsync(ct), Times.Never);
+    }
+    [Fact]
+    public async Task NovoLote_ComecaNoArmazemDaLocalizacao()
+    {
+        await service.RegistarAsync(Pedido);
+        tx.Verify(x => x.CriarLoteAsync(5, 1, "LOTE-01", new DateOnly(2027, 1, 30), ct), Times.Once);
     }
     [Theory]
     [InlineData(null, false)]
@@ -76,6 +97,8 @@ public class EntradaStockServiceTestes
     [Fact]
     public async Task DestinoInativo_NaoEscreve()
     {
+        tx.Setup(x => x.ObterDestinoAsync(101, ct)).ReturnsAsync(new DestinoParaEntrada(1, true, false));
+        await Assert.ThrowsAsync<PedidoInvalidoException>(() => service.RegistarAsync(Pedido));
         tx.Setup(x => x.ObterDestinoAsync(101, ct)).ReturnsAsync(new DestinoParaEntrada(true, false));
         await Assert.ThrowsAsync<RecursoInativoException>(() => service.RegistarAsync(Pedido));
         tx.Verify(x => x.ObterOuCriarStockAsync(It.IsAny<long>(), It.IsAny<long>(), ct), Times.Never);

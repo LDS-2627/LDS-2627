@@ -1,9 +1,9 @@
 
 using System.Net;
 using System.Net.Http.Json;
-using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Artigos;
+using DockIn.Application.Interfaces;
 using Moq;
 using Xunit;
 
@@ -32,6 +32,7 @@ public class ArtigosControllerTests
             "Parafuso",
             null,
             "Unidade",
+            false,
             "10");
 
         // Act
@@ -51,6 +52,7 @@ public class ArtigosControllerTests
 
         Assert.NotNull(resultado);
         Assert.Equal("Parafuso", resultado.Nome);
+        Assert.True(resultado.RequerValidade);
     }
 
     [Fact]
@@ -90,6 +92,7 @@ public class ArtigosControllerTests
             "Parafuso",
             null,
             "Unidade",
+            false,
             "10",
             false);
 
@@ -160,6 +163,7 @@ public class ArtigosControllerTests
             "Parafuso",
             null,
             "Unidade",
+            true,
             "10",
             true);
     }

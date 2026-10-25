@@ -1,0 +1,227 @@
+{
+  "info": {
+    "name": "DockIn — I028 — Alertas de validade",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "tokenGestorWeb",
+      "value": ""
+    },
+    {
+      "key": "tokenGestorMobile",
+      "value": ""
+    },
+    {
+      "key": "tokenOutroPerfil",
+      "value": ""
+    },
+    {
+      "key": "tokenInvalido",
+      "value": "token-invalido"
+    },
+    {
+      "key": "localizacaoId",
+      "value": "101"
+    }
+  ],
+  "item": [
+    {
+      "name": "Gestor Web — consulta",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenGestorWeb}}"
+          }
+        ],
+        "url": "{{baseUrl}}/alertas/validade",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test(\"Política de validade\", () => { pm.expect(r.antecedenciaDias).to.eql(30); pm.expect(r.incluirExpirados).to.eql(true); pm.expect(r.incluirQuantidadeZero).to.eql(false); });",
+              "pm.test(\"Lotes, quantidades e datas\", () => { const limite = new Date(r.dataReferencia + \"T00:00:00Z\"); limite.setUTCDate(limite.getUTCDate() + 30); r.itens.forEach(x => { [x.loteId,x.artigoId,x.localizacaoId,x.armazemId,x.quantidade].forEach(v => pm.expect(v).to.be.a(\"string\")); pm.expect(Number(x.quantidade)).to.be.above(0); pm.expect(new Date(x.validade + \"T00:00:00Z\").getTime()).to.be.at.most(limite.getTime()); pm.expect(x.classificacao).to.eql(x.validade < r.dataReferencia ? \"Expirado\" : \"Proximo\"); pm.expect(x).not.to.have.property(\"expirado\"); }); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Gestor Mobile — consulta",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenGestorMobile}}"
+          }
+        ],
+        "url": "{{baseUrl}}/alertas/validade",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test(\"Política de validade\", () => { pm.expect(r.antecedenciaDias).to.eql(30); pm.expect(r.incluirExpirados).to.eql(true); pm.expect(r.incluirQuantidadeZero).to.eql(false); });",
+              "pm.test(\"Lotes, quantidades e datas\", () => { const limite = new Date(r.dataReferencia + \"T00:00:00Z\"); limite.setUTCDate(limite.getUTCDate() + 30); r.itens.forEach(x => { [x.loteId,x.artigoId,x.localizacaoId,x.armazemId,x.quantidade].forEach(v => pm.expect(v).to.be.a(\"string\")); pm.expect(Number(x.quantidade)).to.be.above(0); pm.expect(new Date(x.validade + \"T00:00:00Z\").getTime()).to.be.at.most(limite.getTime()); pm.expect(x.classificacao).to.eql(x.validade < r.dataReferencia ? \"Expirado\" : \"Proximo\"); pm.expect(x).not.to.have.property(\"expirado\"); }); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filtrar localização e paginar",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenGestorWeb}}"
+          }
+        ],
+        "url": "{{baseUrl}}/alertas/validade?localizacaoId={{localizacaoId}}&numeroPagina=1&tamanhoPagina=10",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const r = pm.response.json();",
+              "pm.test(\"Política de validade\", () => { pm.expect(r.antecedenciaDias).to.eql(30); pm.expect(r.incluirExpirados).to.eql(true); pm.expect(r.incluirQuantidadeZero).to.eql(false); });",
+              "pm.test(\"Lotes, quantidades e datas\", () => { const limite = new Date(r.dataReferencia + \"T00:00:00Z\"); limite.setUTCDate(limite.getUTCDate() + 30); r.itens.forEach(x => { [x.loteId,x.artigoId,x.localizacaoId,x.armazemId,x.quantidade].forEach(v => pm.expect(v).to.be.a(\"string\")); pm.expect(Number(x.quantidade)).to.be.above(0); pm.expect(new Date(x.validade + \"T00:00:00Z\").getTime()).to.be.at.most(limite.getTime()); pm.expect(x.classificacao).to.eql(x.validade < r.dataReferencia ? \"Expirado\" : \"Proximo\"); pm.expect(x).not.to.have.property(\"expirado\"); }); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sem sessão",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/alertas/validade",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Token inválido",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenInvalido}}"
+          }
+        ],
+        "url": "{{baseUrl}}/alertas/validade",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Perfil sem permissão",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenOutroPerfil}}"
+          }
+        ],
+        "url": "{{baseUrl}}/alertas/validade",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Página inválida",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenGestorWeb}}"
+          }
+        ],
+        "url": "{{baseUrl}}/alertas/validade?numeroPagina=0",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

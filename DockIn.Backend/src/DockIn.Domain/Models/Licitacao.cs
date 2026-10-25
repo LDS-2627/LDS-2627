@@ -1,0 +1,75 @@
+using DockIn.Domain.Enums;
+
+namespace DockIn.Domain.Models;
+
+public sealed class Licitacao
+{
+    public long Id { get; private set; }
+
+    public long ArtigoId { get; private set; }
+
+    public decimal QuantidadePretendida { get; private set; }
+
+    public long CriadaPorId { get; private set; }
+
+    public DateTimeOffset DataCriacao { get; private set; }
+
+    public DateTimeOffset PrazoSubmissao { get; private set; }
+
+    public EstadoLicitacao Estado { get; private set; }
+
+    private Licitacao()
+    {
+    }
+
+    public static Licitacao Criar(
+        long artigoId,
+        UnidadeMedida unidadeArtigo,
+        decimal quantidadePretendida,
+        long criadaPorId,
+        DateTimeOffset dataCriacao,
+        DateTimeOffset prazoSubmissao)
+    {
+        if (artigoId <= 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(artigoId),
+                "O identificador do artigo deve ser positivo.");
+        }
+
+        if (criadaPorId <= 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(criadaPorId),
+                "O identificador do autor deve ser positivo.");
+        }
+
+        if (quantidadePretendida <= 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(quantidadePretendida),
+                "A quantidade pretendida deve ser superior a zero.");
+        }
+
+        PoliticaQuantidade.ValidarQuantidade(
+            unidadeArtigo,
+            quantidadePretendida);
+
+        if (prazoSubmissao <= dataCriacao)
+        {
+            throw new ArgumentException(
+                "O prazo de submissão deve ser posterior à data de criação.",
+                nameof(prazoSubmissao));
+        }
+
+        return new Licitacao
+        {
+            ArtigoId = artigoId,
+            QuantidadePretendida = quantidadePretendida,
+            CriadaPorId = criadaPorId,
+            DataCriacao = dataCriacao.ToUniversalTime(),
+            PrazoSubmissao = prazoSubmissao.ToUniversalTime(),
+            Estado = EstadoLicitacao.Aberto
+        };
+    }
+}

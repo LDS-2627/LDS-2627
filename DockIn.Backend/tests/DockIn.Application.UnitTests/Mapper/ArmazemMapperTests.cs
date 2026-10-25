@@ -1,5 +1,5 @@
 using DockIn.Application.Dtos.Armazem;
-using DockIn.Application.Mapper;
+using DockIn.Application.Mappers;
 using DockIn.Domain.Models;
 using Xunit;
 

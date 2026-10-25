@@ -1,8 +1,8 @@
-using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos.Adjacencias;
 using DockIn.Application.Dtos.Existencias;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Mappers;
 using DockIn.Application.Models.Consultas;
 using DockIn.Domain.Entidades;

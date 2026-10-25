@@ -1,4 +1,5 @@
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Service;
 using DockIn.Infrastructure.IntegrationTests.Fixtures;
 using DockIn.Infrastructure.Repositories;
@@ -54,6 +55,7 @@ public sealed class ConsultaExistenciasRepositoryTests(ConsultaExistenciasFixtur
     {
         public void ExigirGestaoUtilizadores() => throw new NotSupportedException();
         public void ExigirConsultaExistencias() { }
+        public void ExigirAlocacaoStock() => throw new NotSupportedException();
     }
 
 }

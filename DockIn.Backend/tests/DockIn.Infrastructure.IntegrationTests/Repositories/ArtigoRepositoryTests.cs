@@ -26,11 +26,14 @@ public class ArtigoRepositoryTests(PostgreSqlFixture fixture)
         await _context.DisposeAsync();
     }
 
-    [Fact]
-    public async Task CT_ART_08_AdicionarArtigo_PersisteNaBaseDados()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CT_ART_08_AdicionarArtigo_PersisteNaBaseDados(bool requerValidade)
     {
         // Arrange
         var artigo = CriarArtigo("Parafuso");
+        artigo.AlterarExigenciaValidade(requerValidade);
 
         // Act
         await _repository.AdicionarAsync(artigo);
@@ -47,6 +50,7 @@ public class ArtigoRepositoryTests(PostgreSqlFixture fixture)
         Assert.Equal("Parafuso", guardado.Nome);
         Assert.Equal(UnidadeMedida.Unidade, guardado.Unidade);
         Assert.True(guardado.Ativo);
+        Assert.Equal(requerValidade, guardado.RequerValidade);
     }
 
     [Fact]
@@ -156,6 +160,7 @@ public class ArtigoRepositoryTests(PostgreSqlFixture fixture)
             nome,
             null,
             UnidadeMedida.Unidade,
+            false,
             10m);
     }
 }

@@ -1,9 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Artigos;
 using DockIn.Application.Exceptions;
+using DockIn.Application.Interfaces;
 using DockIn.Application.Mappers;
 using DockIn.Domain.Enums;
 using DockIn.Domain.Exceptions;
@@ -36,6 +36,7 @@ public sealed class ArtigoService : IArtigoService
             dto.Nome,
             dto.Descricao,
             unidade,
+            dto.RequerValidade,
             minimo);
 
         await _artigoRepository.AdicionarAsync(artigo);
@@ -113,6 +114,7 @@ public sealed class ArtigoService : IArtigoService
         await ValidarNomeDuplicadoAsync(dto.Nome, id);
 
         artigo.AlterarDados(dto.Nome, dto.Descricao);
+        artigo.AlterarExigenciaValidade(dto.RequerValidade);
 
         if (artigo.Unidade == unidade)
         {

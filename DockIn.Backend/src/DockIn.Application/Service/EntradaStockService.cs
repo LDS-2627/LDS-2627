@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using DockIn.Application.DTOs;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Stocks;
 using DockIn.Application.Mappers;
 using DockIn.Domain.Entidades;
 
@@ -13,7 +14,7 @@ public sealed class EntradaStockService(
     IOperadorEntradaAtual operador,
     TimeProvider relogio) : IEntradaStockService
 {
-    public async Task<MovimentoStockDTO> RegistarAsync(RegistarEntradaStockDTO pedido, CancellationToken ct = default)
+    public async Task<MovimentoStockDto> RegistarAsync(RegistarEntradaStockDto pedido, CancellationToken ct = default)
     {
         var responsavel = operador.ExigirOperadorMobile();
         if (responsavel <= 0)
@@ -46,6 +47,11 @@ public sealed class EntradaStockService(
 
         var lote = loteId.HasValue ? await transacao.ObterLoteAsync(loteId.Value, ct)
             ?? throw new KeyNotFoundException("Lote não encontrado.") : null;
+        if (lote is not null && lote.ArmazemId != destino.ArmazemId)
+        {
+            throw new PedidoInvalidoException("A localização deve pertencer ao armazém do lote.");
+        }
+
         var artigoId = lote?.ArtigoId ?? artigoNovoId!.Value;
         var artigo = await transacao.ObterArtigoAsync(artigoId, ct)
             ?? throw new KeyNotFoundException("Artigo não encontrado.");
@@ -80,7 +86,7 @@ public sealed class EntradaStockService(
                 throw new ConflitoException("Referência já existente neste artigo; utilize loteId.");
             }
 
-            lote = await transacao.CriarLoteAsync(artigoId, referencia, novo.Validade, ct);
+            lote = await transacao.CriarLoteAsync(artigoId, destino.ArmazemId, referencia, novo.Validade, ct);
         }
 
         var stock = await transacao.ObterOuCriarStockAsync(localizacaoId, lote.Id, ct);
@@ -95,17 +101,17 @@ public sealed class EntradaStockService(
         }
 
         var movimento = await transacao.GuardarEntradaAsync(stock, novaQuantidade, responsavel, agora, ct);
-        var resposta = MovimentoStockMapper.ToDTO(movimento);
+        var resposta = MovimentoStockMapper.ToDto(movimento);
         await transacao.ConfirmarAsync(ct);
         return resposta;
     }
 
-    public async Task<MovimentoStockDTO> ObterAsync(string id, CancellationToken ct = default)
+    public async Task<MovimentoStockDto> ObterAsync(string id, CancellationToken ct = default)
     {
         var responsavel = operador.ExigirOperadorMobile();
         var movimento = await repository.ObterMovimentoAsync(LerId(id), responsavel, ct)
             ?? throw new KeyNotFoundException("Movimento não encontrado.");
-        return MovimentoStockMapper.ToDTO(movimento);
+        return MovimentoStockMapper.ToDto(movimento);
     }
 
     private static long LerId(string? valor)

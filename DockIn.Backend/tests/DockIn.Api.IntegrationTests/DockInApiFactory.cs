@@ -1,10 +1,11 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Net.Http.Json;
 using System.Text;
-using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos.Existencias;
 using DockIn.Application.DTOs;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Auth;
+using DockIn.Application.Interfaces.Stocks;
 using DockIn.Application.Models.Consultas;
 using DockIn.Domain.Entidades;
 using DockIn.Domain.Enums;
@@ -31,6 +32,8 @@ public sealed class DockInApiFactory : WebApplicationFactory<Program>
 
     public Mock<IArmazemRepository> ArmazemRepositoryMock { get; } = new();
 
+    public Mock<ISaidaStock> SaidaStockMock { get; } = new();
+
     internal const string ChaveTeste = "Chave_apenas_para_testes_I024_1234567890_ABC";
 
     protected override IHost CreateHost(IHostBuilder builder)
@@ -41,6 +44,7 @@ public sealed class DockInApiFactory : WebApplicationFactory<Program>
                 ["Jwt:Key"] = ChaveTeste,
                 ["Jwt:Issuer"] = "TesteI024",
                 ["Jwt:Audience"] = "TesteI024",
+                ["BootstrapAdmin:Enabled"] = "false",
                 ["ConnectionStrings:DockIn"] = "Host=localhost;Database=nao_utilizada;Username=teste"
             }));
         return base.CreateHost(builder);
@@ -63,6 +67,8 @@ public sealed class DockInApiFactory : WebApplicationFactory<Program>
             services.AddSingleton(LigacaoRepositoryMock.Object);
             services.RemoveAll<IArmazemRepository>();
             services.AddSingleton(ArmazemRepositoryMock.Object);
+            services.RemoveAll<ISaidaStock>();
+            services.AddSingleton(SaidaStockMock.Object);
             // Só a persistência é substituída; login, hashing, JWT, sessão e eventos são reais da I020.
             var hasher = new PalavraPasseService();
             var users = new Dictionary<string, Utilizador>();
