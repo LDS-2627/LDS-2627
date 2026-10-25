@@ -98,8 +98,8 @@ public class EntradaStockServiceTestes
     public async Task DestinoInativo_NaoEscreve()
     {
         tx.Setup(x => x.ObterDestinoAsync(101, ct)).ReturnsAsync(new DestinoParaEntrada(1, true, false));
-        await Assert.ThrowsAsync<PedidoInvalidoException>(() => service.RegistarAsync(Pedido));
-        tx.Setup(x => x.ObterDestinoAsync(101, ct)).ReturnsAsync(new DestinoParaEntrada(true, false));
+        await Assert.ThrowsAsync<RecursoInativoException>(() => service.RegistarAsync(Pedido));
+        tx.Setup(x => x.ObterDestinoAsync(101, ct)).ReturnsAsync(new DestinoParaEntrada(1, false, true));
         await Assert.ThrowsAsync<RecursoInativoException>(() => service.RegistarAsync(Pedido));
         tx.Verify(x => x.ObterOuCriarStockAsync(It.IsAny<long>(), It.IsAny<long>(), ct), Times.Never);
     }
