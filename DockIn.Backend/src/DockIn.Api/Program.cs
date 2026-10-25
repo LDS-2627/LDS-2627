@@ -7,9 +7,16 @@ using DockIn.Infrastructure;
 using DockIn.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddControllers()
-    .AddJsonOptions(o =>
-        o.JsonSerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow);
+
+builder.Services.AddControllers().AddJsonOptions(options =>
+{
+    options.JsonSerializerOptions.UnmappedMemberHandling =
+        JsonUnmappedMemberHandling.Disallow;
+
+    options.JsonSerializerOptions.Converters.Add(
+        new JsonStringEnumConverter(allowIntegerValues: false));
+});
+
 builder.Services.AddAplicacao();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddDockInAuthentication(builder.Configuration);

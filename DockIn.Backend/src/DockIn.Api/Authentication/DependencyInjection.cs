@@ -21,6 +21,8 @@ public static class DependencyInjection
 
         services.AddAuthorization(options =>
         {
+            options.AddPolicy("CriarLicitacao", policy => policy.RequireAuthenticatedUser()
+                .RequireRole("GestorStock").RequireClaim("plataforma", "Web"));
             options.AddPolicy("Administrador", policy => policy.RequireAuthenticatedUser()
                 .RequireRole("Administrador").RequireClaim("plataforma", "Web"));
             options.AddPolicy("GestorStock", policy => policy.RequireAuthenticatedUser()

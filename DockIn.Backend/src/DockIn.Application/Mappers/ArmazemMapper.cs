@@ -2,7 +2,7 @@ using System.Globalization;
 using DockIn.Application.Dtos.Armazem;
 using DockIn.Domain.Models;
 
-namespace DockIn.Application.Mapper;
+namespace DockIn.Application.Mappers;
 
 public static class ArmazemMapper
 {
