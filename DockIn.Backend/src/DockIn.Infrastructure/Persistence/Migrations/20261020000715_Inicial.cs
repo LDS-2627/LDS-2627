@@ -48,6 +48,23 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                     table.PrimaryKey("pk_artigo", x => x.id);
                 });
 
+            migrationBuilder.CreateTable(
+                name: "utilizador",
+                schema: "public",
+                columns: table => new
+                {
+                    id = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    nome = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    email_normalizado = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    password_hash = table.Column<string>(type: "text", nullable: false),
+                    perfil = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
+                    ativo = table.Column<bool>(type: "boolean", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_utilizador", x => x.id);
+                });
 
             migrationBuilder.CreateTable(
                 name: "localizacao",
@@ -130,6 +147,12 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                 columns: new[] { "armazem_id", "codigo" },
                 unique: true);
 
+            migrationBuilder.CreateIndex(
+                name: "ux_utilizador_email_normalizado",
+                schema: "public",
+                table: "utilizador",
+                column: "email_normalizado",
+                unique: true);
         }
 
         /// <inheritdoc />
@@ -143,6 +166,9 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                 name: "ligacao_localizacao",
                 schema: "public");
 
+            migrationBuilder.DropTable(
+                name: "utilizador",
+                schema: "public");
 
             migrationBuilder.DropTable(
                 name: "localizacao",
