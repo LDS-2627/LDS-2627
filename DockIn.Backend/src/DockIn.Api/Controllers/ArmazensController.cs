@@ -1,6 +1,6 @@
-using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Armazem;
+using DockIn.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

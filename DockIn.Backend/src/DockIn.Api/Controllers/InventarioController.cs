@@ -1,5 +1,6 @@
 using DockIn.Application.DTOs;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Stocks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,7 +13,7 @@ public class InventarioController : ControllerBase
 {
     private readonly IAlocacaoStock _alocacaoStock;
 
-    public InventarioController(IAlocacaoStock alocacaoStock)
+    public InventarioController(IAlocacaoStock alocacaoStock, ISaidaStock saidaStock)
     {
         _alocacaoStock = alocacaoStock;
     }

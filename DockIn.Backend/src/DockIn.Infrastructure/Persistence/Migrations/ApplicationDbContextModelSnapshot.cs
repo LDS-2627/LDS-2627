@@ -79,7 +79,9 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<bool>("Ativo")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
+                        .HasDefaultValue(true)
                         .HasColumnName("ativo");
 
                     b.Property<string>("Descricao")
@@ -107,7 +109,9 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<bool>("Ativo")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
+                        .HasDefaultValue(true)
                         .HasColumnName("ativo");
 
                     b.Property<string>("Descricao")
@@ -138,6 +142,60 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_artigo_nome");
 
                     b.ToTable("artigo", "public");
+                });
+
+            modelBuilder.Entity("DockIn.Domain.Models.Licitacao", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("ArtigoId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("artigo_id");
+
+                    b.Property<long>("CriadaPorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("criada_por_id");
+
+                    b.Property<DateTimeOffset>("DataCriacao")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data_criacao");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("estado");
+
+                    b.Property<DateTimeOffset>("PrazoSubmissao")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("prazo_submissao");
+
+                    b.Property<decimal>("QuantidadePretendida")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)")
+                        .HasColumnName("quantidade_pretendida");
+
+                    b.HasKey("Id")
+                        .HasName("pk_licitacao");
+
+                    b.HasIndex("ArtigoId")
+                        .HasDatabaseName("ix_licitacao_artigo_id");
+
+                    b.HasIndex("CriadaPorId")
+                        .HasDatabaseName("ix_licitacao_criada_por_id");
+
+                    b.ToTable("licitacao", "public", t =>
+                        {
+                            t.HasCheckConstraint("ck_licitacao_estado", "estado IN ('Aberto', 'Encerrado')");
+
+                            t.HasCheckConstraint("ck_licitacao_prazo_submissao", "prazo_submissao > data_criacao");
+
+                            t.HasCheckConstraint("ck_licitacao_quantidade_pretendida", "quantidade_pretendida > 0 AND quantidade_pretendida < 1000000000000000");
+                        });
                 });
 
             modelBuilder.Entity("DockIn.Domain.Models.LigacaoLocalizacao", b =>
@@ -256,6 +314,57 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("DockIn.Domain.Models.OperacaoStock", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("Data")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data");
+
+                    b.Property<string>("Justificacao")
+                        .HasColumnType("text")
+                        .HasColumnName("justificacao");
+
+                    b.Property<decimal>("QuantidadeResultante")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)")
+                        .HasColumnName("quantidade_resultante");
+
+                    b.Property<long>("StockLocalizacaoId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("stock_localizacao_id");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("tipo");
+
+                    b.Property<long>("UtilizadorId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("utilizador_id");
+
+                    b.HasKey("Id")
+                        .HasName("operacao_stock_pkey");
+
+                    b.HasIndex("StockLocalizacaoId")
+                        .HasDatabaseName("ix_operacao_stock_stock_localizacao_id");
+
+                    b.HasIndex("UtilizadorId")
+                        .HasDatabaseName("ix_operacao_stock_utilizador");
+
+                    b.ToTable("operacao_stock", "public", t =>
+                        {
+                            t.HasCheckConstraint("operacao_stock_quantidade_resultante_check", "quantidade_resultante >= 0");
+                        });
+                });
+
             modelBuilder.Entity("DockIn.Domain.Models.StockLocalizacao", b =>
                 {
                     b.Property<long>("Id")
@@ -302,6 +411,23 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("DockIn.Domain.Models.Licitacao", b =>
+                {
+                    b.HasOne("DockIn.Domain.Models.Artigo", null)
+                        .WithMany()
+                        .HasForeignKey("ArtigoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_licitacao_artigo_artigo_id");
+
+                    b.HasOne("DockIn.Domain.Entidades.Utilizador", null)
+                        .WithMany()
+                        .HasForeignKey("CriadaPorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_licitacao_utilizadores_criada_por_id");
+                });
+
             modelBuilder.Entity("DockIn.Domain.Models.LigacaoLocalizacao", b =>
                 {
                     b.HasOne("DockIn.Domain.Models.Localizacao", null)
@@ -346,6 +472,23 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("lote_artigo_id_fkey");
+                });
+
+            modelBuilder.Entity("DockIn.Domain.Models.OperacaoStock", b =>
+                {
+                    b.HasOne("DockIn.Domain.Models.StockLocalizacao", null)
+                        .WithMany()
+                        .HasForeignKey("StockLocalizacaoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("operacao_stock_stock_localizacao_id_fkey");
+
+                    b.HasOne("DockIn.Domain.Entidades.Utilizador", null)
+                        .WithMany()
+                        .HasForeignKey("UtilizadorId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("operacao_stock_utilizador_id_fkey");
                 });
 
             modelBuilder.Entity("DockIn.Domain.Models.StockLocalizacao", b =>

@@ -1,5 +1,6 @@
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Stocks;
 using DockIn.Domain.Models;
 using DockIn.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -51,6 +52,11 @@ public class InventarioRepository : IInventarioRepository
         }
 
         return stock;
+    }
+
+    public void AdicionarMovimento(OperacaoStock movimento)
+    {
+        _context.Add(movimento);
     }
 
     public async Task GuardarAsync()

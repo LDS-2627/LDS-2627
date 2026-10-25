@@ -1,4 +1,4 @@
-using DockIn.Application.Abstractions;
+using DockIn.Application.Interfaces;
 using DockIn.Application.Models.Consultas;
 using DockIn.Domain.Models;
 using DockIn.Infrastructure.Persistence;

@@ -1,5 +1,5 @@
-using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos.Existencias;
+using DockIn.Application.Interfaces;
 using DockIn.Application.Models.Consultas;
 using DockIn.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -35,7 +35,8 @@ public sealed class ConsultaExistenciasRepository(ApplicationDbContext context) 
         return await context.Ligacoes.AsNoTracking()
             .Where(ligacao => ligacao.ArmazemId == armazemId &&
                               (ligacao.LocalizacaoAId == localizacaoId || ligacao.LocalizacaoBId == localizacaoId))
-            .Select(ligacao => ligacao.LocalizacaoAId == localizacaoId ? ligacao.LocalizacaoBId : ligacao.LocalizacaoAId)
+            .Select(ligacao =>
+                ligacao.LocalizacaoAId == localizacaoId ? ligacao.LocalizacaoBId : ligacao.LocalizacaoAId)
             .OrderBy(id => id)
             .ToArrayAsync();
     }
