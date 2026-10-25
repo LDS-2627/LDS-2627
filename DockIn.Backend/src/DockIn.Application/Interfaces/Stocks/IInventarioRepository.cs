@@ -1,6 +1,6 @@
 using DockIn.Domain.Models;
 
-namespace DockIn.Application.Interfaces;
+namespace DockIn.Application.Interfaces.Stocks;
 
 public interface IInventarioRepository
 {
@@ -22,6 +22,7 @@ public interface IInventarioRepository
     /// </summary>
     Task<StockLocalizacao> GarantirStockComQuantidadeZeroAsync(Localizacao localizacao, Lote lote);
 
+    void AdicionarMovimento(OperacaoStock movimento);
     /// <summary>
     /// Grava, num único commit, todas as alterações pendentes.
     /// </summary>

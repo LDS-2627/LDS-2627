@@ -7,8 +7,9 @@ using DockIn.Infrastructure;
 using DockIn.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddControllers().AddJsonOptions(o =>
-    o.JsonSerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow);
+builder.Services.AddControllers()
+    .AddJsonOptions(o =>
+        o.JsonSerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow);
 builder.Services.AddAplicacao();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddDockInAuthentication(builder.Configuration);
@@ -18,7 +19,8 @@ var app = builder.Build();
 if (app.Configuration.GetValue<bool>("BootstrapAdmin:Enabled"))
 {
     using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<AdministradorInicial>().CriarAsync();
+    await scope.ServiceProvider.GetRequiredService<AdministradorInicial>()
+        .CriarAsync();
 }
 
 app.UseMiddleware<ExcecoesMiddleware>();

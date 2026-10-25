@@ -1,6 +1,6 @@
 using DockIn.Application.DTOs;
 
-namespace DockIn.Application.Interfaces;
+namespace DockIn.Application.Interfaces.Auth;
 
 public interface ISessoesStore
 {

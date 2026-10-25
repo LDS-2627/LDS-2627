@@ -3,6 +3,7 @@ using System.Security.Claims;
 using DockIn.Api.Controllers;
 using DockIn.Application.DTOs;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Auth;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;

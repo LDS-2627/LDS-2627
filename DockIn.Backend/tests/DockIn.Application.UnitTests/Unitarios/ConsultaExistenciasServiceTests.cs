@@ -1,7 +1,7 @@
-using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos.Existencias;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Models.Consultas;
 using DockIn.Application.Service;
 using DockIn.Domain.Exceptions;

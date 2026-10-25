@@ -1,6 +1,6 @@
 using DockIn.Domain.Models;
 
-namespace DockIn.Application.Abstractions;
+namespace DockIn.Application.Interfaces;
 
 public interface ILocalizacaoRepository
 {

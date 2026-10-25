@@ -1,6 +1,8 @@
 using DockIn.Application.DTOs;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Auth;
+using DockIn.Application.Interfaces.Stocks;
 using DockIn.Application.Mappers;
 using DockIn.Domain.Models;
 

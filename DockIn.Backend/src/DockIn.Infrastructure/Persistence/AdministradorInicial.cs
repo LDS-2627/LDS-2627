@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Auth;
 using DockIn.Domain.Entidades;
 using DockIn.Domain.Enums;
 using Microsoft.Extensions.Configuration;

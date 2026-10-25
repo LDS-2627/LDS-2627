@@ -163,14 +163,17 @@ public class StockLocalizacaoTests
 
     [Theory]
     [InlineData(0)]
+    [InlineData(-1)]
     [InlineData(1.5)]
     [InlineData(11)]
-    public void RegistarSaida_QuantidadeInvalidaOuSuperiorAoDisponivel_NaoAltera(double quantidade)
+    public void RegistarSaida_QuantidadeInvalidaOuSuperiorAoDisponivel_NaoAlteraQuantidadeNemVersao(double quantidade)
     {
-        var stock = Origem(10m);
+        var stock = Origem(10m)
+            .Com(nameof(StockLocalizacao.Versao), 4L);
 
         Assert.ThrowsAny<ArgumentException>(() => stock.RegistarSaida((decimal)quantidade, _lote, _artigo, 7, Agora));
         Assert.Equal(10m, stock.Quantidade);
+        Assert.Equal(4, stock.Versao);
     }
 
     [Theory]
@@ -283,6 +286,72 @@ public class StockLocalizacaoTests
             Assert.Equal(10m, origem.Quantidade);
             Assert.Equal(quantidadeNoDestino, destino.Quantidade);
         }
+    }
+
+    [Fact]
+    public void RegistarSaida_SobeAVersao()
+    {
+        var stock = Origem(10m).Com(nameof(StockLocalizacao.Versao), 4L);
+
+        stock.RegistarSaida(3m, _lote, _artigo, 7, Agora);
+
+        Assert.Equal(5, stock.Versao);
+    }
+
+    [Fact]
+    public void RegistarSaida_DevolveMovimentoComResponsavelEData()
+    {
+        var stock = Origem(10m).ComId(10);
+
+        var movimento = stock.RegistarSaida(3m, _lote, _artigo, 7, Agora);
+
+        Assert.Equal(TipoOperacaoStock.Saida, movimento.Tipo);
+        Assert.Equal(10, movimento.StockLocalizacaoId);
+        Assert.Equal(7, movimento.UtilizadorId);
+        Assert.Equal(7m, movimento.QuantidadeResultante);
+        Assert.Equal(Agora, movimento.Data);
+        Assert.Null(movimento.Justificacao);
+    }
+
+    [Theory]
+    [InlineData(0.001, true)]
+    [InlineData(12.500, true)]
+    [InlineData(12.501, false)]
+    [InlineData(0.0001, false)]
+    [InlineData(1.0005, false)]
+    public void RegistarSaida_Litro_RespeitaTresCasasEODisponivel(double quantidade, bool aceita)
+    {
+        var artigoLitro = Artigo.Criar("Óleo", null, UnidadeMedida.Litro, 0m).ComId(5);
+        var loteLitro = Lote.Criar(artigoLitro, NovoArmazem(), "L-OLEO", null, new DateOnly(2026, 10, 16)).ComId(9);
+        var stock = Origem(12.500m);
+
+        if (aceita)
+        {
+            var movimento = stock.RegistarSaida((decimal)quantidade, loteLitro, artigoLitro, 7, Agora);
+
+            Assert.Equal(12.500m - (decimal)quantidade, stock.Quantidade);
+            Assert.Equal(stock.Quantidade, movimento.QuantidadeResultante);
+        }
+        else
+        {
+            Assert.ThrowsAny<ArgumentException>(() =>
+                stock.RegistarSaida((decimal)quantidade, loteLitro, artigoLitro, 7, Agora));
+            Assert.Equal(12.500m, stock.Quantidade);
+        }
+    }
+
+    [Fact]
+    public void RegistarSaida_NaoExigeArtigoAtivoNemLoteValido()
+    {
+        var artigoInativo = Artigo.Criar("Inativo", null, UnidadeMedida.Unidade, 0m).ComId(5);
+        var loteExpirado = Lote.Criar(artigoInativo, NovoArmazem(), "L-VELHO", new DateOnly(2026, 10, 15),
+            new DateOnly(2026, 10, 1)).ComId(9);
+        artigoInativo.Desativar();
+        var stock = Origem(10m);
+
+        var movimento = stock.RegistarSaida(4m, loteExpirado, artigoInativo, 7, Agora);
+
+        Assert.Equal(6m, movimento.QuantidadeResultante);
     }
 
     private static StockLocalizacao Origem(decimal quantidade)

@@ -1,7 +1,7 @@
 using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Artigos;
 
-namespace DockIn.Application.Abstractions;
+namespace DockIn.Application.Interfaces;
 
 public interface IArtigoService
 {

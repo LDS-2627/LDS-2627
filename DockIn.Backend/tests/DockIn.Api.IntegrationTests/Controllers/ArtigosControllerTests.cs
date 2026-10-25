@@ -1,9 +1,9 @@
 
 using System.Net;
 using System.Net.Http.Json;
-using DockIn.Application.Abstractions;
 using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Artigos;
+using DockIn.Application.Interfaces;
 using Moq;
 using Xunit;
 

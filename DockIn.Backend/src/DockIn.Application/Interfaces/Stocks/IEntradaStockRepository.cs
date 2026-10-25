@@ -1,5 +1,6 @@
 using DockIn.Domain.Entidades;
-namespace DockIn.Application.Interfaces;
+
+namespace DockIn.Application.Interfaces.Stocks;
 
 // Projeções de leitura: não duplicam nem pressupõem as entidades CLR da I022/I023.
 public sealed record ArtigoParaEntrada(long Id, string Unidade, bool Ativo, bool? ExigeValidade);

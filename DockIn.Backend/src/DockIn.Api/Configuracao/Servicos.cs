@@ -1,6 +1,7 @@
 using DockIn.Api.Authentication;
-using DockIn.Application.Abstractions;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Auth;
+using DockIn.Application.Interfaces.Stocks;
 using DockIn.Application.Service;
 using DockIn.Application.Servicos;
 
@@ -23,6 +24,7 @@ public static class Servicos
         services.AddScoped<ConsultaExistenciasService>();
         services.AddScoped<LocalizacaoService>();
         services.AddScoped<LigacaoService>();
+        services.AddScoped<ISaidaStock, SaidaService>();
 
         services.AddScoped<IAlocacaoStock, AlocacaoStock>();
 

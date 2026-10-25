@@ -1,6 +1,6 @@
 using DockIn.Domain.Entidades;
 
-namespace DockIn.Application.Interfaces;
+namespace DockIn.Application.Interfaces.Auth;
 
 public enum ResultadoVerificacaoPalavraPasse
 {
