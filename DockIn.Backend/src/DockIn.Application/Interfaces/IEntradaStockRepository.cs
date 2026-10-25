@@ -3,7 +3,7 @@ namespace DockIn.Application.Interfaces;
 
 // Projeções de leitura: não duplicam nem pressupõem as entidades CLR da I022/I023.
 public sealed record ArtigoParaEntrada(long Id, string Unidade, bool Ativo, bool? ExigeValidade);
-public sealed record DestinoParaEntrada(bool LocalizacaoAtiva, bool ArmazemAtivo);
+public sealed record DestinoParaEntrada(long ArmazemId, bool LocalizacaoAtiva, bool ArmazemAtivo);
 
 public interface IEntradaStockRepository
 {
@@ -18,7 +18,7 @@ public interface ITransacaoEntradaStock : IAsyncDisposable
     Task<DestinoParaEntrada?> ObterDestinoAsync(long id, CancellationToken ct);
     Task<LoteEntrada?> ObterLoteAsync(long id, CancellationToken ct);
     Task<bool> ExisteReferenciaAsync(long artigoId, string referencia, CancellationToken ct);
-    Task<LoteEntrada> CriarLoteAsync(long artigoId, string referencia, DateOnly? validade, CancellationToken ct);
+    Task<LoteEntrada> CriarLoteAsync(long artigoId, long armazemId, string referencia, DateOnly? validade, CancellationToken ct);
     Task<StockEntrada> ObterOuCriarStockAsync(long localizacaoId, long loteId, CancellationToken ct);
     Task<MovimentoEntrada> GuardarEntradaAsync(StockEntrada stock, decimal novaQuantidade,
         long responsavelId, DateTimeOffset data, CancellationToken ct);

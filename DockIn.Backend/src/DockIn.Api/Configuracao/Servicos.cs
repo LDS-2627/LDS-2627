@@ -16,12 +16,16 @@ public static class Servicos
         services.AddScoped<IOperadorEntradaAtual, OperadorEntradaHttp>();
 
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IUtilizadorServico, UtilizadorServico>();
         services.AddScoped<IArmazemService, ArmazemService>();
         services.AddScoped<IArtigoService, ArtigoService>();
         services.AddScoped<IEntradaStockService, EntradaStockService>();
         services.AddScoped<ConsultaExistenciasService>();
         services.AddScoped<LocalizacaoService>();
         services.AddScoped<LigacaoService>();
+
+        services.AddScoped<IAlocacaoStock, AlocacaoStock>();
+
         return services;
     }
 }
