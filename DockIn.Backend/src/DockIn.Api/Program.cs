@@ -4,6 +4,7 @@ using DockIn.Api.Configuracao;
 using DockIn.Api.Erros;
 using DockIn.Api.Middleware;
 using DockIn.Infrastructure;
+using DockIn.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,6 +22,13 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddDockInAuthentication(builder.Configuration);
 
 var app = builder.Build();
+
+if (app.Configuration.GetValue<bool>("BootstrapAdmin:Enabled"))
+{
+    using var scope = app.Services.CreateScope();
+    await scope.ServiceProvider.GetRequiredService<AdministradorInicial>().CriarAsync();
+}
+
 app.UseMiddleware<ExcecoesMiddleware>();
 app.UseMiddleware<ErrosConsultaMiddleware>();
 app.UseAuthentication();

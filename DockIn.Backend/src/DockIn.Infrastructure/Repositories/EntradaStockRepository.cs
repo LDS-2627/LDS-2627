@@ -67,20 +67,20 @@ public sealed class EntradaStockRepository(IConfiguration configuration) : IEntr
         public async Task<DestinoParaEntrada?> ObterDestinoAsync(long id, CancellationToken ct)
         {
             await using var cmd = Command("""
-                SELECT l.ativa, a.ativo FROM public.localizacao l
+                SELECT l.armazem_id, l.ativa, a.ativo FROM public.localizacao l
                 JOIN public.armazem a ON a.id = l.armazem_id WHERE l.id = @id FOR SHARE OF l, a
                 """, ("id", id));
             await using var r = await cmd.ExecuteReaderAsync(ct);
-            return await r.ReadAsync(ct) ? new(r.GetBoolean(0), r.GetBoolean(1)) : null;
+            return await r.ReadAsync(ct) ? new(r.GetInt64(0), r.GetBoolean(1), r.GetBoolean(2)) : null;
         }
         public async Task<LoteEntrada?> ObterLoteAsync(long id, CancellationToken ct)
         {
             await using var cmd = Command("""
-                SELECT id, artigo_id, referencia, validade FROM public.lote WHERE id = @id FOR SHARE
+                SELECT id, artigo_id, armazem_id, referencia, validade FROM public.lote WHERE id = @id FOR SHARE
                 """, ("id", id));
             await using var r = await cmd.ExecuteReaderAsync(ct);
-            return await r.ReadAsync(ct) ? new(r.GetInt64(0), r.GetInt64(1), r.GetString(2),
-                r.IsDBNull(3) ? null : r.GetFieldValue<DateOnly>(3)) : null;
+            return await r.ReadAsync(ct) ? new(r.GetInt64(0), r.GetInt64(1), r.GetInt64(2), r.GetString(3),
+                r.IsDBNull(4) ? null : r.GetFieldValue<DateOnly>(4)) : null;
         }
         public async Task<bool> ExisteReferenciaAsync(long artigoId, string referencia, CancellationToken ct)
         {
@@ -89,17 +89,18 @@ public sealed class EntradaStockRepository(IConfiguration configuration) : IEntr
                 """, ("artigo", artigoId), ("referencia", referencia));
             return (bool)(await cmd.ExecuteScalarAsync(ct))!;
         }
-        public async Task<LoteEntrada> CriarLoteAsync(long artigoId, string referencia, DateOnly? validade, CancellationToken ct)
+        public async Task<LoteEntrada> CriarLoteAsync(long artigoId, long armazemId, string referencia,
+            DateOnly? validade, CancellationToken ct)
         {
             await using var cmd = Command("""
-                INSERT INTO public.lote (artigo_id, referencia, validade)
-                VALUES (@artigo, @referencia, @validade) RETURNING id
-                """, ("artigo", artigoId), ("referencia", referencia));
+                INSERT INTO public.lote (artigo_id, armazem_id, referencia, validade)
+                VALUES (@artigo, @armazem, @referencia, @validade) RETURNING id
+                """, ("artigo", artigoId), ("armazem", armazemId), ("referencia", referencia));
             cmd.Parameters.Add("validade", NpgsqlDbType.Date).Value = (object?)validade ?? DBNull.Value;
             try
             {
                 var id = (long)(await cmd.ExecuteScalarAsync(ct))!;
-                return new(id, artigoId, referencia, validade);
+                return new(id, artigoId, armazemId, referencia, validade);
             }
             catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
             { throw new ConflitoException("Referência já existente neste artigo; utilize loteId.", ex); }

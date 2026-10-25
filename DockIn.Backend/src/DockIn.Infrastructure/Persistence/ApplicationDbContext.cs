@@ -17,6 +17,10 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     public DbSet<LigacaoLocalizacao> Ligacoes => Set<LigacaoLocalizacao>();
 
+    public DbSet<Lote> Lotes => Set<Lote>();
+
+    public DbSet<StockLocalizacao> StocksLocalizacao => Set<StockLocalizacao>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("public");
