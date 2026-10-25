@@ -30,7 +30,7 @@ public static class DependencyInjection
 
         services.AddScoped<IInventarioRepository, InventarioRepository>();
         services.AddScoped<AdministradorInicial>();
-        
+
         services.AddMemoryCache();
         services.AddScoped<IPalavraPasseService, PalavraPasseService>();
         services.AddScoped<ITokenService, JwtTokenService>();

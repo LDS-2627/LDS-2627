@@ -1,7 +1,7 @@
 using DockIn.Application.Abstractions;
 using DockIn.Application.Models.Consultas;
+using DockIn.Domain.Models;
 using DockIn.Infrastructure.Persistence;
-using DockIn.Infrastructure.Persistence.Leitura;
 using Microsoft.EntityFrameworkCore;
 
 namespace DockIn.Infrastructure.Repositories;
@@ -40,8 +40,8 @@ public sealed class ConsultaValidadesRepository(
         // Consulta as existências, lotes, artigos e localizações.
         // Não utiliza DTOs da API.
         var query =
-            from stock in context.Set<StockLeitura>().AsNoTracking()
-            join lote in context.Set<LoteLeitura>().AsNoTracking()
+            from stock in context.Set<StockLocalizacao>().AsNoTracking()
+            join lote in context.Set<Lote>().AsNoTracking()
                 on stock.LoteId equals lote.Id
             join artigo in context.Artigos.AsNoTracking()
                 on lote.ArtigoId equals artigo.Id

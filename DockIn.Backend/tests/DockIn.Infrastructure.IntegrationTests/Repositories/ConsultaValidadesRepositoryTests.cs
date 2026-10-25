@@ -28,7 +28,6 @@ public sealed class ConsultaValidadesRepositoryTests(ValidadesFixture fixture) :
         Assert.Equal("Quilograma", pagina.Itens[3].Unidade.ToString());
         Assert.Equal("Farinha", pagina.Itens[3].NomeArtigo);
         Assert.Empty(context.ChangeTracker.Entries());
-        Assert.Equal(7, await context.Set<DockIn.Infrastructure.Persistence.Leitura.StockLeitura>().CountAsync());
     }
 
     [Fact]
