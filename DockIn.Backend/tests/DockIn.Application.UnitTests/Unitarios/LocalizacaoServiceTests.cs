@@ -58,9 +58,9 @@ public class LocalizacaoServiceTests
         locais.Setup(r => r.ObterPorIdAsync(10)).ReturnsAsync(local);
         armazem.Inativar();
 
-        await Assert.ThrowsAsync<DomainException>(() => Service.CriarAsync(new(1, "B", "Rack")));
-        await Assert.ThrowsAsync<DomainException>(() => Service.AlterarAsync(10, new("B", "Piso")));
-        await Assert.ThrowsAsync<DomainException>(() => Service.AlterarEstadoAsync(10, false));
+        await Assert.ThrowsAsync<RecursoInativoException>(() => Service.CriarAsync(new(1, "B", "Rack")));
+        await Assert.ThrowsAsync<RecursoInativoException>(() => Service.AlterarAsync(10, new("B", "Piso")));
+        await Assert.ThrowsAsync<RecursoInativoException>(() => Service.AlterarEstadoAsync(10, false));
         Assert.Equal("A", local.Codigo);
         Assert.True(local.Ativo);
         locais.Verify(r => r.AdicionarAsync(It.IsAny<Localizacao>()), Times.Never);
@@ -107,7 +107,7 @@ public class LocalizacaoServiceTests
     [InlineData(1, 101)]
     public async Task PaginacaoInvalidaRecusada(int pagina, int tamanho)
     {
-        await Assert.ThrowsAsync<LocalizacaoInvalidaException>(() => Service.ListarAsync(pagina, tamanho, null, null));
+        await Assert.ThrowsAsync<ArgumentException>(() => Service.ListarAsync(pagina, tamanho, null, null));
         locais.Verify(r => r.ListarAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<long?>(), It.IsAny<bool?>()), Times.Never);
     }
 }

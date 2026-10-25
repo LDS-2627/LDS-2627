@@ -12,6 +12,15 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 {
     options.JsonSerializerOptions.UnmappedMemberHandling =
         JsonUnmappedMemberHandling.Disallow;
+});
+
+builder.AddTratamentoErrosELogging();
+
+
+builder.Services.AddControllers().AddJsonOptions(options =>
+{
+    options.JsonSerializerOptions.UnmappedMemberHandling =
+        JsonUnmappedMemberHandling.Disallow;
 
     options.JsonSerializerOptions.Converters.Add(
         new JsonStringEnumConverter(allowIntegerValues: false));
@@ -23,6 +32,8 @@ builder.Services.AddDockInAuthentication(builder.Configuration);
 
 var app = builder.Build();
 
+app.UseMiddleware<LoggingPedidosMiddleware>();
+
 if (app.Configuration.GetValue<bool>("BootstrapAdmin:Enabled"))
 {
     using var scope = app.Services.CreateScope();
@@ -31,7 +42,7 @@ if (app.Configuration.GetValue<bool>("BootstrapAdmin:Enabled"))
 }
 
 app.UseMiddleware<ExcecoesMiddleware>();
-app.UseMiddleware<ErrosConsultaMiddleware>();
+
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

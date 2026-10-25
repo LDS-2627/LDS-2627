@@ -237,3 +237,15 @@ As branches permanentes são master e development. As branches de trabalho
 seguem <tipo>/<numero-issue>-<descricao-curta>, com feature ou bugfix.
 A integração passa por Merge Request e pelo fluxo de revisão, auditoria,
 autorização e aceitação definido nos regulamentos.
+
+## Backend: tratamento de erros e observabilidade — I041
+
+O backend utiliza `ExcecoesMiddleware` para converter exceções conhecidas em respostas HTTP adequadas, no formato `Problema`, com `codigo`, `mensagem`, `traceId` e, quando aplicável, `erros`. Os principais estados são 400 para pedidos inválidos, 401/403 para autenticação e autorização, 404 para recursos inexistentes, 409 para conflitos, 422 para validações semânticas e 500/503 para falhas internas ou indisponibilidade. As respostas 500/503 apresentam mensagens genéricas.
+
+`LoggingPedidosMiddleware` regista método, caminho, estado HTTP e duração. O `TraceId` permite relacionar os logs com as respostas de erro. A configuração está em `ConfiguracaoErros`: os logs são emitidos em JSON com instante UTC e a saída de consola fica desativada no ambiente `Testing`. Os níveis de logging são configuráveis pela secção `Logging:LogLevel`, com possibilidade de substituição por ambiente. Não devem ser incluídos tokens, palavras-passe ou outros segredos nas mensagens e exceções registadas.
+
+Os testes `LogTests` destinam-se a verificar a proteção da resposta de erro 500 e os registos de observabilidade. Para os executar, dentro de `DockIn.Backend`:
+
+```powershell
+dotnet test tests/DockIn.Api.IntegrationTests --filter "FullyQualifiedName~LogTests"
+```

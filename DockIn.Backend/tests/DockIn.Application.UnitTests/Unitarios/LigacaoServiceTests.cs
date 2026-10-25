@@ -52,7 +52,7 @@ public class LigacaoServiceTests
     [InlineData(0, 10)]
     public async Task ParNaoCanonicoRecusado(long localizacaoAId, long localizacaoBId)
     {
-        await Assert.ThrowsAsync<LigacaoInvalidaException>(() => Service.AssegurarAsync(localizacaoAId, localizacaoBId));
+        await Assert.ThrowsAsync<ArgumentException>(() => Service.AssegurarAsync(localizacaoAId, localizacaoBId));
         ligacoes.Verify(r => r.AdicionarAsync(It.IsAny<LigacaoLocalizacao>()), Times.Never);
     }
 
@@ -70,7 +70,7 @@ public class LigacaoServiceTests
     {
         armazem.Inativar();
 
-        await Assert.ThrowsAsync<DomainException>(() => Service.AssegurarAsync(10, 20));
+        await Assert.ThrowsAsync<RecursoInativoException>(() => Service.AssegurarAsync(10, 20));
         ligacoes.Verify(r => r.AdicionarAsync(It.IsAny<LigacaoLocalizacao>()), Times.Never);
     }
 

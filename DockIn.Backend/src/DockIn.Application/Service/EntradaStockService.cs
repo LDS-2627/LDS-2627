@@ -42,7 +42,7 @@ public sealed class EntradaStockService(
             ?? throw new KeyNotFoundException("Localização não encontrada.");
         if (!destino.LocalizacaoAtiva || !destino.ArmazemAtivo)
         {
-            throw new PedidoInvalidoException("A localização e o armazém devem estar ativos.");
+            throw new RecursoInativoException("A localização e o armazém devem estar ativos.");
         }
 
         var lote = loteId.HasValue ? await transacao.ObterLoteAsync(loteId.Value, ct)
@@ -57,7 +57,7 @@ public sealed class EntradaStockService(
             ?? throw new KeyNotFoundException("Artigo não encontrado.");
         if (!artigo.Ativo)
         {
-            throw new PedidoInvalidoException("Artigo inativo.");
+            throw new RecursoInativoException("Artigo inativo.");
         }
 
         if (!artigo.ExigeValidade.HasValue)
