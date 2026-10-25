@@ -21,11 +21,13 @@ public class ArtigoServiceTests
         _service = new ArtigoService(_repository.Object);
     }
 
-    [Fact]
-    public async Task CriarAsync_DadosValidos_CriaArtigo()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CriarAsync_DadosValidos_CriaArtigo(bool requerValidade)
     {
         // Arrange
-        var dto = CriarDto();
+        var dto = CriarDto() with { RequerValidade = requerValidade };
 
         _repository
             .Setup(r => r.ExisteNomeAsync("Parafuso", null))
@@ -37,10 +39,28 @@ public class ArtigoServiceTests
         // Assert
         Assert.Equal("Parafuso", resultado.Nome);
         Assert.True(resultado.Ativo);
+        Assert.Equal(requerValidade, resultado.RequerValidade);
 
         _repository.Verify(
-            r => r.AdicionarAsync(It.IsAny<Artigo>()),
+            r => r.AdicionarAsync(It.Is<Artigo>(a => a.RequerValidade == requerValidade)),
             Times.Once);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AtualizarAsync_PropagaRequerValidade(bool requerValidade)
+    {
+        var artigo = CriarEntidade();
+        artigo.AlterarExigenciaValidade(!requerValidade);
+        _repository.Setup(r => r.ObterPorIdAsync(1)).ReturnsAsync(artigo);
+        var dto = new AtualizarArtigoDto("Parafuso", null, "Unidade", requerValidade, "10");
+
+        var resultado = await _service.AtualizarAsync(1, dto);
+
+        Assert.Equal(requerValidade, resultado.RequerValidade);
+        _repository.Verify(r => r.AtualizarAsync(
+            It.Is<Artigo>(a => a.RequerValidade == requerValidade)), Times.Once);
     }
 
     [Fact]
@@ -121,6 +141,7 @@ public class ArtigoServiceTests
             "Parafuso",
             null,
             "Quilograma",
+            false,
             "10");
 
         // Act
@@ -220,6 +241,7 @@ public class ArtigoServiceTests
             "Parafuso",
             "Parafuso metálico",
             "Unidade",
+            false,
             "10");
     }
 
@@ -229,6 +251,7 @@ public class ArtigoServiceTests
             "Parafuso",
             null,
             UnidadeMedida.Unidade,
+            false,
             10m);
     }
 }

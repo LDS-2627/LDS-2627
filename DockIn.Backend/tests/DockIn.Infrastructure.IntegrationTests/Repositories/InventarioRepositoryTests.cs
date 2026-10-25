@@ -41,7 +41,7 @@ public sealed class InventarioRepositoryTests(PostgreSqlFixture fixture)
         await using var context = _fixture.CreateContext();
 
         var armazem = Armazem.Criar("Central", null);
-        var artigo = Artigo.Criar("Parafuso", null, UnidadeMedida.Unidade, 0m);
+        var artigo = Artigo.Criar("Parafuso", null, UnidadeMedida.Unidade, false, 0m);
         var utilizador = Utilizador.Criar("Operador", "operador@dockin.local", "hash", Perfil.Operador);
 
         context.AddRange(armazem, artigo, utilizador);

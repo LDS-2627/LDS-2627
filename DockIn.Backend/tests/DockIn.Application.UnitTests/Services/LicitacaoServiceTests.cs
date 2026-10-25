@@ -30,6 +30,7 @@ public sealed class LicitacaoServiceTests
                 "Farinha",
                 null,
                 UnidadeMedida.Quilograma,
+                false,
                 0m));
 
         _transacao
@@ -190,6 +191,7 @@ public sealed class LicitacaoServiceTests
             "Farinha",
             null,
             UnidadeMedida.Quilograma,
+            false,
             0m);
 
         artigo.Desativar();
@@ -222,6 +224,7 @@ public sealed class LicitacaoServiceTests
                 "Artigo de teste",
                 null,
                 unidade,
+                false,
                 0m));
 
         var pedido = new CriarLicitacaoDto(

@@ -12,4 +12,6 @@ dotnet test DockIn.Backend.sln --filter "FullyQualifiedName~ConsultaValidades|Fu
 
 Os testes de integração PostgreSQL dependem de Docker/Testcontainers e das migrations necessárias ao esquema. Este pacote mantém os projetos de testes das restantes issues para preservar as dependências.
 
-A compilação e execução não foram verificadas neste ambiente.
+A compilação e os testes de domínio, aplicação e API foram verificados. A execução das queries contra PostgreSQL requer Docker ativo.
+
+O repositório executa apenas consultas LINQ; as validações dos filtros ficam na Application. A migration `AdicionarRequerValidadeArtigo` acrescenta `artigo.requer_validade`, preenche os artigos existentes com `false` e não define um valor por omissão na base de dados. Os pedidos de criação e atualização de artigos incluem o campo `requerValidade`.

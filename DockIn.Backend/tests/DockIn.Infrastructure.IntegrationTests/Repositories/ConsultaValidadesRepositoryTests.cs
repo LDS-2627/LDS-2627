@@ -31,6 +31,46 @@ public sealed class ConsultaValidadesRepositoryTests(ValidadesFixture fixture) :
     }
 
     [Fact]
+    public async Task ArtigoSemExigenciaDeValidade_IncluiLotesDatadosEExcluiSemData()
+    {
+        await using var context = fixture.CreateContext();
+        Assert.False((await context.Artigos.SingleAsync(a => a.Id == 100)).RequerValidade);
+        var repo = new ConsultaValidadesRepository(context);
+
+        var pagina = await repo.ConsultarAsync(Politica, new FiltroInventario { ArtigoId = 100 });
+
+        Assert.Equal(3L, pagina.Total);
+        Assert.Equal(new long[] { 200, 206, 201 }, pagina.Itens.Select(x => x.LoteId));
+        Assert.Equal(new[] { true, true, false }, pagina.Itens.Select(x => x.Expirado));
+    }
+
+    [Theory]
+    [InlineData(false, false, 2)]
+    [InlineData(true, false, 4)]
+    [InlineData(true, true, 5)]
+    public async Task AplicaOpcoesDaPoliticaSemAlterarLimites(bool incluirExpirados, bool incluirZero, long total)
+    {
+        await using var context = fixture.CreateContext();
+        var repo = new ConsultaValidadesRepository(context);
+        var politica = Politica with
+        {
+            IncluirExpirados = incluirExpirados,
+            IncluirQuantidadeZero = incluirZero
+        };
+
+        var pagina = await repo.ConsultarAsync(politica, new FiltroInventario());
+
+        Assert.Equal(total, pagina.Total);
+        Assert.Contains(pagina.Itens, item => item.Validade == politica.DataReferencia);
+        Assert.Contains(pagina.Itens, item => item.Validade == politica.DataLimite);
+        Assert.All(pagina.Itens, item =>
+        {
+            Assert.True(item.Validade <= politica.DataLimite);
+            Assert.Equal(item.Validade < politica.DataReferencia, item.Expirado);
+        });
+    }
+
+    [Fact]
     public async Task ConsultaSegundaPagina()
     {
         await using var context = fixture.CreateContext();

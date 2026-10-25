@@ -17,6 +17,7 @@ public class StockLocalizacaoTests
     private readonly Artigo _artigo = Artigo.Criar("Artigo",
             null,
             UnidadeMedida.Unidade,
+            false,
             0m)
         .ComId(5);
 
@@ -101,7 +102,7 @@ public class StockLocalizacaoTests
     [Fact]
     public void AlocarPara_ArtigoQueNaoEDoLote_Recusa()
     {
-        var outroArtigo = Artigo.Criar("Outro", null, UnidadeMedida.Unidade, 0m)
+        var outroArtigo = Artigo.Criar("Outro", null, UnidadeMedida.Unidade, false, 0m)
             .ComId(6);
 
         Assert.ThrowsAny<ArgumentException>(() =>
@@ -241,7 +242,7 @@ public class StockLocalizacaoTests
     [InlineData(12.501, false)]
     public void AlocarPara_Litro_RespeitaTresCasasEODisponivel(double quantidade, bool aceita)
     {
-        var artigoLitro = Artigo.Criar("Óleo", null, UnidadeMedida.Litro, 0m)
+        var artigoLitro = Artigo.Criar("Óleo", null, UnidadeMedida.Litro, false, 0m)
             .ComId(5);
         var loteLitro = Lote.Criar(artigoLitro, NovoArmazem(), "L-OLEO", null, new DateOnly(2026, 10, 16))
             .ComId(9);
@@ -321,7 +322,7 @@ public class StockLocalizacaoTests
     [InlineData(1.0005, false)]
     public void RegistarSaida_Litro_RespeitaTresCasasEODisponivel(double quantidade, bool aceita)
     {
-        var artigoLitro = Artigo.Criar("Óleo", null, UnidadeMedida.Litro, 0m).ComId(5);
+        var artigoLitro = Artigo.Criar("Óleo", null, UnidadeMedida.Litro, false, 0m).ComId(5);
         var loteLitro = Lote.Criar(artigoLitro, NovoArmazem(), "L-OLEO", null, new DateOnly(2026, 10, 16)).ComId(9);
         var stock = Origem(12.500m);
 
@@ -343,7 +344,7 @@ public class StockLocalizacaoTests
     [Fact]
     public void RegistarSaida_NaoExigeArtigoAtivoNemLoteValido()
     {
-        var artigoInativo = Artigo.Criar("Inativo", null, UnidadeMedida.Unidade, 0m).ComId(5);
+        var artigoInativo = Artigo.Criar("Inativo", null, UnidadeMedida.Unidade, false, 0m).ComId(5);
         var loteExpirado = Lote.Criar(artigoInativo, NovoArmazem(), "L-VELHO", new DateOnly(2026, 10, 15),
             new DateOnly(2026, 10, 1)).ComId(9);
         artigoInativo.Desativar();
