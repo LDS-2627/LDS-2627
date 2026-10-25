@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text;
 using DockIn.Application.DTOs;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Auth;
 using DockIn.Domain.Entidades;
 using DockIn.Domain.Enums;
 using DockIn.Infrastructure.Authentication;
