@@ -4,12 +4,7 @@ namespace DockIn.Application.Interfaces.Stocks;
 
 public interface IInventarioRepository
 {
-    Task<T> ExecutarEmTransacaoAsync<T>(Func<Task<T>> operacao, CancellationToken ct = default);
-
-    Task<StockLocalizacao?> ObterStockComBloqueioAsync(long localizacaoId, long loteId,
-        CancellationToken ct = default);
-
-    Task<OperacaoStock?> ObterAjusteAsync(long id, long responsavelId, CancellationToken ct = default);
+    Task<OperacaoStock?> ObterAjusteAsync(long id, long responsavelId);
 
     Task<Lote?> ObterLoteAsync(long loteId);
 

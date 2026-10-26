@@ -28,10 +28,7 @@ public sealed class AjusteInventarioServiceTests
             new DateOnly(2025, 12, 1)).ComId(5);
         _operador.Setup(o => o.ExigirOperadorMobile()).Returns(7);
         _relogio.Setup(r => r.GetUtcNow()).Returns(Agora);
-        _repo.Setup(r => r.ExecutarEmTransacaoAsync(It.IsAny<Func<Task<MovimentoStockDto>>>(),
-                It.IsAny<CancellationToken>()))
-            .Returns((Func<Task<MovimentoStockDto>> op, CancellationToken _) => op());
-        _repo.Setup(r => r.ObterStockComBloqueioAsync(10, 5, It.IsAny<CancellationToken>())).ReturnsAsync(_stock);
+        _repo.Setup(r => r.ObterStockAsync(_local, _lote)).ReturnsAsync(_stock);
         _repo.Setup(r => r.ObterLoteAsync(5)).ReturnsAsync(_lote);
         _repo.Setup(r => r.ObterArtigoAsync(1)).ReturnsAsync(_artigo);
         _repo.Setup(r => r.ObterLocalizacaoAsync(10)).ReturnsAsync(_local);
@@ -119,7 +116,7 @@ public sealed class AjusteInventarioServiceTests
     [Fact]
     public async Task ExistenciaEmFalta_NaoCriaStock()
     {
-        _repo.Setup(r => r.ObterStockComBloqueioAsync(10, 5, It.IsAny<CancellationToken>()))
+        _repo.Setup(r => r.ObterStockAsync(_local, _lote))
             .ReturnsAsync((StockLocalizacao?)null);
 
         await Assert.ThrowsAsync<KeyNotFoundException>(() => _service.RegistarAsync(Pedido()));
@@ -137,24 +134,13 @@ public sealed class AjusteInventarioServiceTests
     }
 
     [Fact]
-    public async Task SemPermissao_NaoIniciaTransacao()
+    public async Task SemPermissao_NaoConsultaNemGrava()
     {
         _operador.Setup(o => o.ExigirOperadorMobile()).Throws(new AcessoNegadoException("Sem permissão."));
 
         await Assert.ThrowsAsync<AcessoNegadoException>(() => _service.RegistarAsync(Pedido()));
-        _repo.Verify(r => r.ExecutarEmTransacaoAsync(It.IsAny<Func<Task<MovimentoStockDto>>>(),
-            It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task Cancelamento_PropagaParaTransacaoEBloqueio()
-    {
-        using var cts = new CancellationTokenSource();
-
-        await _service.RegistarAsync(Pedido(), cts.Token);
-
-        _repo.Verify(r => r.ExecutarEmTransacaoAsync(It.IsAny<Func<Task<MovimentoStockDto>>>(), cts.Token), Times.Once);
-        _repo.Verify(r => r.ObterStockComBloqueioAsync(10, 5, cts.Token), Times.Once);
+        _repo.Verify(r => r.ObterStockAsync(It.IsAny<Localizacao>(), It.IsAny<Lote>()), Times.Never);
+        _repo.Verify(r => r.GuardarAsync(), Times.Never);
     }
 
     [Theory]
@@ -165,8 +151,7 @@ public sealed class AjusteInventarioServiceTests
     {
         await Assert.ThrowsAsync<ArgumentException>(() =>
             _service.RegistarAsync(Pedido() with { LocalizacaoId = local, LoteId = lote, VersaoObservada = versao }));
-        _repo.Verify(r => r.ObterStockComBloqueioAsync(It.IsAny<long>(), It.IsAny<long>(),
-            It.IsAny<CancellationToken>()), Times.Never);
+        _repo.Verify(r => r.ObterStockAsync(It.IsAny<Localizacao>(), It.IsAny<Lote>()), Times.Never);
     }
 
     [Fact]
@@ -183,19 +168,19 @@ public sealed class AjusteInventarioServiceTests
     public async Task Consulta_FiltraPeloOperadorAutenticadoEConservaJustificacao()
     {
         var movimento = _stock.Ajustar(8m, "Contagem", _lote, _artigo, 7, Agora).ComId(123);
-        _repo.Setup(r => r.ObterAjusteAsync(123, 7, It.IsAny<CancellationToken>())).ReturnsAsync(movimento);
+        _repo.Setup(r => r.ObterAjusteAsync(123, 7)).ReturnsAsync(movimento);
 
         var resultado = await _service.ObterAsync(123);
 
         Assert.Equal("Contagem", resultado.Justificacao);
         Assert.Equal(123, resultado.OperacaoStockId);
-        _repo.Verify(r => r.ObterAjusteAsync(123, 7, It.IsAny<CancellationToken>()), Times.Once);
+        _repo.Verify(r => r.ObterAjusteAsync(123, 7), Times.Once);
     }
 
     [Fact]
     public async Task ConsultaNaoAutorizadaOuInexistente_DevolveNaoEncontrado()
     {
-        _repo.Setup(r => r.ObterAjusteAsync(123, 7, It.IsAny<CancellationToken>())).ReturnsAsync((OperacaoStock?)null);
+        _repo.Setup(r => r.ObterAjusteAsync(123, 7)).ReturnsAsync((OperacaoStock?)null);
 
         await Assert.ThrowsAsync<KeyNotFoundException>(() => _service.ObterAsync(123));
     }

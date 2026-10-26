@@ -19,9 +19,9 @@ public sealed class AjustesInventarioController(IAjusteInventarioService service
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<MovimentoResposta>> Registar(
-        [FromBody] RegistarAjustePedido pedido, CancellationToken ct)
+        [FromBody] RegistarAjustePedido pedido)
     {
-        var movimento = await service.RegistarAsync(pedido.ToDto(), ct);
+        var movimento = await service.RegistarAsync(pedido.ToDto());
         return CreatedAtAction(nameof(Obter), new { id = movimento.OperacaoStockId }, movimento.ToResposta());
     }
 
@@ -30,8 +30,8 @@ public sealed class AjustesInventarioController(IAjusteInventarioService service
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<MovimentoResposta>> Obter(string id, CancellationToken ct)
+    public async Task<ActionResult<MovimentoResposta>> Obter(string id)
     {
-        return Ok((await service.ObterAsync(Contratos.Id(id), ct)).ToResposta());
+        return Ok((await service.ObterAsync(Contratos.Id(id))).ToResposta());
     }
 }

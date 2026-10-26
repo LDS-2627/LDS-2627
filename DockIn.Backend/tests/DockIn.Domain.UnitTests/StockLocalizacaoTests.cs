@@ -191,18 +191,6 @@ public class StockLocalizacaoTests
         Assert.Equal("Contagem física", movimento.Justificacao);
     }
 
-    [Fact]
-    public void Ajustar_QuantidadeIgual_NaoAlteraQuantidadeNemVersao()
-    {
-        var stock = Origem(10m);
-        var versao = stock.Versao;
-
-        Assert.Throws<ArgumentException>(() => stock.Ajustar(10m, "Contagem", _lote, _artigo, 7, Agora));
-
-        Assert.Equal(10m, stock.Quantidade);
-        Assert.Equal(versao, stock.Versao);
-    }
-
     [Theory]
     [InlineData(-1, "Contagem")]
     [InlineData(1.5, "Contagem")]

@@ -120,8 +120,8 @@ public sealed class AjustesInventarioTests(PostgreSqlFixture fixture) : IClassFi
         await Assert.ThrowsAsync<DbUpdateException>(() => Service(context, 9999).RegistarAsync(Pedido()));
 
         await VerificarAsync(10, 1, 0);
-        Assert.Empty(context.ChangeTracker.Entries());
-        await Service(context).RegistarAsync(Pedido());
+        await using var novaTentativa = fixture.CreateContext();
+        await Service(novaTentativa).RegistarAsync(Pedido());
         await VerificarAsync(8.125m, 2, 1);
     }
 
@@ -162,7 +162,7 @@ public sealed class AjustesInventarioTests(PostgreSqlFixture fixture) : IClassFi
     }
 
     [Fact]
-    public async Task EntidadeJaEmTracking_LeAVersaoAtualDepoisDoBloqueio()
+    public async Task EntidadeJaEmTracking_VersaoDesatualizadaDaConflitoAoGuardar()
     {
         await using var antigo = fixture.CreateContext();
         await antigo.StocksLocalizacao.SingleAsync();
@@ -181,27 +181,6 @@ public sealed class AjustesInventarioTests(PostgreSqlFixture fixture) : IClassFi
         var resultado = await Service(context).RegistarAsync(Pedido());
 
         await Assert.ThrowsAsync<KeyNotFoundException>(() => Service(context, _outroOperadorId).ObterAsync(resultado.OperacaoStockId));
-    }
-
-    [Fact]
-    public async Task CancelamentoAntesDoCommit_ReverteStockEMovimentoJaGravados()
-    {
-        await using var context = fixture.CreateContext();
-        var repo = new InventarioRepository(context);
-        using var cts = new CancellationTokenSource();
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => repo.ExecutarEmTransacaoAsync(async () =>
-        {
-            var stock = await repo.ObterStockComBloqueioAsync(_localId, _loteId, cts.Token);
-            var lote = await repo.ObterLoteAsync(_loteId);
-            var artigo = await repo.ObterArtigoAsync(lote!.ArtigoId);
-            repo.AdicionarMovimento(stock!.Ajustar(8, "Contagem", lote, artigo!, _operadorId, Agora));
-            await repo.GuardarAsync();
-            cts.Cancel();
-            return true;
-        }, cts.Token));
-
-        await VerificarAsync(10, 1, 0);
     }
 
     private sealed class OperadorFixo(long id) : IOperadorEntradaAtual

@@ -17,50 +17,11 @@ public class InventarioRepository : IInventarioRepository
         _context = context;
     }
 
-    public async Task<T> ExecutarEmTransacaoAsync<T>(Func<Task<T>> operacao, CancellationToken ct = default)
-    {
-        await using var transacao = await _context.Database.BeginTransactionAsync(ct);
-        try
-        {
-            var resultado = await operacao();
-            await transacao.CommitAsync(ct);
-            return resultado;
-        }
-        catch
-        {
-            // O Dispose da transação faz rollback; uma reconsulta não deve reutilizar entidades alteradas.
-            _context.ChangeTracker.Clear();
-            throw;
-        }
-    }
-
-    public async Task<StockLocalizacao?> ObterStockComBloqueioAsync(long localizacaoId, long loteId,
-        CancellationToken ct = default)
-    {
-        if (_context.Database.CurrentTransaction is null)
-            throw new InvalidOperationException("O bloqueio de stock exige uma transação ativa.");
-
-        var query = _context.StocksLocalizacao
-            .Where(s => s.LocalizacaoId == localizacaoId && s.LoteId == loteId);
-
-        // Um UPDATE sem mudança de valor adquire o bloqueio da linha até ao fim da transação.
-        // É traduzido pelo EF: não incrementa a versão nem altera a quantidade ou o histórico.
-        var linhas = await query.ExecuteUpdateAsync(
-            setters => setters.SetProperty(s => s.Versao, s => s.Versao), ct);
-        if (linhas == 0)
-            return null;
-
-        var stock = await query.SingleAsync(ct);
-        // ExecuteUpdate não sincroniza o tracking; a versão deve ser a que está na linha bloqueada.
-        await _context.Entry(stock).ReloadAsync(ct);
-        return stock;
-    }
-
-    public Task<OperacaoStock?> ObterAjusteAsync(long id, long responsavelId, CancellationToken ct = default)
+    public Task<OperacaoStock?> ObterAjusteAsync(long id, long responsavelId)
     {
         return _context.Set<OperacaoStock>().AsNoTracking()
             .SingleOrDefaultAsync(m => m.Id == id && m.UtilizadorId == responsavelId &&
-                                       m.Tipo == TipoOperacaoStock.Ajuste, ct);
+                                       m.Tipo == TipoOperacaoStock.Ajuste);
     }
 
     public Task<Lote?> ObterLoteAsync(long loteId)
