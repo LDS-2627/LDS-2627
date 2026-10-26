@@ -20,7 +20,7 @@ public class OperacaoStockConfig : IEntityTypeConfiguration<OperacaoStock>
         builder.HasKey(o => o.Id)
             .HasName("operacao_stock_pkey");
 
-        builder.HasOne<StockLocalizacao>()
+        builder.HasOne(o => o.StockLocalizacao)
             .WithMany()
             .HasForeignKey(o => o.StockLocalizacaoId)
             .HasConstraintName("operacao_stock_stock_localizacao_id_fkey")

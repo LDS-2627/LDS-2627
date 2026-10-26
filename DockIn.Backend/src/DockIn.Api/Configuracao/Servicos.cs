@@ -14,7 +14,6 @@ public static class Servicos
         services.AddSingleton(TimeProvider.System);
         services.AddHttpContextAccessor();
         services.AddScoped<IAutorizacao, AutorizacaoAtual>();
-        services.AddScoped<IOperadorEntradaAtual, OperadorEntradaHttp>();
 
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUtilizadorServico, UtilizadorServico>();
