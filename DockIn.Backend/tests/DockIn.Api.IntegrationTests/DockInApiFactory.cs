@@ -34,6 +34,8 @@ public sealed class DockInApiFactory : WebApplicationFactory<Program>
 
     public Mock<ISaidaStock> SaidaStockMock { get; } = new();
 
+    public Mock<IAjusteInventarioService> AjusteInventarioMock { get; } = new(MockBehavior.Strict);
+
     internal const string ChaveTeste = "Chave_apenas_para_testes_I024_1234567890_ABC";
 
     protected override IHost CreateHost(IHostBuilder builder)
@@ -69,6 +71,8 @@ public sealed class DockInApiFactory : WebApplicationFactory<Program>
             services.AddSingleton(ArmazemRepositoryMock.Object);
             services.RemoveAll<ISaidaStock>();
             services.AddSingleton(SaidaStockMock.Object);
+            services.RemoveAll<IAjusteInventarioService>();
+            services.AddSingleton(AjusteInventarioMock.Object);
             // Só a persistência é substituída; login, hashing, JWT, sessão e eventos são reais da I020.
             var hasher = new PalavraPasseService();
             var users = new Dictionary<string, Utilizador>();
