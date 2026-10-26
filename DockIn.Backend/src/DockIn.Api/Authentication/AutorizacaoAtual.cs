@@ -12,9 +12,14 @@ public sealed class AutorizacaoAtual(IHttpContextAccessor accessor) : IAutorizac
     {
         var user = accessor.HttpContext?.User;
         if (user?.Identity?.IsAuthenticated != true)
+        {
             throw new UnauthorizedAccessException("É necessário iniciar sessão.");
+        }
+
         if (!user.IsInRole("Administrador") || user.FindFirstValue("plataforma") != "Web")
+        {
             throw new AcessoNegadoException("A gestão de utilizadores exige Administrador na Web.");
+        }
     }
 
     public void ExigirConsultaExistencias()
@@ -49,12 +54,26 @@ public sealed class AutorizacaoAtual(IHttpContextAccessor accessor) : IAutorizac
     {
         var user = accessor.HttpContext?.User;
         if (user?.Identity?.IsAuthenticated != true)
+        {
             throw new UnauthorizedAccessException("É necessário iniciar sessão.");
+        }
+
         if (!user.IsInRole("Operador") || user.FindFirstValue("plataforma") != "Mobile")
+        {
             throw new AcessoNegadoException("Entrada reservada ao Operador no Mobile.");
+        }
+
+        return ObterUtilizadorId(user);
+    }
+
+    private static long ObterUtilizadorId(ClaimsPrincipal user)
+    {
         if (!long.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), NumberStyles.None,
                 CultureInfo.InvariantCulture, out var id) || id <= 0)
+        {
             throw new UnauthorizedAccessException("Responsável inválido.");
+        }
+
         return id;
     }
 }

@@ -11,7 +11,7 @@ public sealed record NovoLoteEntradaDto(
 public sealed record RegistarEntradaStockDto(
     long LocalizacaoId,
     decimal Quantidade,
-    long LoteId,
+    long? LoteId = null,
     NovoLoteEntradaDto? NovoLote = null);
 
 public record RegistarSaidaDto(

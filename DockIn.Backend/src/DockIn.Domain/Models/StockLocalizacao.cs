@@ -22,7 +22,6 @@ public class StockLocalizacao
     {
     }
 
-    // As navegações deixam o EF gravar a existência de um lote novo no mesmo SaveChanges, antes de ele ter Id.
     public static StockLocalizacao CriarVazio(Localizacao localizacao, Lote lote)
     {
         return new StockLocalizacao
