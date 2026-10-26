@@ -75,6 +75,12 @@ public class StockLocalizacao
         ValidarLote(lote, artigo);
         PoliticaQuantidade.ValidarQuantidade(artigo.Unidade, novaQuantidade);
 
+        if (novaQuantidade == Quantidade)
+        {
+            throw new ArgumentException("A quantidade contada deve ser diferente da quantidade atual.",
+                nameof(novaQuantidade));
+        }
+
         return Aplicar(TipoOperacaoStock.Ajuste, novaQuantidade, justificacao, utilizadorId, agora);
     }
 
