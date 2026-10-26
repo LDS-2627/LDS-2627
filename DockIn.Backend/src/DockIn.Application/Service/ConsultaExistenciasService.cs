@@ -12,12 +12,12 @@ namespace DockIn.Application.Service;
 
 public class ConsultaExistenciasService
 {
-    private readonly IConsultaExistenciasRepository _repository;
+    private readonly IConsultaInventario _repository;
     private readonly TimeProvider _relogio;
     private readonly IAutorizacao _autorizacao;
 
     public ConsultaExistenciasService(
-        IConsultaExistenciasRepository repository,
+        IConsultaInventario repository,
         IAutorizacao autorizacao,
         TimeProvider? relogio = null)
     {
@@ -99,16 +99,4 @@ public class ConsultaExistenciasService
             localizacao.Tipo, localizacao.Ativa, linhas.Any(e => e.Quantidade > 0), linhas.Count > 0, linhas);
     }
 
-    private static bool PrecisaoValida(decimal quantidade, string unidade)
-    {
-        try
-        {
-            EntradaStock.ValidarQuantidade(unidade, quantidade, permiteZero: true);
-            return true;
-        }
-        catch (ArgumentException)
-        {
-            return false;
-        }
-    }
 }

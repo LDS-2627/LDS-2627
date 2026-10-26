@@ -132,7 +132,7 @@ public class ArtigosControllerTests
             new UnidadeMedidaDto("Litro", 3)
         };
 
-        var pagina = new PaginaDto<UnidadeMedidaDto>(
+        var pagina = new Pagina<UnidadeMedidaDto>(
             unidades,
             1,
             30,
@@ -150,7 +150,7 @@ public class ArtigosControllerTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var resultado = await response.Content
-            .ReadFromJsonAsync<PaginaDto<UnidadeMedidaDto>>();
+            .ReadFromJsonAsync<Pagina<UnidadeMedidaDto>>();
 
         Assert.NotNull(resultado);
         Assert.Equal(4, resultado.Itens.Count());

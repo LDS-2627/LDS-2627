@@ -20,9 +20,9 @@ public sealed class ArmazensController : ControllerBase
 
     [HttpGet]
     [ProducesResponseType(
-        typeof(PaginaDto<ArmazemDto>),
+        typeof(Pagina<ArmazemDto>),
         StatusCodes.Status200OK)]
-    public async Task<ActionResult<PaginaDto<ArmazemDto>>> Listar(
+    public async Task<ActionResult<Pagina<ArmazemDto>>> Listar(
         [FromQuery] FiltroArmazensDto filtro)
     {
         var resultado = await _armazemService.ListarAsync(filtro);

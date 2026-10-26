@@ -1,4 +1,4 @@
-namespace DockIn.Application.Models.Consultas;
+namespace DockIn.Application.Models;
 
 public sealed record PoliticaValidade
 {

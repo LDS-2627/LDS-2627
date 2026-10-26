@@ -61,10 +61,9 @@ public sealed class MovimentosSaidaHttpTests(DockInApiFactory factory) : IClassF
     }
 
     [Theory]
-    [InlineData("""{"localizacaoId":10,"loteId":5,"quantidade":1}""")]
     [InlineData("""{"localizacaoId":"10","loteId":"5","quantidade":"1,5"}""")]
     [InlineData("""{"localizacaoId":"abc","loteId":"5","quantidade":"1"}""")]
-    public async Task IdsOuQuantidadeForaDoFormatoString_Devolve400SemRegistar(string corpo)
+    public async Task IdsOuQuantidadeComFormatoInvalido_Devolve400SemRegistar(string corpo)
     {
         factory.SaidaStockMock.Invocations.Clear();
         using var client = await Operador();

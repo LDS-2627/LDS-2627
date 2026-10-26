@@ -117,7 +117,7 @@ public sealed class ArmazemService : IArmazemService
         return armazem.ParaDto();
     }
 
-    public async Task<PaginaDto<ArmazemDto>> ListarAsync(
+    public async Task<Pagina<ArmazemDto>> ListarAsync(
         FiltroArmazensDto filtro)
     {
         ArgumentNullException.ThrowIfNull(filtro);
@@ -147,7 +147,7 @@ public sealed class ArmazemService : IArmazemService
             .Select(armazem => armazem.ParaDto())
             .ToArray();
 
-        return new PaginaDto<ArmazemDto>(
+        return new Pagina<ArmazemDto>(
             armazens,
             filtro.NumeroPagina,
             filtro.TamanhoPagina,

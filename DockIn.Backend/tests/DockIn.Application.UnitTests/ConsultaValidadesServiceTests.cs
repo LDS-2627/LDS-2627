@@ -2,6 +2,7 @@ using DockIn.Application.Dtos.Alertas;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
+using DockIn.Application.Models;
 using DockIn.Application.Models.Consultas;
 using DockIn.Application.Service;
 using Moq;
@@ -17,7 +18,7 @@ public sealed class ConsultaValidadesServiceTests
         auth.Setup(x => x.ExigirConsultaExistencias());
         var clock = new Mock<TimeProvider>();
         clock.Setup(x => x.GetUtcNow()).Returns(new DateTimeOffset(2026, 10, 20, 0, 30, 0, TimeSpan.FromHours(2)));
-        var repo = new Mock<IConsultaValidadesRepository>(MockBehavior.Strict);
+        var repo = new Mock<IConsultaInventario>(MockBehavior.Strict);
         var filtro = new FiltroValidadesDto { Pesquisa = "  lote  ", LocalizacaoId = 101 };
         var esperado = new PaginaValidades([], 1, 30, 0, new DateOnly(2026, 10, 19), 30, true, false);
         using var cts = new CancellationTokenSource();
@@ -30,7 +31,7 @@ public sealed class ConsultaValidadesServiceTests
         };
         var filtroEsperado = new FiltroInventario { Pesquisa = "lote", LocalizacaoId = 101 };
 
-        repo.Setup(x => x.ConsultarAsync(politicaEsperada, filtroEsperado, cts.Token))
+        repo.Setup(x => x.ConsultarValidadesAsync(politicaEsperada, filtroEsperado, cts.Token))
             .ReturnsAsync(esperado);
 
         var resultado = await new ConsultaValidadesService(repo.Object, auth.Object, clock.Object).ConsultarAsync(filtro, cts.Token);
@@ -50,7 +51,7 @@ public sealed class ConsultaValidadesServiceTests
         var auth = new Mock<IAutorizacao>();
         auth.Setup(x => x.ExigirConsultaExistencias())
             .Throws(new UnauthorizedAccessException());
-        var repo = new Mock<IConsultaValidadesRepository>(MockBehavior.Strict);
+        var repo = new Mock<IConsultaInventario>(MockBehavior.Strict);
         var service = new ConsultaValidadesService(repo.Object, auth.Object, TimeProvider.System);
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(
@@ -65,7 +66,7 @@ public sealed class ConsultaValidadesServiceTests
         var auth = new Mock<IAutorizacao>();
         auth.Setup(x => x.ExigirConsultaExistencias())
             .Throws(new AcessoNegadoException("Sem permissão."));
-        var repo = new Mock<IConsultaValidadesRepository>(MockBehavior.Strict);
+        var repo = new Mock<IConsultaInventario>(MockBehavior.Strict);
         var service = new ConsultaValidadesService(repo.Object, auth.Object, TimeProvider.System);
 
         await Assert.ThrowsAsync<AcessoNegadoException>(
@@ -83,7 +84,7 @@ public sealed class ConsultaValidadesServiceTests
     [InlineData(1, 30, -1L)]
     public async Task RecusaFiltrosInvalidos(int pagina, int tamanho, long? id)
     {
-        var repo = new Mock<IConsultaValidadesRepository>(MockBehavior.Strict);
+        var repo = new Mock<IConsultaInventario>(MockBehavior.Strict);
         var service = new ConsultaValidadesService(repo.Object, Mock.Of<IAutorizacao>(), TimeProvider.System);
         await Assert.ThrowsAsync<ArgumentException>(() => service.ConsultarAsync(new FiltroValidadesDto
         {

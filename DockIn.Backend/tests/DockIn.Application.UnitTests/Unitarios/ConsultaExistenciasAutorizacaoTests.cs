@@ -13,7 +13,7 @@ public sealed class ConsultaExistenciasAutorizacaoTests
     [InlineData(true)]
     public async Task SemSessaoRecusaAntesDeAcederAoRepositorio(bool adjacentes)
     {
-        var repository = new Mock<IConsultaExistenciasRepository>(MockBehavior.Strict);
+        var repository = new Mock<IConsultaInventario>(MockBehavior.Strict);
         var autorizacao = new Mock<IAutorizacao>(MockBehavior.Strict);
         autorizacao.Setup(a => a.ExigirConsultaExistencias()).Throws(new UnauthorizedAccessException());
         var service = new ConsultaExistenciasService(repository.Object, autorizacao.Object);
@@ -33,7 +33,7 @@ public sealed class ConsultaExistenciasAutorizacaoTests
     [InlineData(true)]
     public async Task SemPermissaoRecusaAntesDeAcederAoRepositorio(bool adjacentes)
     {
-        var repository = new Mock<IConsultaExistenciasRepository>(MockBehavior.Strict);
+        var repository = new Mock<IConsultaInventario>(MockBehavior.Strict);
         var autorizacao = new Mock<IAutorizacao>(MockBehavior.Strict);
         autorizacao.Setup(a => a.ExigirConsultaExistencias()).Throws(new AcessoNegadoException("Sem permissão."));
         var service = new ConsultaExistenciasService(repository.Object, autorizacao.Object);

@@ -6,6 +6,7 @@ using DockIn.Application.DTOs;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Interfaces.Stocks;
+using DockIn.Application.Models;
 using DockIn.Application.Models.Consultas;
 using DockIn.Domain.Entidades;
 using DockIn.Domain.Enums;
@@ -59,7 +60,7 @@ public sealed class DockInApiFactory : WebApplicationFactory<Program>
             services.AddScoped<IArtigoService>(
                 _ => ArtigoServiceMock.Object);
 
-            services.RemoveAll<IConsultaExistenciasRepository>();
+            services.RemoveAll<IConsultaInventario>();
             services.AddSingleton(CriarConsultaExistenciasMock().Object);
             services.RemoveAll<ILocalizacaoRepository>();
             services.AddSingleton(LocalizacaoRepositoryMock.Object);
@@ -92,7 +93,7 @@ public sealed class DockInApiFactory : WebApplicationFactory<Program>
         });
     }
 
-    private static Mock<IConsultaExistenciasRepository> CriarConsultaExistenciasMock()
+    private static Mock<IConsultaInventario> CriarConsultaExistenciasMock()
     {
         IdentificacaoConsultaDto[] localizacoes =
         [
@@ -101,7 +102,7 @@ public sealed class DockInApiFactory : WebApplicationFactory<Program>
             new(103, 10, "C", "Piso", true),
             new(104, 10, "D", "Zona", true)
         ];
-        ExistenciaConsulta[] existencias =
+        ExistenciaResultado[] existencias =
         [
             new(9007199254740993, 101, 100, "Caixas", true, 200, "L1", null, 3m, "Unidade", 9007199254740993),
             new(2, 101, 101, "Farinha", true, 201, "L2", null, 1.250m, "Quilograma", 0),
@@ -109,7 +110,7 @@ public sealed class DockInApiFactory : WebApplicationFactory<Program>
         ];
         (long A, long B)[] ligacoes = [(101, 102), (102, 103)];
 
-        var mock = new Mock<IConsultaExistenciasRepository>();
+        var mock = new Mock<IConsultaInventario>();
         mock.Setup(r => r.ObterLocalizacaoAsync(It.IsAny<long>()))
             .ReturnsAsync((long id) => localizacoes.SingleOrDefault(l => l.LocalizacaoId == id));
         mock.Setup(r => r.ObterExistenciasAsync(It.IsAny<long>()))

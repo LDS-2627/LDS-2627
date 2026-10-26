@@ -27,9 +27,9 @@ public sealed class ArtigosController : ControllerBase
     /// </summary>
     [HttpGet("unidades")]
     [ProducesResponseType(
-        typeof(PaginaDto<UnidadeMedidaDto>),
+        typeof(Pagina<UnidadeMedidaDto>),
         StatusCodes.Status200OK)]
-    public async Task<ActionResult<PaginaDto<UnidadeMedidaDto>>>
+    public async Task<ActionResult<Pagina<UnidadeMedidaDto>>>
         ListarUnidadesAsync()
     {
         var resultado = await _artigoService.ListarUnidadesAsync();
@@ -42,9 +42,9 @@ public sealed class ArtigosController : ControllerBase
     /// </summary>
     [HttpGet("artigos")]
     [ProducesResponseType(
-        typeof(PaginaDto<ArtigoDto>),
+        typeof(Pagina<ArtigoDto>),
         StatusCodes.Status200OK)]
-    public async Task<ActionResult<PaginaDto<ArtigoDto>>> ListarAsync([FromQuery] FiltroArtigosDto filtro)
+    public async Task<ActionResult<Pagina<ArtigoDto>>> ListarAsync([FromQuery] FiltroArtigosDto filtro)
     {
         var resultado = await _artigoService.ListarAsync(filtro);
 

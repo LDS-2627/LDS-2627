@@ -2,6 +2,7 @@ using DockIn.Application.Dtos.Existencias;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
+using DockIn.Application.Models;
 using DockIn.Application.Models.Consultas;
 using DockIn.Application.Service;
 using DockIn.Domain.Exceptions;
@@ -11,9 +12,9 @@ namespace DockIn.Application.UnitTests.Unitarios;
 
 public class ConsultaExistenciasServiceTests
 {
-    private static Mock<IConsultaExistenciasRepository> Dados()
+    private static Mock<IConsultaInventario> Dados()
     {
-        var repo = new Mock<IConsultaExistenciasRepository>(MockBehavior.Strict);
+        var repo = new Mock<IConsultaInventario>(MockBehavior.Strict);
         repo.Setup(r => r.ObterLocalizacaoAsync(It.IsAny<long>()))
             .ReturnsAsync((IdentificacaoConsultaDto?)null);
         repo.Setup(r => r.ObterLocalizacaoAsync(1))
@@ -25,22 +26,22 @@ public class ConsultaExistenciasServiceTests
         repo.Setup(r => r.ObterLocalizacaoAsync(4))
             .ReturnsAsync(new IdentificacaoConsultaDto(4, 20, "D", "Zona", true));
         repo.Setup(r => r.ObterExistenciasAsync(It.IsAny<long>()))
-            .ReturnsAsync(Array.Empty<ExistenciaConsulta>());
+            .ReturnsAsync(Array.Empty<ExistenciaResultado>());
         repo.Setup(r => r.ObterAdjacentesAsync(1, 10)).ReturnsAsync(new long[] { 2 });
         repo.Setup(r => r.ObterAdjacentesAsync(2, 10)).ReturnsAsync(new long[] { 1, 3 });
         repo.Setup(r => r.ObterAdjacentesAsync(4, 20)).ReturnsAsync(Array.Empty<long>());
         return repo;
     }
 
-    private static void DefinirExistencias(Mock<IConsultaExistenciasRepository> repo,
-        params ExistenciaConsulta[] existencias)
+    private static void DefinirExistencias(Mock<IConsultaInventario> repo,
+        params ExistenciaResultado[] existencias)
     {
         repo.Setup(r => r.ObterExistenciasAsync(It.IsAny<long>()))
-            .ReturnsAsync((long id) => (IReadOnlyList<ExistenciaConsulta>)existencias
+            .ReturnsAsync((long id) => (IReadOnlyList<ExistenciaResultado>)existencias
                 .Where(e => e.LocalizacaoId == id).ToArray());
     }
 
-    private static ConsultaExistenciasService Servico(Mock<IConsultaExistenciasRepository> repo)
+    private static ConsultaExistenciasService Servico(Mock<IConsultaInventario> repo)
     {
         var relogio = new Mock<TimeProvider>(MockBehavior.Strict);
         relogio.Setup(r => r.GetUtcNow())
@@ -54,7 +55,7 @@ public class ConsultaExistenciasServiceTests
         autorizacao.Setup(a => a.ExigirConsultaExistencias());
         return autorizacao.Object;
     }
-    private static ExistenciaConsulta Linha(long stock, long local, long artigo, long lote, decimal quantidade, string unidade, DateOnly? validade = null, bool ativo = true) => new(stock, local, artigo, "Artigo " + artigo, ativo, lote, "Lote " + lote, validade, quantidade, unidade, 0);
+    private static ExistenciaResultado Linha(long stock, long local, long artigo, long lote, decimal quantidade, string unidade, DateOnly? validade = null, bool ativo = true) => new(stock, local, artigo, "Artigo " + artigo, ativo, lote, "Lote " + lote, validade, quantidade, unidade, 0);
 
     [Fact]
     public async Task LocalizacaoSemRegistosNaoTemStock()

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using DockIn.Application.Dtos.Alertas;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Models;
 using DockIn.Application.Models.Consultas;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -14,14 +15,14 @@ namespace DockIn.Api.IntegrationTests;
 
 public sealed class ValidadesHttpTests : IDisposable
 {
-    private readonly Mock<IConsultaValidadesRepository> repo = new(MockBehavior.Strict);
+    private readonly Mock<IConsultaInventario> repo = new(MockBehavior.Strict);
     private readonly DockInApiFactory factory = new();
     private readonly WebApplicationFactory<Program> app;
     private readonly HttpClient client;
 
     public ValidadesHttpTests()
     {
-        repo.Setup(x => x.ConsultarAsync(
+        repo.Setup(x => x.ConsultarValidadesAsync(
                 It.IsAny<PoliticaValidade>(),
                 It.IsAny<FiltroInventario>(),
                 It.IsAny<CancellationToken>()))
@@ -30,7 +31,7 @@ public sealed class ValidadesHttpTests : IDisposable
 
         app = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
-            services.RemoveAll<IConsultaValidadesRepository>();
+            services.RemoveAll<IConsultaInventario>();
             services.AddSingleton(repo.Object);
         }));
         client = app.CreateClient();
