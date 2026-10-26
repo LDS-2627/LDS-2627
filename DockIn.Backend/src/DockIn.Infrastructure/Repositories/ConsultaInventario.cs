@@ -35,15 +35,15 @@ public class ConsultaInventario : IConsultaInventario
             localizacao.Ativo);
     }
 
-
-    public async Task<IReadOnlyList<ExistenciaResultado>> ObterExistenciasAsync(long localizacaoId)
+    public async Task<IReadOnlyList<ExistenciaResultado>> ObterExistenciasAsync(long localizacaoId, DateOnly hoje)
     {
         return await _context.StocksLocalizacao
             .AsNoTracking()
             .Where(stock => stock.LocalizacaoId == localizacaoId)
+            .OrderBy(s => s.Lote.ArtigoId)
+            .ThenBy(s => s.LoteId)
             .Select(s => new ExistenciaResultado(
                 s.Id,
-                s.LocalizacaoId,
                 s.Lote.ArtigoId,
                 s.Lote.Artigo.Nome,
                 s.Lote.Artigo.Ativo,
@@ -51,6 +51,7 @@ public class ConsultaInventario : IConsultaInventario
                 s.Lote.Referencia,
                 s.Lote.Validade,
                 s.Quantidade,
+                s.Lote.Validade.HasValue && s.Lote.Validade < hoje,
                 s.Lote.Artigo.Unidade.ToString(),
                 s.Versao
             ))
@@ -104,7 +105,7 @@ public class ConsultaInventario : IConsultaInventario
                 s.Lote.ArtigoId,
                 s.Lote.Artigo.Nome,
                 s.Lote.Referencia,
-                s.Lote.Validade,
+                s.Lote.Validade!.Value,
                 s.Lote.ArmazemId,
                 s.LocalizacaoId,
                 s.Localizacao.Codigo,

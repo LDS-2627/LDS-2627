@@ -9,7 +9,7 @@ public interface IConsultaInventario
 {
     Task<IdentificacaoConsultaDto?> ObterLocalizacaoAsync(long id);
 
-    Task<IReadOnlyList<ExistenciaResultado>> ObterExistenciasAsync(long localizacaoId);
+    Task<IReadOnlyList<ExistenciaResultado>> ObterExistenciasAsync(long localizacaoId, DateOnly hoje);
 
     Task<IReadOnlyList<long>> ObterAdjacentesAsync(long localizacaoId, long armazemId);
 

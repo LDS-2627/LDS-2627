@@ -2,7 +2,6 @@ namespace DockIn.Application.Models;
 
 public record ExistenciaResultado(
     long StockLocalizacaoId,
-    long LocalizacaoId,
     long ArtigoId,
     string NomeArtigo,
     bool ArtigoAtivo,
@@ -10,5 +9,6 @@ public record ExistenciaResultado(
     string ReferenciaLote,
     DateOnly? Validade,
     decimal Quantidade,
+    bool Expirado,
     string Unidade,
     long Versao);

@@ -7,7 +7,7 @@ public sealed record ValidadeResultado(
     long ArtigoId,
     string NomeArtigo,
     string ReferenciaLote,
-    DateOnly? Validade,
+    DateOnly Validade,
     long ArmazemId,
     long LocalizacaoId,
     string CodigoLocalizacao,
