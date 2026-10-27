@@ -150,7 +150,7 @@ backend:coverage:
         COVERAGE_ASSEMBLY_FILTERS: "+DockIn.Domain;+DockIn.Application"
       - TEST_GROUP: integration
         MIN_COVERAGE: "30"
-        COVERAGE_ASSEMBLY_FILTERS: "+DockIn.Domain;+DockIn.Application;+DockIn.Infrastructure;+DockIn.Api"
+        COVERAGE_ASSEMBLY_FILTERS: "+DockIn.Infrastructure;+DockIn.Api"
   dependencies:
     - backend:unit-tests
     - backend:integration-tests

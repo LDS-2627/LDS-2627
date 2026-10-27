@@ -7,6 +7,7 @@ using DockIn.Application.Servicos;
 using DockIn.Domain.Entidades;
 using DockIn.Domain.Enums;
 using DockIn.Domain.Models;
+using FluentAssertions;
 using Moq;
 namespace DockIn.Application.UnitTests;
 
@@ -136,27 +137,41 @@ public class EntradaStockServiceTestes
         repo.Verify(x => x.IniciarAsync(ct), Times.Never);
     }
     [Fact]
-    public async Task Obter_RestringeAoResponsavelAutenticado()
+    [Trait("TestCase", "TC-UT-STK-3324")]
+    [Trait("Area", "STK")]
+    [Trait("Issue", "I033")]
+    public async Task ObterAsync_MovimentoDeOutroOperador_DevolveNaoEncontrado()
     {
+        // Arrange
         inventario.Setup(x => x.ObterMovimentoAsync(29, 7)).ReturnsAsync((OperacaoStock?)null);
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.ObterAsync("29"));
+
+        // Act
+        var executar = () => service.ObterAsync("29");
+
+        // Assert
+        await executar.Should().ThrowAsync<KeyNotFoundException>();
         inventario.Verify(x => x.ObterMovimentoAsync(29, 7), Times.Once);
     }
     [Theory]
-    [InlineData(TipoOperacaoStock.Entrada)]
-    [InlineData(TipoOperacaoStock.Saida)]
-    [InlineData(TipoOperacaoStock.Ajuste)]
-    public async Task Obter_DevolveQualquerTipoDeMovimentoComJustificacao(TipoOperacaoStock tipo)
+    [Trait("TestCase", "TC-UT-STK-3325")]
+    [Trait("Area", "STK")]
+    [Trait("Issue", "I033")]
+    [InlineData(TipoOperacaoStock.Entrada, null)]
+    [InlineData(TipoOperacaoStock.Saida, null)]
+    [InlineData(TipoOperacaoStock.Ajuste, "Contagem física")]
+    public async Task ObterAsync_QualquerTipoDeMovimento_PreservaTipoEJustificacao(TipoOperacaoStock tipo, string? justificacao)
     {
-        var justificacao = tipo == TipoOperacaoStock.Ajuste ? "Contagem física" : null;
+        // Arrange
         var movimento = OperacaoStock.Criar(10, 7, tipo, 5.5m, justificacao, Agora).ComId(29);
         inventario.Setup(x => x.ObterMovimentoAsync(29, 7)).ReturnsAsync(movimento);
 
+        // Act
         var resultado = await service.ObterAsync("29");
 
-        Assert.Equal(tipo, resultado.Tipo);
-        Assert.Equal(justificacao, resultado.Justificacao);
-        Assert.Equal(29, resultado.OperacaoStockId);
+        // Assert
+        resultado.Tipo.Should().Be(tipo);
+        resultado.Justificacao.Should().Be(justificacao);
+        resultado.OperacaoStockId.Should().Be(29);
         inventario.Verify(x => x.ObterMovimentoAsync(29, 7), Times.Once);
     }
     [Theory]

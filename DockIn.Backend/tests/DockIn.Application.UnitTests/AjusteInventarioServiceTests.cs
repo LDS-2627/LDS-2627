@@ -1,3 +1,4 @@
+using System.Globalization;
 using Application.Tests;
 using DockIn.Application.DTOs;
 using DockIn.Application.Exceptions;
@@ -6,16 +7,19 @@ using DockIn.Application.Interfaces.Stocks;
 using DockIn.Application.Service;
 using DockIn.Domain.Enums;
 using DockIn.Domain.Models;
+using FluentAssertions;
 using Moq;
 
 namespace DockIn.Application.UnitTests;
 
+[Trait("Area", "STK")]
+[Trait("Issue", "I033")]
 public sealed class AjusteInventarioServiceTests
 {
     private static readonly DateTimeOffset Agora = new(2026, 10, 26, 12, 0, 0, TimeSpan.Zero);
     private readonly Mock<IInventarioRepository> _repo = new(MockBehavior.Strict);
     private readonly Mock<IAutorizacao> _operador = new(MockBehavior.Strict);
-    private readonly Mock<TimeProvider> _relogio = new();
+    private readonly Mock<TimeProvider> _relogio = new(MockBehavior.Strict);
     private readonly Artigo _artigo = Artigo.Criar("Óleo", null, UnidadeMedida.Litro, false, 0).ComId(1);
     private readonly Localizacao _local = Localizacao.Criar(1, "A", "Zona").ComId(10);
     private readonly Lote _lote;
@@ -42,38 +46,59 @@ public sealed class AjusteInventarioServiceTests
         string? justificacao = " Contagem física ") => new(10, 5, quantidade, justificacao, versao);
 
     [Theory]
-    [InlineData(0)]
-    [InlineData(8.125)]
-    [InlineData(12.5)]
-    public async Task ContagemValida_GravaQuantidadeVersaoJustificacaoAutorEData(double quantidade)
+    [Trait("TestCase", "TC-UT-STK-3310")]
+    [InlineData("0")]
+    [InlineData("0.001")]
+    [InlineData("8.125")]
+    [InlineData("12.5")]
+    [InlineData("999999999999999.999")]
+    public async Task RegistarAsync_ContagemValida_GravaQuantidadeVersaoEComprovativo(string valor)
     {
-        var resultado = await _service.RegistarAsync(Pedido((decimal)quantidade));
+        // Arrange
+        var quantidade = decimal.Parse(valor, CultureInfo.InvariantCulture);
+        var pedido = Pedido(quantidade);
 
-        Assert.Equal((decimal)quantidade, _stock.Quantidade);
-        Assert.Equal(4, _stock.Versao);
-        Assert.Equal(TipoOperacaoStock.Ajuste, resultado.Tipo);
-        Assert.Equal((decimal)quantidade, resultado.QuantidadeResultante);
-        Assert.Equal("Contagem física", resultado.Justificacao);
-        Assert.Equal(7, resultado.UtilizadorId);
-        Assert.Equal(Agora, resultado.Data);
-        _repo.Verify(r => r.AdicionarMovimento(It.IsAny<OperacaoStock>()), Times.Once);
+        // Act
+        var resultado = await _service.RegistarAsync(pedido);
+
+        // Assert
+        _stock.Quantidade.Should().Be(quantidade);
+        _stock.Versao.Should().Be(4);
+        resultado.Tipo.Should().Be(TipoOperacaoStock.Ajuste);
+        resultado.QuantidadeResultante.Should().Be(quantidade);
+        resultado.Justificacao.Should().Be("Contagem física");
+        resultado.UtilizadorId.Should().Be(7);
+        resultado.Data.Should().Be(Agora);
+        _repo.Verify(r => r.AdicionarMovimento(It.Is<OperacaoStock>(m =>
+            m.QuantidadeResultante == quantidade && m.StockLocalizacaoId == 77 &&
+            m.Tipo == TipoOperacaoStock.Ajuste && m.Justificacao == "Contagem física" &&
+            m.UtilizadorId == 7 && m.Data == Agora)), Times.Once);
         _repo.Verify(r => r.GuardarAsync(), Times.Once);
     }
 
     [Theory]
+    [Trait("TestCase", "TC-UT-STK-3311")]
     [InlineData(10)]
     [InlineData(8)]
-    public async Task VersaoDesatualizada_DaConflitoAntesDeCompararQuantidade(double quantidade)
+    public async Task RegistarAsync_VersaoDesatualizada_RecusaAntesDeCompararQuantidade(double quantidade)
     {
-        await Assert.ThrowsAsync<ConflitoException>(() => _service.RegistarAsync(Pedido((decimal)quantidade, 2)));
+        // Arrange: dependências e dados preparados no construtor.
 
-        Assert.Equal(10m, _stock.Quantidade);
-        Assert.Equal(3, _stock.Versao);
+        // Act
+        var executar = () => _service.RegistarAsync(Pedido((decimal)quantidade, 2));
+
+        // Assert
+        await executar.Should().ThrowAsync<ConflitoException>();
+
+        _stock.Quantidade.Should().Be(10m);
+        _stock.Versao.Should().Be(3);
         _repo.Verify(r => r.GuardarAsync(), Times.Never);
         _repo.Verify(r => r.AdicionarMovimento(It.IsAny<OperacaoStock>()), Times.Never);
     }
 
     [Theory]
+    [Trait("TestCase", "TC-UT-STK-3312")]
+    [InlineData(-0.001, "Contagem")]
     [InlineData(-1, "Contagem")]
     [InlineData(10, "Contagem")]
     [InlineData(1.0001, "Contagem")]
@@ -81,88 +106,196 @@ public sealed class AjusteInventarioServiceTests
     [InlineData(8, null)]
     [InlineData(8, "")]
     [InlineData(8, "   ")]
-    public async Task ContagemInvalida_RecusaSemAlterar(double quantidade, string? justificacao)
+    public async Task RegistarAsync_ContagemOuJustificacaoInvalida_RecusaSemAlterar(double quantidade, string? justificacao)
     {
-        await Assert.ThrowsAsync<PedidoInvalidoException>(() =>
-            _service.RegistarAsync(Pedido((decimal)quantidade, justificacao: justificacao)));
+        // Arrange: dependências e dados preparados no construtor.
 
-        Assert.Equal(10m, _stock.Quantidade);
-        Assert.Equal(3, _stock.Versao);
+        // Act
+        var executar = () => _service.RegistarAsync(Pedido((decimal)quantidade, justificacao: justificacao));
+
+        // Assert
+        await executar.Should().ThrowAsync<PedidoInvalidoException>();
+
+        _stock.Quantidade.Should().Be(10m);
+        _stock.Versao.Should().Be(3);
         _repo.Verify(r => r.GuardarAsync(), Times.Never);
         _repo.Verify(r => r.AdicionarMovimento(It.IsAny<OperacaoStock>()), Times.Never);
     }
 
     [Theory]
+    [Trait("TestCase", "TC-UT-STK-3313")]
     [InlineData(UnidadeMedida.Unidade)]
     [InlineData(UnidadeMedida.Caixa)]
-    public async Task UnidadeInteira_RecusaFracoes(UnidadeMedida unidade)
+    public async Task RegistarAsync_UnidadeDiscretaComFracao_RecusaSemAlterar(UnidadeMedida unidade)
     {
+        // Arrange
         _artigo.AlterarUnidade(unidade);
 
-        await Assert.ThrowsAsync<PedidoInvalidoException>(() => _service.RegistarAsync(Pedido(1.5m)));
+        // Act
+        var executar = () => _service.RegistarAsync(Pedido(1.5m));
+
+        // Assert
+        await executar.Should().ThrowAsync<PedidoInvalidoException>();
         _repo.Verify(r => r.GuardarAsync(), Times.Never);
     }
 
     [Fact]
-    public async Task InativosELoteExpirado_PermitemCorrigirAContagem()
+    [Trait("TestCase", "TC-UT-STK-3314")]
+    public async Task RegistarAsync_InativosELoteExpirado_PermiteCorrigirContagem()
     {
+        // Arrange
         _artigo.Desativar();
         _local.Inativar();
 
+        // Act
         var resultado = await _service.RegistarAsync(Pedido());
 
-        Assert.Equal(8.125m, resultado.QuantidadeResultante);
+        // Assert
+        resultado.QuantidadeResultante.Should().Be(8.125m);
     }
 
     [Fact]
-    public async Task ExistenciaEmFalta_NaoCriaStock()
+    [Trait("TestCase", "TC-UT-STK-3315")]
+    public async Task RegistarAsync_ExistenciaEmFalta_NaoCriaStockNemMovimento()
     {
+        // Arrange
         _repo.Setup(r => r.ObterStockAsync(_local, _lote))
             .ReturnsAsync((StockLocalizacao?)null);
 
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => _service.RegistarAsync(Pedido()));
+        // Act
+        var executar = () => _service.RegistarAsync(Pedido());
+
+        // Assert
+        await executar.Should().ThrowAsync<KeyNotFoundException>();
         _repo.Verify(r => r.GarantirStockComQuantidadeZeroAsync(It.IsAny<Localizacao>(), It.IsAny<Lote>()), Times.Never);
         _repo.Verify(r => r.GuardarAsync(), Times.Never);
     }
 
     [Fact]
-    public async Task ArmazemIncompativel_RecusaSemGravar()
+    [Trait("TestCase", "TC-UT-STK-3316")]
+    public async Task RegistarAsync_ArmazemIncompativel_RecusaSemGravar()
     {
+        // Arrange
         _repo.Setup(r => r.ObterLocalizacaoAsync(10)).ReturnsAsync(Localizacao.Criar(2, "B", "Zona").ComId(10));
 
-        await Assert.ThrowsAsync<ConflitoException>(() => _service.RegistarAsync(Pedido()));
+        // Act
+        var executar = () => _service.RegistarAsync(Pedido());
+
+        // Assert
+        await executar.Should().ThrowAsync<ConflitoException>();
         _repo.Verify(r => r.GuardarAsync(), Times.Never);
     }
 
     [Fact]
-    public async Task SemPermissao_NaoConsultaNemGrava()
+    [Trait("TestCase", "TC-UT-STK-3317")]
+    public async Task RegistarAsync_SemPermissao_NaoConsultaNemGrava()
     {
+        // Arrange
         _operador.Setup(o => o.ExigirOperadorMobile()).Throws(new AcessoNegadoException("Sem permissão."));
 
-        await Assert.ThrowsAsync<AcessoNegadoException>(() => _service.RegistarAsync(Pedido()));
-        _repo.Verify(r => r.ObterStockAsync(It.IsAny<Localizacao>(), It.IsAny<Lote>()), Times.Never);
-        _repo.Verify(r => r.GuardarAsync(), Times.Never);
+        // Act
+        var executar = () => _service.RegistarAsync(Pedido());
+
+        // Assert
+        await executar.Should().ThrowAsync<AcessoNegadoException>();
+        _repo.VerifyNoOtherCalls();
     }
 
     [Theory]
+    [Trait("TestCase", "TC-UT-STK-3318")]
     [InlineData(0, 5, 3)]
+    [InlineData(-1, 5, 3)]
+    [InlineData(10, 0, 3)]
     [InlineData(10, -1, 3)]
     [InlineData(10, 5, -1)]
-    public async Task IdentificadoresOuVersaoInvalidos_NaoConsulta(long local, long lote, long versao)
+    public async Task RegistarAsync_IdentificadoresOuVersaoInvalidos_NaoConsulta(long local, long lote, long versao)
     {
-        await Assert.ThrowsAsync<ArgumentException>(() =>
-            _service.RegistarAsync(Pedido() with { LocalizacaoId = local, LoteId = lote, VersaoObservada = versao }));
-        _repo.Verify(r => r.ObterStockAsync(It.IsAny<Localizacao>(), It.IsAny<Lote>()), Times.Never);
+        // Arrange: dependências e dados preparados no construtor.
+
+        // Act
+        var executar = () => _service.RegistarAsync(Pedido() with { LocalizacaoId = local, LoteId = lote, VersaoObservada = versao });
+
+        // Assert
+        await executar.Should().ThrowAsync<ArgumentException>();
+        _repo.VerifyNoOtherCalls();
     }
 
     [Fact]
-    public async Task VersaoNoLimite_NaoAlteraNemGrava()
+    [Trait("TestCase", "TC-UT-STK-3319")]
+    public async Task RegistarAsync_VersaoNoLimite_NaoAlteraNemGrava()
     {
+        // Arrange
         _stock.Com(nameof(StockLocalizacao.Versao), long.MaxValue);
 
-        await Assert.ThrowsAsync<ConflitoException>(() => _service.RegistarAsync(Pedido(8, long.MaxValue)));
-        Assert.Equal(10m, _stock.Quantidade);
+        // Act
+        var executar = () => _service.RegistarAsync(Pedido(8, long.MaxValue));
+
+        // Assert
+        await executar.Should().ThrowAsync<ConflitoException>();
+        _stock.Quantidade.Should().Be(10m);
         _repo.Verify(r => r.GuardarAsync(), Times.Never);
     }
 
+    [Fact]
+    [Trait("TestCase", "TC-UT-STK-3320")]
+    public async Task RegistarAsync_PedidoNulo_RecusaSemConsultar()
+    {
+        // Arrange
+        RegistarAjusteDto pedido = null!;
+
+        // Act
+        var executar = () => _service.RegistarAsync(pedido);
+
+        // Assert
+        await executar.Should().ThrowAsync<ArgumentNullException>();
+        _repo.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-UT-STK-3321")]
+    public async Task RegistarAsync_LoteInexistente_RecusaSemGravar()
+    {
+        // Arrange
+        _repo.Setup(r => r.ObterLoteAsync(5)).ReturnsAsync((Lote?)null);
+
+        // Act
+        var executar = () => _service.RegistarAsync(Pedido());
+
+        // Assert
+        await executar.Should().ThrowAsync<KeyNotFoundException>();
+        _repo.Verify(r => r.GuardarAsync(), Times.Never);
+        _repo.Verify(r => r.AdicionarMovimento(It.IsAny<OperacaoStock>()), Times.Never);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-UT-STK-3322")]
+    public async Task RegistarAsync_ArtigoInexistente_RecusaSemGravar()
+    {
+        // Arrange
+        _repo.Setup(r => r.ObterArtigoAsync(1)).ReturnsAsync((Artigo?)null);
+
+        // Act
+        var executar = () => _service.RegistarAsync(Pedido());
+
+        // Assert
+        await executar.Should().ThrowAsync<KeyNotFoundException>();
+        _repo.Verify(r => r.GuardarAsync(), Times.Never);
+        _repo.Verify(r => r.AdicionarMovimento(It.IsAny<OperacaoStock>()), Times.Never);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-UT-STK-3323")]
+    public async Task RegistarAsync_LocalizacaoInexistente_RecusaSemGravar()
+    {
+        // Arrange
+        _repo.Setup(r => r.ObterLocalizacaoAsync(10)).ReturnsAsync((Localizacao?)null);
+
+        // Act
+        var executar = () => _service.RegistarAsync(Pedido());
+
+        // Assert
+        await executar.Should().ThrowAsync<KeyNotFoundException>();
+        _repo.Verify(r => r.GuardarAsync(), Times.Never);
+        _repo.Verify(r => r.AdicionarMovimento(It.IsAny<OperacaoStock>()), Times.Never);
+    }
 }

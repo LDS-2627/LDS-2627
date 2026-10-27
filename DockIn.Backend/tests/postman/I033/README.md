@@ -69,11 +69,13 @@ Esta implementação acrescenta o registo de ajustes e reutiliza a consulta gera
 
 ## Verificação
 
+Os testes automatizados seguem o plano de testes do backend v01. O [catálogo da I033](../../I033-TESTES.md) liga os cenários aos identificadores `TC-...` e descreve os níveis, os limites e a recolha de cobertura.
+
 Na pasta `DockIn.Backend`:
 
 ```powershell
 dotnet format DockIn.Backend.sln --verify-no-changes --no-restore
-dotnet test DockIn.Backend.sln --no-restore --filter "FullyQualifiedName~AjusteInventario|FullyQualifiedName~AjustesInventario|FullyQualifiedName~StockLocalizacaoTests"
+dotnet test DockIn.Backend.sln --no-restore --filter "Issue=I033"
 ```
 
 Os testes de persistência usam PostgreSQL 18 descartável através de Docker/Testcontainers e aplicam as migrations reais. Incluem aumento, redução, zero, inativos/expirados, operações recusadas, falta de existência, isolamento entre operadores, conflito entre duas contagens, versão desatualizada após retorno à quantidade inicial, tracking desatualizado e rollback por falha no movimento.

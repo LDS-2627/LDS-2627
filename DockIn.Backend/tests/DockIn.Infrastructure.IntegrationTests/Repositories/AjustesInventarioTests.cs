@@ -9,10 +9,13 @@ using DockIn.Domain.Models;
 using DockIn.Infrastructure.IntegrationTests.Fixtures;
 using DockIn.Infrastructure.Persistence;
 using DockIn.Infrastructure.Repositories;
+using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
 namespace DockIn.Infrastructure.IntegrationTests.Repositories;
 
+[Trait("Area", "STK")]
+[Trait("Issue", "I033")]
 public sealed class AjustesInventarioTests(PostgreSqlFixture fixture) : IClassFixture<PostgreSqlFixture>, IAsyncLifetime
 {
     private static readonly DateTimeOffset Agora = new(2026, 10, 26, 12, 0, 0, TimeSpan.Zero);
@@ -62,64 +65,86 @@ public sealed class AjustesInventarioTests(PostgreSqlFixture fixture) : IClassFi
     {
         await using var context = fixture.CreateContext();
         var stock = await context.StocksLocalizacao.SingleAsync(s => s.LocalizacaoId == _localId && s.LoteId == _loteId);
-        Assert.Equal(quantidade, stock.Quantidade);
-        Assert.Equal(versao, stock.Versao);
-        Assert.Equal(movimentos, await context.Set<OperacaoStock>().CountAsync());
+        stock.Quantidade.Should().Be(quantidade);
+        stock.Versao.Should().Be(versao);
+        (await context.Set<OperacaoStock>().CountAsync()).Should().Be(movimentos);
     }
 
     [Theory]
+    [Trait("TestCase", "TC-IT-STK-3301")]
     [InlineData(0)]
     [InlineData(8.125)]
     [InlineData(12.5)]
-    public async Task Ajuste_InativosEExpirado_GravaStockEMovimento(double quantidade)
+    public async Task RegistarAsync_InativosELoteExpirado_GravaStockEMovimento(double quantidade)
     {
+        // Arrange
         await using var context = fixture.CreateContext();
         var service = Service(context);
 
+        // Act
         var resultado = await service.RegistarAsync(Pedido((decimal)quantidade));
         var consultado = await new InventarioRepository(context).ObterMovimentoAsync(resultado.OperacaoStockId, _operadorId);
 
+        // Assert
         await VerificarAsync((decimal)quantidade, 2, 1);
-        Assert.True(resultado.OperacaoStockId > 0);
-        Assert.NotNull(consultado);
-        Assert.Equal(resultado.OperacaoStockId, consultado.Id);
-        Assert.Equal("Contagem física", consultado.Justificacao);
-        Assert.Equal(TipoOperacaoStock.Ajuste, consultado.Tipo);
-        Assert.Equal(_operadorId, consultado.UtilizadorId);
-        Assert.Equal(Agora, consultado.Data);
-        Assert.Equal(TimeSpan.Zero, consultado.Data.Offset);
+        resultado.OperacaoStockId.Should().BePositive();
+        consultado.Should().NotBeNull();
+        consultado!.Id.Should().Be(resultado.OperacaoStockId);
+        consultado.Justificacao.Should().Be("Contagem física");
+        consultado.Tipo.Should().Be(TipoOperacaoStock.Ajuste);
+        consultado.UtilizadorId.Should().Be(_operadorId);
+        consultado.Data.Should().Be(Agora);
+        consultado.Data.Offset.Should().Be(TimeSpan.Zero);
     }
 
     [Theory]
+    [Trait("TestCase", "TC-IT-STK-3302")]
     [InlineData(-1)]
     [InlineData(10)]
     [InlineData(1.0001)]
-    public async Task AjusteInvalido_FazRollbackSemIncrementarVersao(double quantidade)
+    public async Task RegistarAsync_ContagemInvalida_PreservaSaldoVersaoEHistorico(double quantidade)
     {
+        // Arrange
         await using var context = fixture.CreateContext();
 
-        await Assert.ThrowsAsync<PedidoInvalidoException>(() => Service(context).RegistarAsync(Pedido((decimal)quantidade)));
+        // Act
+        var executar = () => Service(context).RegistarAsync(Pedido((decimal)quantidade));
+
+        // Assert
+        await executar.Should().ThrowAsync<PedidoInvalidoException>();
 
         await VerificarAsync(10, 1, 0);
     }
 
     [Fact]
-    public async Task ExistenciaInexistente_NaoCriaStockNemMovimento()
+    [Trait("TestCase", "TC-IT-STK-3303")]
+    public async Task RegistarAsync_LocalizacaoInexistente_NaoCriaStockNemMovimento()
     {
+        // Arrange
         await using var context = fixture.CreateContext();
 
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => Service(context).RegistarAsync(Pedido() with { LocalizacaoId = 9999 }));
+        // Act
+        var executar = () => Service(context).RegistarAsync(Pedido() with { LocalizacaoId = 9999 });
+
+        // Assert
+        await executar.Should().ThrowAsync<KeyNotFoundException>();
 
         await VerificarAsync(10, 1, 0);
-        Assert.Equal(1, await context.StocksLocalizacao.CountAsync());
+        (await context.StocksLocalizacao.CountAsync()).Should().Be(1);
     }
 
     [Fact]
-    public async Task FalhaAoGravarMovimento_ReverteQuantidadeEVersao()
+    [Trait("TestCase", "TC-IT-STK-3304")]
+    public async Task RegistarAsync_FalhaAoGravarMovimento_ReverteQuantidadeEVersao()
     {
+        // Arrange
         await using var context = fixture.CreateContext();
 
-        await Assert.ThrowsAsync<DbUpdateException>(() => Service(context, 9999).RegistarAsync(Pedido()));
+        // Act
+        var executar = () => Service(context, 9999).RegistarAsync(Pedido());
+
+        // Assert
+        await executar.Should().ThrowAsync<DbUpdateException>();
 
         await VerificarAsync(10, 1, 0);
         await using var novaTentativa = fixture.CreateContext();
@@ -128,62 +153,82 @@ public sealed class AjustesInventarioTests(PostgreSqlFixture fixture) : IClassFi
     }
 
     [Fact]
-    public async Task DuasContagensConcorrentes_ApenasUmaEGravada()
+    [Trait("TestCase", "TC-IT-STK-3305")]
+    public async Task RegistarAsync_DuasContagensConcorrentes_GravaApenasUma()
     {
+        // Arrange
         await using var contextoA = fixture.CreateContext();
         await using var contextoB = fixture.CreateContext();
-        async Task<Exception?> Executar(AjusteInventarioService service, decimal quantidade)
-        {
-            try { await service.RegistarAsync(Pedido(quantidade)); return null; }
-            catch (Exception ex) { return ex; }
-        }
+        var serviceA = Service(contextoA);
+        var serviceB = Service(contextoB);
 
-        var resultados = await Task.WhenAll(Executar(Service(contextoA), 8), Executar(Service(contextoB), 12));
+        // Act
+        var resultados = await Task.WhenAll(
+            Record.ExceptionAsync(() => serviceA.RegistarAsync(Pedido(8))),
+            Record.ExceptionAsync(() => serviceB.RegistarAsync(Pedido(12))));
 
-        Assert.Single(resultados, resultado => resultado is null);
-        Assert.Single(resultados, resultado => resultado is ConflitoException);
+        // Assert
+        resultados.Should().ContainSingle(resultado => resultado == null);
+        resultados.Should().ContainSingle(resultado => resultado is ConflitoException);
         await using var verificacao = fixture.CreateContext();
         var stock = await verificacao.StocksLocalizacao.SingleAsync();
-        Assert.Contains(stock.Quantidade, new[] { 8m, 12m });
-        Assert.Equal(2, stock.Versao);
+        stock.Quantidade.Should().BeOneOf(8m, 12m);
+        stock.Versao.Should().Be(2);
         var movimento = await verificacao.Set<OperacaoStock>().SingleAsync();
-        Assert.Equal(stock.Quantidade, movimento.QuantidadeResultante);
+        movimento.QuantidadeResultante.Should().Be(stock.Quantidade);
     }
 
     [Fact]
-    public async Task QuantidadeMudouEVoltouAoValorInicial_VersaoAntigaContinuaEmConflito()
+    [Trait("TestCase", "TC-IT-STK-3306")]
+    public async Task RegistarAsync_QuantidadeRegressouAoValorInicial_RecusaVersaoAntiga()
     {
+        // Arrange
         await using var context = fixture.CreateContext();
         var service = Service(context);
         await service.RegistarAsync(Pedido(8, 1));
         await service.RegistarAsync(Pedido(10, 2));
 
-        await Assert.ThrowsAsync<ConflitoException>(() => service.RegistarAsync(Pedido(10, 1)));
+        // Act
+        var executar = () => service.RegistarAsync(Pedido(10, 1));
+
+        // Assert
+        await executar.Should().ThrowAsync<ConflitoException>();
 
         await VerificarAsync(10, 3, 2);
     }
 
     [Fact]
-    public async Task EntidadeJaEmTracking_VersaoDesatualizadaDaConflitoAoGuardar()
+    [Trait("TestCase", "TC-IT-STK-3307")]
+    public async Task RegistarAsync_EntidadeEmTrackingDesatualizada_DaConflitoAoGuardar()
     {
+        // Arrange
         await using var antigo = fixture.CreateContext();
         await antigo.StocksLocalizacao.SingleAsync();
         await using (var novo = fixture.CreateContext())
             await Service(novo).RegistarAsync(Pedido(8, 1));
 
-        await Assert.ThrowsAsync<ConflitoException>(() => Service(antigo).RegistarAsync(Pedido(7, 1)));
+        // Act
+        var executar = () => Service(antigo).RegistarAsync(Pedido(7, 1));
+
+        // Assert
+        await executar.Should().ThrowAsync<ConflitoException>();
 
         await VerificarAsync(8, 2, 1);
     }
 
     [Fact]
-    public async Task Consulta_DeOutroOperador_NaoExpoeOMovimento()
+    [Trait("TestCase", "TC-IT-STK-3308")]
+    public async Task ObterMovimentoAsync_OutroOperador_NaoExpoeMovimento()
     {
+        // Arrange
         await using var context = fixture.CreateContext();
         var resultado = await Service(context).RegistarAsync(Pedido());
 
+        // Act
         var movimento = await new InventarioRepository(context).ObterMovimentoAsync(resultado.OperacaoStockId, _outroOperadorId);
-        Assert.Null(movimento);
+
+        // Assert
+        movimento.Should().BeNull();
     }
 
     private sealed class OperadorFixo(long id) : IAutorizacao
