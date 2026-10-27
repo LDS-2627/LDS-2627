@@ -1,5 +1,6 @@
 using DockIn.Application.DTOs;
 using DockIn.Application.Exceptions;
+using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Interfaces.Stocks;
 using DockIn.Application.Service;
 using DockIn.Domain.Entidades;
@@ -76,11 +77,12 @@ public sealed class AjustesInventarioTests(PostgreSqlFixture fixture) : IClassFi
         var service = Service(context);
 
         var resultado = await service.RegistarAsync(Pedido((decimal)quantidade));
-        var consultado = await service.ObterAsync(resultado.OperacaoStockId);
+        var consultado = await new InventarioRepository(context).ObterMovimentoAsync(resultado.OperacaoStockId, _operadorId);
 
         await VerificarAsync((decimal)quantidade, 2, 1);
         Assert.True(resultado.OperacaoStockId > 0);
-        Assert.Equal(resultado, consultado);
+        Assert.NotNull(consultado);
+        Assert.Equal(resultado.OperacaoStockId, consultado.Id);
         Assert.Equal("Contagem física", consultado.Justificacao);
         Assert.Equal(TipoOperacaoStock.Ajuste, consultado.Tipo);
         Assert.Equal(_operadorId, consultado.UtilizadorId);
@@ -180,12 +182,16 @@ public sealed class AjustesInventarioTests(PostgreSqlFixture fixture) : IClassFi
         await using var context = fixture.CreateContext();
         var resultado = await Service(context).RegistarAsync(Pedido());
 
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => Service(context, _outroOperadorId).ObterAsync(resultado.OperacaoStockId));
+        var movimento = await new InventarioRepository(context).ObterMovimentoAsync(resultado.OperacaoStockId, _outroOperadorId);
+        Assert.Null(movimento);
     }
 
-    private sealed class OperadorFixo(long id) : IOperadorEntradaAtual
+    private sealed class OperadorFixo(long id) : IAutorizacao
     {
         public long ExigirOperadorMobile() => id;
+        public void ExigirGestaoUtilizadores() => throw new NotSupportedException();
+        public void ExigirConsultaExistencias() => throw new NotSupportedException();
+        public void ExigirAlocacaoStock() => throw new NotSupportedException();
     }
 
     private sealed class RelogioFixo : TimeProvider

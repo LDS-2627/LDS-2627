@@ -1,3 +1,4 @@
+using Application.Tests;
 using DockIn.Application.DTOs;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
@@ -5,6 +6,7 @@ using DockIn.Application.Interfaces.Stocks;
 using DockIn.Application.Servicos;
 using DockIn.Domain.Entidades;
 using DockIn.Domain.Enums;
+using DockIn.Domain.Models;
 using Moq;
 namespace DockIn.Application.UnitTests;
 
@@ -13,6 +15,7 @@ public class EntradaStockServiceTestes
     private readonly Mock<IEntradaStockRepository> repo = new(MockBehavior.Strict);
     private readonly Mock<ITransacaoEntradaStock> tx = new(MockBehavior.Strict);
     private readonly Mock<IOperadorEntradaAtual> operador = new(MockBehavior.Strict);
+    private readonly Mock<IInventarioRepository> inventario = new(MockBehavior.Strict);
     private readonly EntradaStockService service;
     private readonly CancellationToken ct = CancellationToken.None;
     private static readonly DateTimeOffset Agora = new(2026, 10, 16, 12, 0, 0, TimeSpan.Zero);
@@ -33,7 +36,7 @@ public class EntradaStockServiceTestes
             .ReturnsAsync(new MovimentoEntrada(29, 10, 7, "Entrada", 5.5m, Agora));
         tx.Setup(x => x.ConfirmarAsync(ct)).Returns(Task.CompletedTask);
         tx.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
-        service = new(repo.Object, operador.Object, new Relogio());
+        service = new(repo.Object, operador.Object, new Relogio(), inventario.Object);
     }
 
     [Fact]
@@ -135,9 +138,26 @@ public class EntradaStockServiceTestes
     [Fact]
     public async Task Obter_RestringeAoResponsavelAutenticado()
     {
-        repo.Setup(x => x.ObterMovimentoAsync(29, 7, ct)).ReturnsAsync((MovimentoEntrada?)null);
+        inventario.Setup(x => x.ObterMovimentoAsync(29, 7)).ReturnsAsync((OperacaoStock?)null);
         await Assert.ThrowsAsync<KeyNotFoundException>(() => service.ObterAsync("29"));
-        repo.Verify(x => x.ObterMovimentoAsync(29, 7, ct), Times.Once);
+        inventario.Verify(x => x.ObterMovimentoAsync(29, 7), Times.Once);
+    }
+    [Theory]
+    [InlineData(TipoOperacaoStock.Entrada)]
+    [InlineData(TipoOperacaoStock.Saida)]
+    [InlineData(TipoOperacaoStock.Ajuste)]
+    public async Task Obter_DevolveQualquerTipoDeMovimentoComJustificacao(TipoOperacaoStock tipo)
+    {
+        var justificacao = tipo == TipoOperacaoStock.Ajuste ? "Contagem física" : null;
+        var movimento = OperacaoStock.Criar(10, 7, tipo, 5.5m, justificacao, Agora).ComId(29);
+        inventario.Setup(x => x.ObterMovimentoAsync(29, 7)).ReturnsAsync(movimento);
+
+        var resultado = await service.ObterAsync("29");
+
+        Assert.Equal(tipo, resultado.Tipo);
+        Assert.Equal(justificacao, resultado.Justificacao);
+        Assert.Equal(29, resultado.OperacaoStockId);
+        inventario.Verify(x => x.ObterMovimentoAsync(29, 7), Times.Once);
     }
     [Theory]
     [InlineData("1.0001")]

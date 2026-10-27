@@ -22,16 +22,7 @@ public sealed class AjustesInventarioController(IAjusteInventarioService service
         [FromBody] RegistarAjustePedido pedido)
     {
         var movimento = await service.RegistarAsync(pedido.ToDto());
-        return CreatedAtAction(nameof(Obter), new { id = movimento.OperacaoStockId }, movimento.ToResposta());
-    }
-
-    [HttpGet("{id}")]
-    [ProducesResponseType(typeof(MovimentoResposta), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<MovimentoResposta>> Obter(string id)
-    {
-        return Ok((await service.ObterAsync(Contratos.Id(id))).ToResposta());
+        return CreatedAtAction(nameof(MovimentosController.Obter), "Movimentos",
+            new { id = movimento.OperacaoStockId }, movimento.ToResposta());
     }
 }

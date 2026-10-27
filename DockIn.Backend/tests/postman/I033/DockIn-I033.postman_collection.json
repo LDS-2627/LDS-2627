@@ -111,7 +111,7 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/movimentos/ajustes/{{ajusteId}}",
+        "url": "{{baseUrl}}/movimentos/{{ajusteId}}",
         "auth": {
           "type": "bearer",
           "bearer": [
@@ -356,7 +356,7 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/movimentos/ajustes/{{ajusteId}}",
+        "url": "{{baseUrl}}/movimentos/{{ajusteId}}",
         "auth": {
           "type": "noauth"
         }
@@ -421,7 +421,7 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/movimentos/ajustes/{{ajusteId}}",
+        "url": "{{baseUrl}}/movimentos/{{ajusteId}}",
         "auth": {
           "type": "bearer",
           "bearer": [

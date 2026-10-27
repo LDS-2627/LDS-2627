@@ -22,7 +22,7 @@ A versão é obrigatória, inteira, não negativa e dentro de `Int64`. Quantidad
 
 O serviço compara a versão observada com a versão lida antes de avaliar se a quantidade mudou. Uma versão diferente é conflito, incluindo quando a quantidade mudou e voltou ao valor inicial. Com versão atual, uma contagem igual é recusada na Application, conforme a F014 da DA v05, sem movimento nem incremento de versão. A precisão e a justificação continuam a ser validadas pelo domínio.
 
-Sucesso: `201 Created`, cabeçalho `Location: /movimentos/ajustes/{id}` e o comprovativo:
+Sucesso: `201 Created`, cabeçalho `Location: /movimentos/{id}` e o comprovativo:
 
 ```json
 {
@@ -38,9 +38,9 @@ Sucesso: `201 Created`, cabeçalho `Location: /movimentos/ajustes/{id}` e o comp
 
 É guardada apenas a quantidade resultante. Não são acrescentadas colunas para a quantidade anterior nem para a versão observada.
 
-### GET `/movimentos/ajustes/{id}`
+### GET `/movimentos/{id}`
 
-Devolve o comprovativo completo de um ajuste do Operador autenticado. Ajustes de outros operadores, movimentos de outro tipo e identificadores inexistentes devolvem `404`, sem revelar a sua existência.
+O endpoint geral existente devolve o comprovativo de qualquer movimento (Entrada, Saida ou Ajuste) do Operador autenticado, incluindo a justificação quando aplicável. Movimentos de outros operadores e identificadores inexistentes devolvem `404`, sem revelar a sua existência. A I033 não acrescenta um GET específico de ajustes.
 
 | Resposta | Situação |
 |---|---|
@@ -65,7 +65,7 @@ Decisão técnica da implementação: usa-se concorrência otimista, reaproveita
 
 F014 da DA v05 homologada e modelos de dados/classes v02. O texto antigo da I033 no backlog ainda menciona quantidade anterior e nova; a DA v05 e o modelo atual determinam a persistência da quantidade resultante. A suite cobre especificamente a precedência do conflito de versão sobre a recusa por quantidade igual.
 
-Esta implementação acrescenta o registo e a consulta de comprovativos de ajuste. As consultas gerais de inventário/F011 e as regras de alteração do catálogo mantêm as suas issues próprias.
+Esta implementação acrescenta o registo de ajustes e reutiliza a consulta geral de movimentos para os comprovativos. A autorização do ajuste usa IAutorizacao.ExigirOperadorMobile(), alinhada com a I055. As consultas gerais de inventário/F011 e as regras de alteração do catálogo mantêm as suas issues próprias.
 
 ## Verificação
 

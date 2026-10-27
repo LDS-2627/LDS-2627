@@ -1,6 +1,7 @@
 using Application.Tests;
 using DockIn.Application.DTOs;
 using DockIn.Application.Exceptions;
+using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Interfaces.Stocks;
 using DockIn.Application.Service;
 using DockIn.Domain.Enums;
@@ -13,7 +14,7 @@ public sealed class AjusteInventarioServiceTests
 {
     private static readonly DateTimeOffset Agora = new(2026, 10, 26, 12, 0, 0, TimeSpan.Zero);
     private readonly Mock<IInventarioRepository> _repo = new(MockBehavior.Strict);
-    private readonly Mock<IOperadorEntradaAtual> _operador = new(MockBehavior.Strict);
+    private readonly Mock<IAutorizacao> _operador = new(MockBehavior.Strict);
     private readonly Mock<TimeProvider> _relogio = new();
     private readonly Artigo _artigo = Artigo.Criar("Óleo", null, UnidadeMedida.Litro, false, 0).ComId(1);
     private readonly Localizacao _local = Localizacao.Criar(1, "A", "Zona").ComId(10);
@@ -164,24 +165,4 @@ public sealed class AjusteInventarioServiceTests
         _repo.Verify(r => r.GuardarAsync(), Times.Never);
     }
 
-    [Fact]
-    public async Task Consulta_FiltraPeloOperadorAutenticadoEConservaJustificacao()
-    {
-        var movimento = _stock.Ajustar(8m, "Contagem", _lote, _artigo, 7, Agora).ComId(123);
-        _repo.Setup(r => r.ObterAjusteAsync(123, 7)).ReturnsAsync(movimento);
-
-        var resultado = await _service.ObterAsync(123);
-
-        Assert.Equal("Contagem", resultado.Justificacao);
-        Assert.Equal(123, resultado.OperacaoStockId);
-        _repo.Verify(r => r.ObterAjusteAsync(123, 7), Times.Once);
-    }
-
-    [Fact]
-    public async Task ConsultaNaoAutorizadaOuInexistente_DevolveNaoEncontrado()
-    {
-        _repo.Setup(r => r.ObterAjusteAsync(123, 7)).ReturnsAsync((OperacaoStock?)null);
-
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => _service.ObterAsync(123));
-    }
 }

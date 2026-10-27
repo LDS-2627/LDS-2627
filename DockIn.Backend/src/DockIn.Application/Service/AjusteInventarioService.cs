@@ -1,5 +1,6 @@
 using DockIn.Application.DTOs;
 using DockIn.Application.Exceptions;
+using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Interfaces.Stocks;
 using DockIn.Application.Mappers;
 using DockIn.Domain.Models;
@@ -8,12 +9,12 @@ namespace DockIn.Application.Service;
 
 public sealed class AjusteInventarioService(
     IInventarioRepository repository,
-    IOperadorEntradaAtual operador,
+    IAutorizacao autorizacao,
     TimeProvider relogio) : IAjusteInventarioService
 {
     public async Task<MovimentoStockDto> RegistarAsync(RegistarAjusteDto pedido)
     {
-        var responsavel = operador.ExigirOperadorMobile();
+        var responsavel = autorizacao.ExigirOperadorMobile();
         ArgumentNullException.ThrowIfNull(pedido);
         if (pedido.LocalizacaoId <= 0 || pedido.LoteId <= 0 || pedido.VersaoObservada < 0)
             throw new ArgumentException("Localização, lote ou versão observada inválidos.");
@@ -54,13 +55,4 @@ public sealed class AjusteInventarioService(
         return movimento.ToDto();
     }
 
-    public async Task<MovimentoStockDto> ObterAsync(long id)
-    {
-        var responsavel = operador.ExigirOperadorMobile();
-        if (id <= 0)
-            throw new ArgumentException("Identificador de movimento inválido.");
-        var movimento = await repository.ObterAjusteAsync(id, responsavel)
-            ?? throw new KeyNotFoundException("Ajuste não encontrado.");
-        return movimento.ToDto();
-    }
 }

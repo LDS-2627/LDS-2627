@@ -12,7 +12,8 @@ namespace DockIn.Application.Servicos;
 public sealed class EntradaStockService(
     IEntradaStockRepository repository,
     IOperadorEntradaAtual operador,
-    TimeProvider relogio) : IEntradaStockService
+    TimeProvider relogio,
+    IInventarioRepository inventarioRepository) : IEntradaStockService
 {
     public async Task<MovimentoStockDto> RegistarAsync(RegistarEntradaStockDto pedido, CancellationToken ct = default)
     {
@@ -109,7 +110,7 @@ public sealed class EntradaStockService(
     public async Task<MovimentoStockDto> ObterAsync(string id, CancellationToken ct = default)
     {
         var responsavel = operador.ExigirOperadorMobile();
-        var movimento = await repository.ObterMovimentoAsync(LerId(id), responsavel, ct)
+        var movimento = await inventarioRepository.ObterMovimentoAsync(LerId(id), responsavel)
             ?? throw new KeyNotFoundException("Movimento não encontrado.");
         return MovimentoStockMapper.ToDto(movimento);
     }

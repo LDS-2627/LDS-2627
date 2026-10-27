@@ -56,6 +56,7 @@ public sealed class ConsultaExistenciasRepositoryTests(ConsultaExistenciasFixtur
         public void ExigirGestaoUtilizadores() => throw new NotSupportedException();
         public void ExigirConsultaExistencias() { }
         public void ExigirAlocacaoStock() => throw new NotSupportedException();
+        public long ExigirOperadorMobile() => throw new NotSupportedException();
     }
 
 }

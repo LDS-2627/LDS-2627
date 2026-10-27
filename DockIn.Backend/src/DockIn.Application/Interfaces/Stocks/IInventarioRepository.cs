@@ -4,8 +4,6 @@ namespace DockIn.Application.Interfaces.Stocks;
 
 public interface IInventarioRepository
 {
-    Task<OperacaoStock?> ObterAjusteAsync(long id, long responsavelId);
-
     Task<Lote?> ObterLoteAsync(long loteId);
 
     Task<Artigo?> ObterArtigoAsync(long artigoId);
@@ -23,6 +21,11 @@ public interface IInventarioRepository
     /// Cria a existência com quantidade zero se ainda não existir; devolve a existência.
     /// </summary>
     Task<StockLocalizacao> GarantirStockComQuantidadeZeroAsync(Localizacao localizacao, Lote lote);
+
+    /// <summary>
+    /// Devolve o movimento só se tiver sido registado por esse utilizador.
+    /// </summary>
+    Task<OperacaoStock?> ObterMovimentoAsync(long movimentoId, long utilizadorId);
 
     void AdicionarMovimento(OperacaoStock movimento);
     /// <summary>

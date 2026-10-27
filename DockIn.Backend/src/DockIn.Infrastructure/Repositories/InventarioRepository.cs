@@ -1,7 +1,6 @@
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Stocks;
-using DockIn.Domain.Enums;
 using DockIn.Domain.Models;
 using DockIn.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -15,13 +14,6 @@ public class InventarioRepository : IInventarioRepository
     public InventarioRepository(ApplicationDbContext context)
     {
         _context = context;
-    }
-
-    public Task<OperacaoStock?> ObterAjusteAsync(long id, long responsavelId)
-    {
-        return _context.Set<OperacaoStock>().AsNoTracking()
-            .SingleOrDefaultAsync(m => m.Id == id && m.UtilizadorId == responsavelId &&
-                                       m.Tipo == TipoOperacaoStock.Ajuste);
     }
 
     public Task<Lote?> ObterLoteAsync(long loteId)
@@ -60,6 +52,13 @@ public class InventarioRepository : IInventarioRepository
         }
 
         return stock;
+    }
+
+    public Task<OperacaoStock?> ObterMovimentoAsync(long movimentoId, long utilizadorId)
+    {
+        return _context.Set<OperacaoStock>()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(o => o.Id == movimentoId && o.UtilizadorId == utilizadorId);
     }
 
     public void AdicionarMovimento(OperacaoStock movimento)
