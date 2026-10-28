@@ -1,3 +1,4 @@
+using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Licitacoes;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
@@ -8,6 +9,23 @@ namespace DockIn.Application.Service;
 
 public sealed class LicitacaoService : ILicitacaoService
 {
+    public Task<PaginaDto<LicitacaoPublica>> ConsultarAbertasAsync(int numeroPagina = 1, int tamanhoPagina = 30)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(numeroPagina, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(tamanhoPagina, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(tamanhoPagina, 100);
+
+        return _repository.ConsultarAbertasAsync(numeroPagina, tamanhoPagina);
+    }
+
+    public async Task<LicitacaoPublica> ObterAbertaAsync(long id)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(id);
+
+        return await _repository.ObterAbertaAsync(id)
+            ?? throw new KeyNotFoundException("A licitação aberta indicada não existe.");
+    }
+
     private readonly ILicitacaoRepository _repository;
     private readonly TimeProvider _relogio;
 
