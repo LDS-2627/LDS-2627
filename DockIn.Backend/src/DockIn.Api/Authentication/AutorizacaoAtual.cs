@@ -30,6 +30,18 @@ public sealed class AutorizacaoAtual(IHttpContextAccessor accessor) : IAutorizac
         }
     }
 
+    public void ExigirPesquisaInventario()
+    {
+        var user = accessor.HttpContext?.User;
+        if (user?.Identity?.IsAuthenticated != true)
+            throw new UnauthorizedAccessException("É necessário iniciar sessão.");
+
+        var plataforma = user.FindFirstValue("plataforma");
+        if (!(user.IsInRole("GestorStock") && plataforma is "Web" or "Mobile") &&
+            !(user.IsInRole("Operador") && plataforma == "Mobile"))
+            throw new AcessoNegadoException("A pesquisa de inventário exige GestorStock na Web/Mobile ou Operador no Mobile.");
+    }
+
     public void ExigirAlocacaoStock()
     {
         var user = accessor.HttpContext?.User;
