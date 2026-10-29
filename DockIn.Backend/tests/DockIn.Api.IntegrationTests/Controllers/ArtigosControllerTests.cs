@@ -1,5 +1,6 @@
 
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Artigos;
@@ -20,6 +21,8 @@ public class ArtigosControllerTests
         // Arrange
         using var factory = new DockInApiFactory();
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer", await factory.CriarTokenAsync("administrador-web"));
 
         var artigo = CriarArtigoResposta();
 
@@ -61,6 +64,8 @@ public class ArtigosControllerTests
         // Arrange
         using var factory = new DockInApiFactory();
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer", await factory.CriarTokenAsync("administrador-web"));
 
         factory.ArtigoServiceMock
             .Setup(s => s.ObterPorIdAsync(1))
@@ -86,6 +91,8 @@ public class ArtigosControllerTests
         // Arrange
         using var factory = new DockInApiFactory();
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer", await factory.CriarTokenAsync("administrador-web"));
 
         var artigoInativo = new ArtigoDto(
             "1",
@@ -123,6 +130,8 @@ public class ArtigosControllerTests
         // Arrange
         using var factory = new DockInApiFactory();
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer", await factory.CriarTokenAsync("administrador-web"));
 
         var unidades = new[]
         {

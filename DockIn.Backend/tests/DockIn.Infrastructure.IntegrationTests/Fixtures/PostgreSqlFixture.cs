@@ -51,3 +51,8 @@ public sealed class ConsultaExistenciasFixture : PostgreSqlFixture
 {
     protected override string Dados => "DadosConsulta.sql";
 }
+
+public sealed class PesquisaInventarioFixture : PostgreSqlFixture
+{
+    protected override string Dados => "DadosPesquisaInventario.sql";
+}
