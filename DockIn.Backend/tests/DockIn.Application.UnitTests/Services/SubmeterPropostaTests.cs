@@ -1,4 +1,4 @@
-﻿using Application.Tests;
+using Application.Tests;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Models;

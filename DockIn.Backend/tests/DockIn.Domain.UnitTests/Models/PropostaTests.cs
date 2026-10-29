@@ -1,4 +1,4 @@
-﻿using DockIn.Domain.Enums;
+using DockIn.Domain.Enums;
 using DockIn.Domain.Models;
 using Domain.Tests;
 using FluentAssertions;
