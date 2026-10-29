@@ -1,0 +1,486 @@
+{
+  "info": {
+    "_postman_id": "0cea0b27-5580-4b79-8c82-2cd23206f6e3",
+    "name": "DockIn — I055 Operações de stock",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 · Preparação de sessões (executar primeiro)",
+      "description": "Faz login do administrador, cria um GestorStock, um Operador e um Licitador novos para esta execução e guarda um token por perfil e plataforma. Voltar a executar esta pasta sempre que as sessões expirarem (30 min) ou a API for reiniciada.",
+      "item": [
+        {
+          "name": "01 · Login administrador (Web)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ambiente = pm.environment.name;",
+                  "console.log('Environment ativo:', ambiente || '(nenhum)');",
+                  "for (const chave of ['baseUrl', 'adminEmail', 'adminPalavraPasse']) {",
+                  "  console.log(chave, '| environment:', pm.environment.has(chave) ? '\"' + (chave.includes('Passe') ? '***' : pm.environment.get(chave)) + '\"' : '(não existe)',",
+                  "              '| coleção:', pm.collectionVariables.has(chave) ? '\"' + pm.collectionVariables.get(chave) + '\"' : '(não existe)');",
+                  "  if (!pm.variables.get(chave)) {",
+                  "    throw new Error(ambiente",
+                  "      ? 'A variável ' + chave + ' está vazia no environment \"' + ambiente + '\". Preencher o valor (Current/Local value) e guardar com Ctrl+S.'",
+                  "      : 'Nenhum environment ativo neste pedido. Escolher \"DockIn local\" no dropdown (Send) ou no campo Environment do Runner.');",
+                  "  }",
+                  "}",
+                  "",
+                  "// Utilizadores novos em cada execução: nunca há 409 por email repetido.",
+                  "const execucao = pm.variables.replaceIn('{{$guid}}');",
+                  "pm.collectionVariables.set('i055Execucao', execucao.substring(0, 8));",
+                  "for (const papel of ['gestor', 'operador', 'licitador']) {",
+                  "  pm.collectionVariables.set(papel + 'Email', 'i055.' + papel + '.' + execucao + '@example.test');",
+                  "  pm.collectionVariables.set(papel + 'PalavraPasse', 'I055!' + pm.variables.replaceIn('{{$guid}}'));",
+                  "}",
+                  "",
+                  "for (const chave of ['tokenAdministradorWeb', 'tokenGestorWeb', 'tokenGestorMobile', 'tokenOperadorMobile',",
+                  "                     'tokenLicitadorWeb', 'gestorId', 'operadorId', 'licitadorId']) {",
+                  "  pm.collectionVariables.unset(chave);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "if (pm.response.code !== 200) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "  console.error('Preparação falhou neste pedido. Ver a resposta da API antes de continuar.');",
+                  "  return;",
+                  "}",
+                  "const b = pm.response.json();",
+                  "pm.test('Sessão de Administrador em Web', () => {",
+                  "  pm.expect(b.utilizador.perfil).to.eql('Administrador');",
+                  "  pm.expect(b.utilizador.ativo).to.eql(true);",
+                  "  pm.expect(b.accessToken).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set('tokenAdministradorWeb', b.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/sessoes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"palavraPasse\": \"{{adminPalavraPasse}}\",\n  \"plataforma\": \"Web\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "02 · Criar GestorStock desta execução",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "",
+                  "if (pm.response.code !== 201) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "  console.error('Preparação falhou neste pedido. Ver a resposta da API antes de continuar.');",
+                  "  return;",
+                  "}",
+                  "const b = pm.response.json();",
+                  "pm.test('Utilizador GestorStock ativo', () => {",
+                  "  pm.expect(b.perfil).to.eql('GestorStock');",
+                  "  pm.expect(b.ativo).to.eql(true);",
+                  "});",
+                  "pm.collectionVariables.set('gestorId', b.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdministradorWeb}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/utilizadores",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Gestor I055 {{i055Execucao}}\",\n  \"email\": \"{{gestorEmail}}\",\n  \"palavraPasse\": \"{{gestorPalavraPasse}}\",\n  \"perfil\": \"GestorStock\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "03 · Criar Operador desta execução",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "",
+                  "if (pm.response.code !== 201) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "  console.error('Preparação falhou neste pedido. Ver a resposta da API antes de continuar.');",
+                  "  return;",
+                  "}",
+                  "const b = pm.response.json();",
+                  "pm.test('Utilizador Operador ativo', () => {",
+                  "  pm.expect(b.perfil).to.eql('Operador');",
+                  "  pm.expect(b.ativo).to.eql(true);",
+                  "});",
+                  "pm.collectionVariables.set('operadorId', b.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdministradorWeb}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/utilizadores",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Operador I055 {{i055Execucao}}\",\n  \"email\": \"{{operadorEmail}}\",\n  \"palavraPasse\": \"{{operadorPalavraPasse}}\",\n  \"perfil\": \"Operador\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "04 · Criar Licitador desta execução",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "",
+                  "if (pm.response.code !== 201) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "  console.error('Preparação falhou neste pedido. Ver a resposta da API antes de continuar.');",
+                  "  return;",
+                  "}",
+                  "const b = pm.response.json();",
+                  "pm.test('Utilizador Licitador ativo', () => {",
+                  "  pm.expect(b.perfil).to.eql('Licitador');",
+                  "  pm.expect(b.ativo).to.eql(true);",
+                  "});",
+                  "pm.collectionVariables.set('licitadorId', b.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdministradorWeb}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/utilizadores",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Licitador I055 {{i055Execucao}}\",\n  \"email\": \"{{licitadorEmail}}\",\n  \"palavraPasse\": \"{{licitadorPalavraPasse}}\",\n  \"perfil\": \"Licitador\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "05 · Login GestorStock (Web)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "if (pm.response.code !== 200) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "  console.error('Preparação falhou neste pedido. Ver a resposta da API antes de continuar.');",
+                  "  return;",
+                  "}",
+                  "const b = pm.response.json();",
+                  "pm.test('Sessão de GestorStock em Web', () => {",
+                  "  pm.expect(b.utilizador.perfil).to.eql('GestorStock');",
+                  "  pm.expect(b.utilizador.ativo).to.eql(true);",
+                  "  pm.expect(b.accessToken).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set('tokenGestorWeb', b.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/sessoes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{gestorEmail}}\",\n  \"palavraPasse\": \"{{gestorPalavraPasse}}\",\n  \"plataforma\": \"Web\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "06 · Login GestorStock (Mobile)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "if (pm.response.code !== 200) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "  console.error('Preparação falhou neste pedido. Ver a resposta da API antes de continuar.');",
+                  "  return;",
+                  "}",
+                  "const b = pm.response.json();",
+                  "pm.test('Sessão de GestorStock em Mobile', () => {",
+                  "  pm.expect(b.utilizador.perfil).to.eql('GestorStock');",
+                  "  pm.expect(b.utilizador.ativo).to.eql(true);",
+                  "  pm.expect(b.accessToken).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set('tokenGestorMobile', b.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/sessoes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{gestorEmail}}\",\n  \"palavraPasse\": \"{{gestorPalavraPasse}}\",\n  \"plataforma\": \"Mobile\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "07 · Login Operador (Mobile)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "if (pm.response.code !== 200) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "  console.error('Preparação falhou neste pedido. Ver a resposta da API antes de continuar.');",
+                  "  return;",
+                  "}",
+                  "const b = pm.response.json();",
+                  "pm.test('Sessão de Operador em Mobile', () => {",
+                  "  pm.expect(b.utilizador.perfil).to.eql('Operador');",
+                  "  pm.expect(b.utilizador.ativo).to.eql(true);",
+                  "  pm.expect(b.accessToken).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set('tokenOperadorMobile', b.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/sessoes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{operadorEmail}}\",\n  \"palavraPasse\": \"{{operadorPalavraPasse}}\",\n  \"plataforma\": \"Mobile\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "08 · Login Licitador (Web)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "if (pm.response.code !== 200) {",
+                  "  pm.execution.setNextRequest(null);",
+                  "  console.error('Preparação falhou neste pedido. Ver a resposta da API antes de continuar.');",
+                  "  return;",
+                  "}",
+                  "const b = pm.response.json();",
+                  "pm.test('Sessão de Licitador em Web', () => {",
+                  "  pm.expect(b.utilizador.perfil).to.eql('Licitador');",
+                  "  pm.expect(b.utilizador.ativo).to.eql(true);",
+                  "  pm.expect(b.accessToken).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set('tokenLicitadorWeb', b.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/sessoes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{licitadorEmail}}\",\n  \"palavraPasse\": \"{{licitadorPalavraPasse}}\",\n  \"plataforma\": \"Web\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "09 · Confirmar sessão do Operador (/auth/me)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Identidade vem da sessão', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.perfil).to.eql('Operador');",
+                  "  pm.expect(b.id).to.eql(pm.collectionVariables.get('operadorId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenOperadorMobile}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/auth/me"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5040"
+    },
+    {
+      "key": "adminEmail",
+      "value": "administrador@dockin.local"
+    }
+  ]
+}
