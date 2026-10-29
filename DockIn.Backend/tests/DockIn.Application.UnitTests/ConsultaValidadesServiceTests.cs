@@ -17,7 +17,8 @@ public sealed class ConsultaValidadesServiceTests
         var auth = new Mock<IAutorizacao>(MockBehavior.Strict);
         auth.Setup(x => x.ExigirConsultaExistencias());
         var clock = new Mock<TimeProvider>();
-        clock.Setup(x => x.GetUtcNow()).Returns(new DateTimeOffset(2026, 10, 20, 0, 30, 0, TimeSpan.FromHours(2)));
+        clock.Setup(x => x.GetUtcNow())
+            .Returns(new DateTimeOffset(2026, 10, 20, 0, 30, 0, TimeSpan.FromHours(2)));
         var repo = new Mock<IConsultaInventario>(MockBehavior.Strict);
         var filtro = new FiltroValidadesDto { Pesquisa = "  lote  ", LocalizacaoId = 101 };
         var esperado = new PaginaValidades([], 1, 30, 0, new DateOnly(2026, 10, 19), 30, true, false);
@@ -31,10 +32,12 @@ public sealed class ConsultaValidadesServiceTests
         };
         var filtroEsperado = new FiltroInventario { Pesquisa = "lote", LocalizacaoId = 101 };
 
-        repo.Setup(x => x.ConsultarValidadesAsync(politicaEsperada, filtroEsperado, cts.Token))
+        repo.Setup(x => x.ConsultarValidadesAsync(politicaEsperada, filtroEsperado))
             .ReturnsAsync(esperado);
 
-        var resultado = await new ConsultaValidadesService(repo.Object, auth.Object, clock.Object).ConsultarAsync(filtro, cts.Token);
+        var resultado =
+            await new ConsultaValidadesService(repo.Object, auth.Object, clock.Object)
+                .ConsultarAsync(filtro);
         Assert.Empty(resultado.Itens);
         Assert.Equal(esperado.Total, resultado.Total);
         Assert.Equal(esperado.DataReferencia, resultado.DataReferencia);
@@ -54,8 +57,7 @@ public sealed class ConsultaValidadesServiceTests
         var repo = new Mock<IConsultaInventario>(MockBehavior.Strict);
         var service = new ConsultaValidadesService(repo.Object, auth.Object, TimeProvider.System);
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(
-            () => service.ConsultarAsync(new FiltroValidadesDto()));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.ConsultarAsync(new FiltroValidadesDto()));
 
         repo.VerifyNoOtherCalls();
     }
@@ -69,8 +71,7 @@ public sealed class ConsultaValidadesServiceTests
         var repo = new Mock<IConsultaInventario>(MockBehavior.Strict);
         var service = new ConsultaValidadesService(repo.Object, auth.Object, TimeProvider.System);
 
-        await Assert.ThrowsAsync<AcessoNegadoException>(
-            () => service.ConsultarAsync(new FiltroValidadesDto()));
+        await Assert.ThrowsAsync<AcessoNegadoException>(() => service.ConsultarAsync(new FiltroValidadesDto()));
 
         repo.VerifyNoOtherCalls();
     }

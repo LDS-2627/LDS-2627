@@ -24,9 +24,8 @@ public sealed class ValidadesHttpTests : IDisposable
     {
         repo.Setup(x => x.ConsultarValidadesAsync(
                 It.IsAny<PoliticaValidade>(),
-                It.IsAny<FiltroInventario>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync((PoliticaValidade politica, FiltroInventario filtro, CancellationToken _) =>
+                It.IsAny<FiltroInventario>()))
+            .ReturnsAsync((PoliticaValidade politica, FiltroInventario filtro) =>
                 CriarResposta(politica, filtro));
 
         app = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
@@ -49,21 +48,35 @@ public sealed class ValidadesHttpTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var root = json.RootElement;
-        Assert.Equal(30, root.GetProperty("antecedenciaDias").GetInt32());
-        Assert.True(root.GetProperty("incluirExpirados").GetBoolean());
-        Assert.False(root.GetProperty("incluirQuantidadeZero").GetBoolean());
-        Assert.Equal("1", root.GetProperty("total").GetString());
+        Assert.Equal(30, root.GetProperty("antecedenciaDias")
+            .GetInt32());
+        Assert.True(root.GetProperty("incluirExpirados")
+            .GetBoolean());
+        Assert.False(root.GetProperty("incluirQuantidadeZero")
+            .GetBoolean());
+        Assert.Equal("1", root.GetProperty("total")
+            .GetString());
         var item = root.GetProperty("itens")[0];
-        Assert.Equal("9007199254740993", item.GetProperty("loteId").GetString());
-        Assert.Equal("1.250", item.GetProperty("quantidade").GetString());
-        Assert.Equal("101", item.GetProperty("localizacaoId").GetString());
-        Assert.Equal("10", item.GetProperty("armazemId").GetString());
-        Assert.Equal("100", item.GetProperty("artigoId").GetString());
-        Assert.Equal("Farinha", item.GetProperty("nomeArtigo").GetString());
-        Assert.Equal("L1", item.GetProperty("referenciaLote").GetString());
-        Assert.Equal("Quilograma", item.GetProperty("unidade").GetString());
-        Assert.Equal("Expirado", item.GetProperty("classificacao").GetString());
-        Assert.Equal("LOC-101", item.GetProperty("codigoLocalizacao").GetString());
+        Assert.Equal("9007199254740993", item.GetProperty("loteId")
+            .GetString());
+        Assert.Equal("1.250", item.GetProperty("quantidade")
+            .GetString());
+        Assert.Equal("101", item.GetProperty("localizacaoId")
+            .GetString());
+        Assert.Equal("10", item.GetProperty("armazemId")
+            .GetString());
+        Assert.Equal("100", item.GetProperty("artigoId")
+            .GetString());
+        Assert.Equal("Farinha", item.GetProperty("nomeArtigo")
+            .GetString());
+        Assert.Equal("L1", item.GetProperty("referenciaLote")
+            .GetString());
+        Assert.Equal("Quilograma", item.GetProperty("unidade")
+            .GetString());
+        Assert.Equal("Expirado", item.GetProperty("classificacao")
+            .GetString());
+        Assert.Equal("LOC-101", item.GetProperty("codigoLocalizacao")
+            .GetString());
         Assert.False(item.TryGetProperty("expirado", out _));
         repo.VerifyAll();
     }

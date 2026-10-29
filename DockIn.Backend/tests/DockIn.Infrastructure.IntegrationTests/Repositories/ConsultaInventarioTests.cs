@@ -1,62 +1,237 @@
-using DockIn.Application.Interfaces;
-using DockIn.Application.Interfaces.Auth;
-using DockIn.Application.Service;
+using DockIn.Application.Dtos.Existencias;
+using DockIn.Application.Models;
 using DockIn.Infrastructure.IntegrationTests.Fixtures;
+using DockIn.Infrastructure.Persistence;
 using DockIn.Infrastructure.Repositories;
 
 namespace DockIn.Infrastructure.IntegrationTests.Repositories;
 
-public sealed class ConsultaInventarioTests(ConsultaExistenciasFixture fixture) : IClassFixture<ConsultaExistenciasFixture>
+public sealed class ConsultaInventarioTests(ConsultaExistenciasFixture fixture)
+    : IClassFixture<ConsultaExistenciasFixture>, IAsyncLifetime
 {
-    [Fact]
-    public async Task LeArtigosELotesPersistidosSemMisturarUnidades()
+    private const long ArmazemNorte = 10;
+    private const long ArmazemSul = 20;
+
+    private const long LocalizacaoA = 101;
+    private const long LocalizacaoB = 102;
+    private const long LocalizacaoC = 103;
+    private const long LocalizacaoD = 104;
+    private const long LocalizacaoInexistente = 999;
+
+    private const long LoteSemValidade = 200;
+    private const long LoteComValidade = 202;
+
+    private static readonly DateOnly Hoje = new(2026, 10, 15);
+
+    private ApplicationDbContext _context = null!;
+    private ConsultaInventario _consulta = null!;
+
+    public Task InitializeAsync()
     {
-        await using var context = fixture.CreateContext();
-        var service = new ConsultaExistenciasService(new ConsultaInventario(context), new AutorizacaoTeste());
-        var resultado = await service.ConsultarAsync(101);
-        Assert.True(resultado.TemStock);
-        Assert.Equal(3, resultado.Existencias.Count);
-        Assert.Equal(new long[] { 200, 201, 202 }, resultado.Existencias.Select(e => e.LoteId));
-        Assert.Equal(new[] { "Unidade", "Unidade", "Quilograma" }, resultado.Existencias.Select(e => e.Unidade));
-        Assert.Equal(1.250m, resultado.Existencias[2].Quantidade);
-        Assert.Equal(9007199254740993L, resultado.Existencias[0].Versao);
-        Assert.False(resultado.Existencias[2].ArtigoAtivo);
-        Assert.Empty(context.ChangeTracker.Entries());
+        _context = fixture.CreateContext();
+        _consulta = new ConsultaInventario(_context);
+        return Task.CompletedTask;
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _context.DisposeAsync();
     }
 
     [Fact]
-    public async Task PreservaZeroInatividadeEAusenciaDeRegistos()
+    [Trait("TestCase", "TC-IT-STK-001")]
+    [Trait("Area", "STK")]
+    public async Task ObterLocalizacaoAsync_LocalizacaoInativa_DevolveIdentificacaoComAtivaFalse()
     {
-        await using var context = fixture.CreateContext();
-        var service = new ConsultaExistenciasService(new ConsultaInventario(context), new AutorizacaoTeste());
-        var zero = await service.ConsultarAsync(102);
-        Assert.False(zero.Ativa);
-        Assert.False(zero.TemStock);
-        Assert.True(zero.TemRegistos);
-        Assert.Equal(0m, Assert.Single(zero.Existencias).Quantidade);
-        var vazio = await service.ConsultarAsync(104);
-        Assert.False(vazio.TemStock);
-        Assert.False(vazio.TemRegistos);
-        Assert.Empty(vazio.Existencias);
+        // Arrange (B está inativa)
+
+        // Act
+        IdentificacaoConsultaDto? localizacao = await _consulta.ObterLocalizacaoAsync(LocalizacaoB);
+
+        // Assert
+        Assert.NotNull(localizacao);
+        Assert.Equal((LocalizacaoB, ArmazemNorte, "B", "Rack", false),
+            (localizacao.LocalizacaoId, localizacao.ArmazemId, localizacao.Codigo, localizacao.Tipo,
+                localizacao.Ativa));
     }
 
     [Fact]
-    public async Task AdjacenciasPersistidasSaoDiretasBidirecionaisEIsoladasPorArmazem()
+    [Trait("TestCase", "TC-IT-STK-002")]
+    [Trait("Area", "STK")]
+    public async Task ObterLocalizacaoAsync_LocalizacaoInexistente_DevolveNull()
     {
-        await using var context = fixture.CreateContext();
-        var repo = new ConsultaInventario(context);
-        Assert.Equal(new long[] { 102 }, await repo.ObterAdjacentesAsync(101, 10));
-        Assert.Equal(new long[] { 101, 103 }, await repo.ObterAdjacentesAsync(102, 10));
-        Assert.Empty(await repo.ObterAdjacentesAsync(101, 20));
-        Assert.Empty(await repo.ObterAdjacentesAsync(104, 10));
+        // Arrange (999 não existe)
+
+        // Act
+        IdentificacaoConsultaDto? localizacao = await _consulta.ObterLocalizacaoAsync(LocalizacaoInexistente);
+
+        // Assert
+        Assert.Null(localizacao);
     }
 
-    private sealed class AutorizacaoTeste : IAutorizacao
+    [Fact]
+    [Trait("TestCase", "TC-IT-STK-003")]
+    [Trait("Area", "STK")]
+    public async Task ObterExistenciasAsync_VariosArtigosELotes_DevolveLinhasOrdenadasPorArtigoELote()
     {
-        public void ExigirGestaoUtilizadores() => throw new NotSupportedException();
-        public void ExigirConsultaExistencias() { }
-        public void ExigirAlocacaoStock() => throw new NotSupportedException();
-        public long ExigirOperadorMobile() => throw new NotSupportedException();
+        // Arrange (A tem três lotes de dois artigos com unidades diferentes)
+
+        // Act
+        IReadOnlyList<ExistenciaResultado> existencias = await _consulta.ObterExistenciasAsync(LocalizacaoA, Hoje);
+
+        // Assert
+        Assert.Collection(existencias,
+            linha => Assert.Equal((100L, 200L, 3m, "Unidade", true),
+                (linha.ArtigoId, linha.LoteId, linha.Quantidade, linha.Unidade, linha.ArtigoAtivo)),
+            linha => Assert.Equal((100L, 201L, 5m, "Unidade", true),
+                (linha.ArtigoId, linha.LoteId, linha.Quantidade, linha.Unidade, linha.ArtigoAtivo)),
+            linha => Assert.Equal((101L, 202L, 1.250m, "Quilograma", false),
+                (linha.ArtigoId, linha.LoteId, linha.Quantidade, linha.Unidade, linha.ArtigoAtivo)));
     }
 
+    [Fact]
+    [Trait("TestCase", "TC-IT-STK-004")]
+    [Trait("Area", "STK")]
+    public async Task ObterExistenciasAsync_VersaoAcimaDe2Elevado53_PreservaOValorExato()
+    {
+        // Arrange (a versão 9007199254740993 = 2^53 + 1 não cabe num double sem perder precisão)
+
+        // Act
+        IReadOnlyList<ExistenciaResultado> existencias = await _consulta.ObterExistenciasAsync(LocalizacaoA, Hoje);
+
+        // Assert
+        Assert.Equal(9007199254740993L, existencias.Single(e => e.LoteId == LoteSemValidade).Versao);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-IT-STK-005")]
+    [Trait("Area", "STK")]
+    public async Task ObterExistenciasAsync_QuantidadeZero_DevolveORegisto()
+    {
+        // Arrange (B tem o lote 200 com quantidade 0)
+
+        // Act
+        IReadOnlyList<ExistenciaResultado> existencias = await _consulta.ObterExistenciasAsync(LocalizacaoB, Hoje);
+
+        // Assert
+        Assert.Equal(0m, Assert.Single(existencias).Quantidade);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-IT-STK-006")]
+    [Trait("Area", "STK")]
+    public async Task ObterExistenciasAsync_LocalizacaoSemRegistos_DevolveListaVazia()
+    {
+        // Arrange (D nunca teve stock)
+
+        // Act
+        IReadOnlyList<ExistenciaResultado> existencias = await _consulta.ObterExistenciasAsync(LocalizacaoD, Hoje);
+
+        // Assert
+        Assert.Empty(existencias);
+    }
+
+    [Theory]
+    [Trait("TestCase", "TC-IT-STK-007")]
+    [Trait("Area", "STK")]
+    [InlineData("2026-10-13", false)]  // véspera da validade
+    [InlineData("2026-10-14", false)]  // expira hoje: ainda não está expirado
+    [InlineData("2026-10-15", true)]   // dia seguinte à validade
+    public async Task ObterExistenciasAsync_ValidadeFaceAHoje_CalculaExpirado(string hoje, bool expiradoEsperado)
+    {
+        // Arrange (lote 202 com validade 2026-10-14)
+        DateOnly dataReferencia = DateOnly.Parse(hoje);
+
+        // Act
+        IReadOnlyList<ExistenciaResultado> existencias =
+            await _consulta.ObterExistenciasAsync(LocalizacaoA, dataReferencia);
+
+        // Assert
+        Assert.Equal(expiradoEsperado, existencias.Single(e => e.LoteId == LoteComValidade).Expirado);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-IT-STK-008")]
+    [Trait("Area", "STK")]
+    public async Task ObterExistenciasAsync_LoteSemValidade_NuncaEstaExpirado()
+    {
+        // Arrange (data de referência muito no futuro)
+        var muitoDepois = new DateOnly(2100, 1, 1);
+
+        // Act
+        IReadOnlyList<ExistenciaResultado> existencias = await _consulta.ObterExistenciasAsync(LocalizacaoA, muitoDepois);
+
+        // Assert
+        Assert.False(existencias.Single(e => e.LoteId == LoteSemValidade).Expirado);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-IT-STK-009")]
+    [Trait("Area", "STK")]
+    public async Task ObterExistenciasAsync_ConsultaDeLeitura_NaoDeixaEntidadesNoChangeTracker()
+    {
+        // Arrange (contexto novo, sem entidades seguidas)
+
+        // Act
+        await _consulta.ObterExistenciasAsync(LocalizacaoA, Hoje);
+
+        // Assert
+        Assert.Empty(_context.ChangeTracker.Entries());
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-IT-STK-010")]
+    [Trait("Area", "STK")]
+    public async Task ObterAdjacentesAsync_ExtremoDeUmaLigacao_DevolveSoAAdjacenteDireta()
+    {
+        // Arrange (A–B–C: C só é alcançável através de B)
+
+        // Act
+        IReadOnlyList<long> adjacentes = await _consulta.ObterAdjacentesAsync(LocalizacaoA, ArmazemNorte);
+
+        // Assert
+        Assert.Equal(new[] { LocalizacaoB }, adjacentes);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-IT-STK-011")]
+    [Trait("Area", "STK")]
+    public async Task ObterAdjacentesAsync_LocalizacaoNoMeio_DevolveAmbosOsSentidosOrdenados()
+    {
+        // Arrange (B é o extremo B de A–B e o extremo A de B–C)
+
+        // Act
+        IReadOnlyList<long> adjacentes = await _consulta.ObterAdjacentesAsync(LocalizacaoB, ArmazemNorte);
+
+        // Assert
+        Assert.Equal(new[] { LocalizacaoA, LocalizacaoC }, adjacentes);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-IT-STK-012")]
+    [Trait("Area", "STK")]
+    public async Task ObterAdjacentesAsync_ArmazemDiferenteDoDaLocalizacao_DevolveListaVazia()
+    {
+        // Arrange (A pertence ao armazém 10)
+
+        // Act
+        IReadOnlyList<long> adjacentes = await _consulta.ObterAdjacentesAsync(LocalizacaoA, ArmazemSul);
+
+        // Assert
+        Assert.Empty(adjacentes);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-IT-STK-013")]
+    [Trait("Area", "STK")]
+    public async Task ObterAdjacentesAsync_SemLigacoes_DevolveListaVazia()
+    {
+        // Arrange (D não tem ligações)
+
+        // Act
+        IReadOnlyList<long> adjacentes = await _consulta.ObterAdjacentesAsync(LocalizacaoD, ArmazemNorte);
+
+        // Assert
+        Assert.Empty(adjacentes);
+    }
 }
