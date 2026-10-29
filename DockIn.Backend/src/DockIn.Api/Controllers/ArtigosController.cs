@@ -11,6 +11,7 @@ namespace DockIn.Api.Controllers;
 /// e consulta das unidades de medida.
 /// </summary>
 [ApiController]
+[Authorize(Policy = "Administrador")]
 [Route("catalogo")]
 [Produces("application/json")]
 public sealed class ArtigosController : ControllerBase
