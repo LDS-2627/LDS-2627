@@ -93,6 +93,8 @@ public sealed class ExcecoesMiddleware(
     {
         return exception switch
         {
+            LicitacaoEncerradaException => (StatusCodes.Status409Conflict, "LICITACAO_ENCERRADA"),
+            PrazoSubmissaoTerminadoException => (StatusCodes.Status409Conflict, "PRAZO_TERMINADO"),
             ConsultaExistenciasInvalidaException => (StatusCodes.Status400BadRequest, "PEDIDO_INVALIDO"),
             LocalizacaoConsultaNaoEncontradaException => (StatusCodes.Status404NotFound, "NAO_ENCONTRADO"),
             DadosConsultaInconsistentesException => (StatusCodes.Status409Conflict, "CONFLITO"),
