@@ -12,6 +12,8 @@ public sealed class Licitacao
 
     public long CriadaPorId { get; private set; }
 
+    public long EncerradaPor { get; private set; }
+
     public DateTimeOffset DataCriacao { get; private set; }
 
     public DateTimeOffset PrazoSubmissao { get; private set; }
