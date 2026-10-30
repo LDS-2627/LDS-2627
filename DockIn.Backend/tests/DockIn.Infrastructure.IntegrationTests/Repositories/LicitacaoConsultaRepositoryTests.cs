@@ -75,6 +75,31 @@ public sealed class LicitacaoConsultaRepositoryTests
         resultado.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData(2, 1)]
+    [InlineData(int.MaxValue, 100)]
+    [Trait("TestCase", "TC-IT-LIC-3512")]
+    [Trait("Issue", "I035")]
+    [Trait("Area", "LIC")]
+    public async Task ConsultarAbertasAsync_ComPaginaAlemDoTotal_DeveDevolverPaginaVaziaETotalCorreto(
+        int numeroPagina, int tamanhoPagina)
+    {
+        // Arrange
+        await CriarDadosAsync();
+        await using var context = _fixture.CreateContext();
+        var repository = new LicitacaoRepository(context);
+
+        // Act
+        var resultado = await repository.ConsultarAbertasAsync(numeroPagina, tamanhoPagina);
+
+        // Assert
+        resultado.Itens.Should().BeEmpty();
+        resultado.Total.Should().Be("1");
+        resultado.NumeroPagina.Should().Be(numeroPagina);
+        resultado.TamanhoPagina.Should().Be(tamanhoPagina);
+        context.ChangeTracker.Entries<Licitacao>().Should().BeEmpty();
+    }
+
     private async Task<(long AbertaId, long EncerradaId)> CriarDadosAsync()
     {
         await using var context = _fixture.CreateContext();
