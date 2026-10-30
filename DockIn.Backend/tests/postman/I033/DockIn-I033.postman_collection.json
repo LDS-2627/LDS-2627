@@ -7,7 +7,7 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:5040",
+      "value": "http://localhost:5041",
       "type": "string"
     },
     {
@@ -49,9 +49,74 @@
       "key": "versaoAposAjuste",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "emailOperador",
+      "value": "operador.i033.teste@dockin.local",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "passwordOperador",
+      "value": "OperadorI033!2026",
+      "type": "secret",
+      "enabled": true
     }
   ],
   "item": [
+    {
+      "name": "00 — Login Operador Mobile",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "url": "{{baseUrl}}/auth/sessoes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{emailOperador}}\",\n  \"palavraPasse\": \"{{passwordOperador}}\",\n  \"plataforma\": \"Mobile\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.unset(\"tokenOperador\");",
+              "if (!pm.variables.get(\"emailOperador\") || !pm.variables.get(\"passwordOperador\")) {",
+              "  throw new Error(\"Preencher emailOperador e passwordOperador no ambiente local do Postman.\");",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Login HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "if (pm.response.code === 200) {",
+              "  const token = pm.response.json().accessToken;",
+              "  pm.test(\"Token recebido\", function () { pm.expect(token).to.be.a(\"string\").and.not.empty; });",
+              "  if (typeof token === \"string\" && token.length) pm.collectionVariables.set(\"tokenOperador\", token);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
     {
       "name": "01 — Registar contagem",
       "request": {
