@@ -6,6 +6,7 @@ public interface ITransacaoLicitacao : IAsyncDisposable
 {
     Task<Licitacao?> ObterLicitacaoComBloqueioAsync(long id);
     Task AdicionarPropostaAsync(Proposta proposta);
+    Task<Proposta?> ObterPropostaAsync(long id);
 
     Task<Artigo?> ObterArtigoAsync(long artigoId);
 

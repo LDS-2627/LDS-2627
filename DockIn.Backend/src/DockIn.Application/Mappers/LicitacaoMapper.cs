@@ -62,7 +62,13 @@ public static class LicitacaoMapper
             licitacao.PrazoSubmissao.UtcDateTime.ToString(
                 "yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'",
                 CultureInfo.InvariantCulture),
-            licitacao.Estado.ToString());
+            licitacao.Estado.ToString(),
+            licitacao.EncerradaPor?.ToString(CultureInfo.InvariantCulture),
+            licitacao.DataEncerramento?.UtcDateTime.ToString(
+                "yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'",
+                CultureInfo.InvariantCulture),
+            licitacao.JustificacaoEncerramento,
+            licitacao.PropostaId?.ToString(CultureInfo.InvariantCulture));
     }
 
     private static long ConverterArtigoId(string? valor)

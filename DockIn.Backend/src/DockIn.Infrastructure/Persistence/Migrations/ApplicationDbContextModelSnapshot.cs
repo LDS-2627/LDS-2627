@@ -169,6 +169,10 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("data_criacao");
 
+                    b.Property<DateTimeOffset?>("DataEncerramento")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data_encerramento");
+
                     b.Property<long?>("EncerradaPor")
                         .HasColumnType("bigint")
                         .HasColumnName("encerrada_por");
@@ -178,9 +182,17 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("estado");
 
+                    b.Property<string>("JustificacaoEncerramento")
+                        .HasColumnType("text")
+                        .HasColumnName("justificacao_encerramento");
+
                     b.Property<DateTimeOffset>("PrazoSubmissao")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("prazo_submissao");
+
+                    b.Property<long?>("PropostaId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("proposta_id");
 
                     b.Property<decimal>("QuantidadePretendida")
                         .HasPrecision(18, 3)
@@ -195,6 +207,12 @@ namespace DockIn.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CriadaPorId")
                         .HasDatabaseName("ix_licitacao_criada_por_id");
+
+                    b.HasIndex("EncerradaPor")
+                        .HasDatabaseName("ix_licitacao_encerrada_por");
+
+                    b.HasIndex("PropostaId")
+                        .HasDatabaseName("ix_licitacao_proposta_id");
 
                     b.ToTable("licitacao", "public", t =>
                         {
@@ -484,6 +502,20 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_licitacao_utilizadores_criada_por_id");
+
+                    b.HasOne("DockIn.Domain.Entidades.Utilizador", null)
+                        .WithMany()
+                        .HasForeignKey("EncerradaPor")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_licitacao_utilizadores_encerrada_por");
+
+                    b.HasOne("DockIn.Domain.Models.Proposta", "Proposta")
+                        .WithMany()
+                        .HasForeignKey("PropostaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_licitacao_propostas_proposta_id");
+
+                    b.Navigation("Proposta");
                 });
 
             modelBuilder.Entity("DockIn.Domain.Models.LigacaoLocalizacao", b =>
@@ -524,17 +556,19 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_lote_armazem_armazem_id");
 
-                    b.HasOne("DockIn.Domain.Models.Artigo", null)
+                    b.HasOne("DockIn.Domain.Models.Artigo", "Artigo")
                         .WithMany()
                         .HasForeignKey("ArtigoId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("lote_artigo_id_fkey");
+
+                    b.Navigation("Artigo");
                 });
 
             modelBuilder.Entity("DockIn.Domain.Models.OperacaoStock", b =>
                 {
-                    b.HasOne("DockIn.Domain.Models.StockLocalizacao", null)
+                    b.HasOne("DockIn.Domain.Models.StockLocalizacao", "StockLocalizacao")
                         .WithMany()
                         .HasForeignKey("StockLocalizacaoId")
                         .OnDelete(DeleteBehavior.NoAction)
@@ -547,6 +581,8 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("operacao_stock_utilizador_id_fkey");
+
+                    b.Navigation("StockLocalizacao");
                 });
 
             modelBuilder.Entity("DockIn.Domain.Models.Proposta", b =>
@@ -568,19 +604,23 @@ namespace DockIn.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("DockIn.Domain.Models.StockLocalizacao", b =>
                 {
-                    b.HasOne("DockIn.Domain.Models.Localizacao", null)
+                    b.HasOne("DockIn.Domain.Models.Localizacao", "Localizacao")
                         .WithMany()
                         .HasForeignKey("LocalizacaoId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("stock_localizacao_localizacao_id_fkey");
 
-                    b.HasOne("DockIn.Domain.Models.Lote", null)
+                    b.HasOne("DockIn.Domain.Models.Lote", "Lote")
                         .WithMany()
                         .HasForeignKey("LoteId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("stock_localizacao_lote_id_fkey");
+
+                    b.Navigation("Localizacao");
+
+                    b.Navigation("Lote");
                 });
 #pragma warning restore 612, 618
         }

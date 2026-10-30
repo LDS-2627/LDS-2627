@@ -7,4 +7,8 @@ public sealed record LicitacaoDto(
     string CriadaPorId,
     string DataCriacao,
     string PrazoSubmissao,
-    string Estado);
+    string Estado,
+    string? EncerradaPor = null,
+    string? DataEncerramento = null,
+    string? JustificacaoEncerramento = null,
+    string? PropostaSelecionadaId = null);
