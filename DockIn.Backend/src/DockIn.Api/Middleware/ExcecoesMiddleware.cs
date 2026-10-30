@@ -93,7 +93,7 @@ public sealed class ExcecoesMiddleware(
     {
         return exception switch
         {
-            ConsultaExistenciasInvalidaException => (StatusCodes.Status400BadRequest, "PEDIDO_INVALIDO"),
+            ConsultaExistenciasInvalidaException => (StatusCodes.Status404NotFound, "NAO_ENCONTRADO"),
             LocalizacaoConsultaNaoEncontradaException => (StatusCodes.Status404NotFound, "NAO_ENCONTRADO"),
             DadosConsultaInconsistentesException => (StatusCodes.Status409Conflict, "CONFLITO"),
             UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "NAO_AUTENTICADO"),

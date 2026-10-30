@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Artigos;
@@ -8,18 +9,24 @@ using Xunit;
 
 namespace DockIn.Api.IntegrationTests.Controllers;
 
-public sealed class ArtigosControllerTests
+public sealed class ArtigosControllerTests : IClassFixture<DockInApiFactory>
 {
+    private readonly DockInApiFactory _factory;
+
+    public ArtigosControllerTests(DockInApiFactory factory)
+    {
+        _factory = factory;
+    }
+
     [Fact]
     public async Task CT_ART_09_CriarArtigo_Devolve201Created()
     {
         // Arrange
-        using var factory = new DockInApiFactory();
-        using var client = factory.CreateClient();
+        using var client = await CriarAdminAsync(_factory);
 
         var artigo = CriarArtigoResposta();
 
-        factory.ArtigoServiceMock
+        _factory.ArtigoServiceMock
             .Setup(s => s.CriarAsync(
                 It.IsAny<CriarArtigoDto>()))
             .ReturnsAsync(artigo);
@@ -55,15 +62,14 @@ public sealed class ArtigosControllerTests
     public async Task CT_ART_13_ObterArtigo_Devolve200OK()
     {
         // Arrange
-        using var factory = new DockInApiFactory();
-        using var client = factory.CreateClient();
+        var cliente = await CriarAdminAsync(_factory);
 
-        factory.ArtigoServiceMock
+        _factory.ArtigoServiceMock
             .Setup(s => s.ObterPorIdAsync(1))
             .ReturnsAsync(CriarArtigoResposta());
 
         // Act
-        var response = await client.GetAsync(
+        var response = await cliente.GetAsync(
             "/catalogo/artigos/1");
 
         // Assert
@@ -80,8 +86,7 @@ public sealed class ArtigosControllerTests
     public async Task CT_ART_14_AlterarEstado_Devolve200OK()
     {
         // Arrange
-        using var factory = new DockInApiFactory();
-        using var client = factory.CreateClient();
+        using var client = await CriarAdminAsync(_factory);
 
         var artigoInativo = new ArtigoDto(
             "1",
@@ -92,7 +97,7 @@ public sealed class ArtigosControllerTests
             "10",
             false);
 
-        factory.ArtigoServiceMock
+        _factory.ArtigoServiceMock
             .Setup(s => s.AlterarEstadoAsync(
                 1,
                 It.IsAny<AlterarEstadoArtigoDto>()))
@@ -117,8 +122,7 @@ public sealed class ArtigosControllerTests
     public async Task ListarUnidades_Devolve200OK()
     {
         // Arrange
-        using var factory = new DockInApiFactory();
-        using var client = factory.CreateClient();
+        using var client = await CriarAdminAsync(_factory);
 
         var unidades = new[]
         {
@@ -134,7 +138,7 @@ public sealed class ArtigosControllerTests
             30,
             "4");
 
-        factory.ArtigoServiceMock
+        _factory.ArtigoServiceMock
             .Setup(s => s.ListarUnidadesAsync())
             .ReturnsAsync(pagina);
 
@@ -162,5 +166,14 @@ public sealed class ArtigosControllerTests
             true,
             "10",
             true);
+    }
+
+    private static async Task<HttpClient> CriarAdminAsync(DockInApiFactory apiFactory)
+    {
+        var client = apiFactory.CreateClient();
+        var token = await apiFactory.CriarTokenAsync("administrador-web");
+
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client;
     }
 }

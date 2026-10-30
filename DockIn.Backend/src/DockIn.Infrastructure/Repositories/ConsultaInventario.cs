@@ -91,13 +91,43 @@ public class ConsultaInventario : IConsultaInventario
 
         if (!politica.IncluirQuantidadeZero)
         {
-            query = query.Where(s => s.Quantidade >= 0);
+            query = query.Where(s => s.Quantidade > 0);
+        }
+
+        if (filtro.ArtigoId.HasValue)
+        {
+            query = query.Where(s => s.Lote.ArtigoId == filtro.ArtigoId.Value);
+        }
+
+        if (filtro.LoteId.HasValue)
+        {
+            query = query.Where(s => s.LoteId == filtro.LoteId.Value);
+        }
+
+        if (filtro.ArmazemId.HasValue)
+        {
+            query = query.Where(s => s.Localizacao.ArmazemId == filtro.ArmazemId.Value);
+        }
+
+        if (filtro.LocalizacaoId.HasValue)
+        {
+            query = query.Where(s => s.LocalizacaoId == filtro.LocalizacaoId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtro.Pesquisa))
+        {
+            var pesquisa = filtro.Pesquisa.Trim().ToLowerInvariant();
+            query = query.Where(s =>
+                s.Lote.Artigo.Nome.ToLower().Contains(pesquisa) ||
+                s.Lote.Referencia.ToLower().Contains(pesquisa) ||
+                s.Localizacao.Codigo.ToLower().Contains(pesquisa));
         }
 
         long total = await query.LongCountAsync();
         var itens = await query
             .OrderBy(s => s.Lote.Validade)
             .ThenBy(s => s.LoteId)
+            .ThenBy(s => s.Id)
             .Skip((filtro.NumeroPagina - 1) * filtro.TamanhoPagina)
             .Take(filtro.TamanhoPagina)
             .Select(s => new ValidadeResultado(
@@ -106,12 +136,12 @@ public class ConsultaInventario : IConsultaInventario
                 s.Lote.Artigo.Nome,
                 s.Lote.Referencia,
                 s.Lote.Validade!.Value,
-                s.Lote.ArmazemId,
+                s.Localizacao.ArmazemId,
                 s.LocalizacaoId,
                 s.Localizacao.Codigo,
                 s.Lote.Artigo.Unidade,
                 s.Quantidade,
-                s.Lote.Validade >= politica.DataReferencia))
+                s.Lote.Validade.Value < politica.DataReferencia))
             .ToListAsync();
 
         return new PaginaValidades(itens,
