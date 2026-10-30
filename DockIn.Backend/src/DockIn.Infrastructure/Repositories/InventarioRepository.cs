@@ -42,6 +42,11 @@ public class InventarioRepository : IInventarioRepository
             s.LocalizacaoId == localizacao.Id && s.LoteId == lote.Id);
     }
 
+    public Task<StockLocalizacao?> ObterStockPorIdAsync(long stockLocalizacaoId)
+    {
+        return _context.StocksLocalizacao.FirstOrDefaultAsync(s => s.Id == stockLocalizacaoId);
+    }
+
     public async Task<StockLocalizacao> GarantirStockComQuantidadeZeroAsync(Localizacao localizacao, Lote lote)
     {
         StockLocalizacao? stock = await ObterStockAsync(localizacao, lote);
