@@ -112,6 +112,26 @@ public sealed class ConsultaStockBaixoRepositoryTests(PostgreSqlFixture fixture)
     }
 
     [Fact]
+    [Trait("TestCase", "TC-IT-STK-2905")]
+    public async Task Skip_DeslocamentosCompostos_ExecutaSemOverflowNoPostgreSql()
+    {
+        // Arrange
+        await using var context = fixture.CreateContext();
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        await context.Database.ExecuteSqlRawAsync(Dados);
+        // Valida a tradução do provider usada quando o deslocamento long exige vários Skip.
+        var query = context.Artigos.AsNoTracking().OrderBy(x => x.Id)
+            .Skip(int.MaxValue).Skip(100).Take(1);
+
+        // Act
+        var artigos = await query.ToArrayAsync();
+
+        // Assert
+        artigos.Should().BeEmpty();
+        context.ChangeTracker.Entries().Should().BeEmpty();
+    }
+
+    [Fact]
     [Trait("TestCase", "TC-IT-STK-2903")]
     public async Task ConsultarAsync_AlteracaoPersistida_RefleteNovoStockSemAlterarHistorico()
     {
