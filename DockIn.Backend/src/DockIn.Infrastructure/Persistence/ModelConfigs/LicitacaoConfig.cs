@@ -68,5 +68,8 @@ public sealed class LicitacaoConfig : IEntityTypeConfiguration<Licitacao>
             .WithMany()
             .HasForeignKey(licitacao => licitacao.CriadaPorId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Property(licitacao => licitacao.EncerradaPor)
+            .IsRequired(false);
     }
 }

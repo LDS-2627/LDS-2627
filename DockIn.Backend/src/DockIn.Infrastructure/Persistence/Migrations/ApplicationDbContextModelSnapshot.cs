@@ -169,6 +169,10 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("data_criacao");
 
+                    b.Property<long?>("EncerradaPor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("encerrada_por");
+
                     b.Property<string>("Estado")
                         .IsRequired()
                         .HasColumnType("text")

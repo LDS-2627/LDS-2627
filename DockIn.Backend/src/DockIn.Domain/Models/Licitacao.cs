@@ -49,6 +49,17 @@ public sealed class Licitacao
 
     public EstadoLicitacao Estado { get; private set; }
 
+    public long? EncerradaPor { get; private set; }
+
+    public DateTimeOffset? DataEncerramento { get; private set; }
+
+    public string? JustificacaoEncerramento { get; private set; }
+
+    public long PropostaId { get; private set; }
+
+    public Proposta Proposta { get; private set; }
+
+
     private Licitacao()
     {
     }
