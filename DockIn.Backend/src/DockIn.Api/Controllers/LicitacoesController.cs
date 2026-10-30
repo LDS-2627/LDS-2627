@@ -20,7 +20,7 @@ public sealed class LicitacoesController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Policy = "CriarLicitacao")]
+    [Authorize(Policy = "GestorWeb")]
     public async Task<ActionResult<LicitacaoDto>> CriarAsync(
         [FromBody] CriarLicitacaoDto pedido)
     {

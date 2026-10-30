@@ -68,5 +68,32 @@ public sealed class LicitacaoConfig : IEntityTypeConfiguration<Licitacao>
             .WithMany()
             .HasForeignKey(licitacao => licitacao.CriadaPorId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Property(licitacao => licitacao.EncerradaPor)
+            .HasColumnName("encerrada_por")
+            .IsRequired(false);
+
+        builder.Property(licitacao => licitacao.DataEncerramento)
+            .HasColumnName("data_encerramento")
+            .HasColumnType("timestamp with time zone")
+            .IsRequired(false);
+
+        builder.Property(licitacao => licitacao.JustificacaoEncerramento)
+            .HasColumnName("justificacao_encerramento")
+            .IsRequired(false);
+
+        builder.Property(licitacao => licitacao.PropostaId)
+            .HasColumnName("proposta_id")
+            .IsRequired(false);
+
+        builder.HasOne<Utilizador>()
+            .WithMany()
+            .HasForeignKey(licitacao => licitacao.EncerradaPor)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(licitacao => licitacao.Proposta)
+            .WithMany()
+            .HasForeignKey(licitacao => licitacao.PropostaId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

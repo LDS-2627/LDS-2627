@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.AddScoped<IConsultaInventario, ConsultaInventario>();
         services.AddScoped<IConsultaInventarioRepository, ConsultaInventarioRepository>();
         services.AddScoped<ILicitacaoRepository, LicitacaoRepository>();
+        services.AddScoped<IConsultaPropostasRepository, ConsultaPropostasRepository>();
         services.AddScoped<IInventarioRepository, InventarioRepository>();
         services.AddScoped<AdministradorInicial>();
 

@@ -3,11 +3,54 @@ using System.Security.Claims;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
+using DockIn.Application.Models;
+using DockIn.Domain.Enums;
 
 namespace DockIn.Api.Authentication;
 
 public sealed class AutorizacaoAtual(IHttpContextAccessor accessor) : IAutorizacao
 {
+    public Task ExigirAsync(IdentidadeUtilizador identidade, OperacaoAutorizada operacao, long? recursoId)
+    {
+        if (operacao != OperacaoAutorizada.SubmeterProposta)
+            throw new AcessoNegadoException("Operação não autorizada.");
+        ExigirPropostas(identidade, Perfil.Licitador);
+        if (recursoId is null or <= 0) throw new ArgumentException("Identificador de licitação inválido.");
+        return Task.CompletedTask;
+    }
+
+    public Task ExigirConsultaPropostasPropriasAsync(IdentidadeUtilizador identidade)
+    {
+        ExigirPropostas(identidade, Perfil.Licitador);
+
+        return Task.CompletedTask;
+    }
+
+    public Task ExigirConsultaPropostasRecebidasAsync(IdentidadeUtilizador identidade, long licitacaoId)
+    {
+        ExigirPropostas(identidade, Perfil.GestorStock);
+
+        if (licitacaoId <= 0) throw new ArgumentException("Identificador de licitação inválido.");
+
+        return Task.CompletedTask;
+    }
+
+    private void ExigirPropostas(IdentidadeUtilizador identidade, Perfil perfil)
+    {
+        var user = accessor.HttpContext?.User;
+
+        if (user?.Identity?.IsAuthenticated != true)
+            throw new UnauthorizedAccessException("É necessário iniciar sessão.");
+
+        if (identidade.UtilizadorId <= 0 ||
+            user.FindFirstValue(ClaimTypes.NameIdentifier) !=
+            identidade.UtilizadorId.ToString(System.Globalization.CultureInfo.InvariantCulture) ||
+            identidade.Perfil != perfil || identidade.Plataforma != Plataforma.Web ||
+            !user.IsInRole(perfil.ToString()) || user.FindFirstValue("plataforma") != "Web")
+
+            throw new AcessoNegadoException("O perfil ou a plataforma não permitem esta operação.");
+    }
+
     public void ExigirGestaoUtilizadores()
     {
         var user = accessor.HttpContext?.User;

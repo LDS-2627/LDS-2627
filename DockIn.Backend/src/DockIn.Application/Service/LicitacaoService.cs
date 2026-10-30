@@ -1,8 +1,11 @@
 using DockIn.Application.Dtos;
+using System.Globalization;
 using DockIn.Application.Dtos.Licitacoes;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Mappers;
+using DockIn.Domain.Enums;
+using DockIn.Domain.Exceptions;
 using DockIn.Domain.Models;
 
 namespace DockIn.Application.Service;
@@ -84,6 +87,84 @@ public sealed class LicitacaoService : ILicitacaoService
         catch (ArgumentException erro)
         {
             throw new PedidoInvalidoException(erro.Message);
+        }
+
+        await transacao.GuardarAsync(licitacao);
+        await transacao.ConfirmarAsync();
+
+        return licitacao.ParaDto();
+    }
+
+    public async Task<LicitacaoDto> EncerrarAsync(
+        long licitacaoId,
+        EncerrarLicitacaoDto pedido,
+        long gestorId)
+    {
+        if (gestorId <= 0)
+        {
+            throw new UnauthorizedAccessException(
+                "Não foi possível identificar o utilizador autenticado.");
+        }
+
+        ArgumentNullException.ThrowIfNull(pedido);
+
+        if (string.IsNullOrWhiteSpace(pedido.Justificacao))
+        {
+            throw new PedidoInvalidoException(
+                "A justificação de encerramento é obrigatória.");
+        }
+
+        string? propostaIdStr = pedido.ObterPropostaId();
+        long? propostaId = null;
+        if (!string.IsNullOrWhiteSpace(propostaIdStr))
+        {
+            if (!long.TryParse(propostaIdStr, NumberStyles.None, CultureInfo.InvariantCulture, out var parsedId) || parsedId <= 0)
+            {
+                throw new PedidoInvalidoException(
+                    "O identificador da proposta selecionada é inválido.");
+            }
+            propostaId = parsedId;
+        }
+
+        await using var transacao = await _repository.IniciarAsync();
+
+        var licitacao = await transacao.ObterLicitacaoComBloqueioAsync(licitacaoId);
+        if (licitacao is null)
+        {
+            throw new NotFoundException("A licitação indicada não existe.");
+        }
+
+        if (licitacao.Estado != EstadoLicitacao.Aberto)
+        {
+            throw new LicitacaoEncerradaException();
+        }
+
+        Proposta? proposta = null;
+        if (propostaId.HasValue)
+        {
+            proposta = await transacao.ObterPropostaAsync(propostaId.Value);
+            if (proposta is null)
+            {
+                throw new NotFoundException("A proposta indicada não existe.");
+            }
+
+            if (proposta.LicitacaoId != licitacao.Id)
+            {
+                throw new PedidoInvalidoException("A proposta indicada não pertence a esta licitação.");
+            }
+        }
+
+        try
+        {
+            licitacao.Encerrar(proposta, pedido.Justificacao, gestorId, _relogio.GetUtcNow());
+        }
+        catch (LicitacaoEncerradaException)
+        {
+            throw;
+        }
+        catch (DomainException ex)
+        {
+            throw new PedidoInvalidoException(ex.Message);
         }
 
         await transacao.GuardarAsync(licitacao);
