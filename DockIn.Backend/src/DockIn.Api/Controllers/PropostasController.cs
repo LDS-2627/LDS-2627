@@ -26,7 +26,7 @@ public sealed class PropostasController(SubmeterProposta submissao, ConsultaProp
     }
 
     [HttpGet("licitacoes/{id}/propostas")]
-    [Authorize(Policy = "ConsultarPropostasRecebidas")]
+    [Authorize(Policy = "GestorWeb")]
     public async Task<ActionResult<PaginaDto<PropostaDto>>> RecebidasAsync(string id,
         [FromQuery] int numeroPagina = 1, [FromQuery] int tamanhoPagina = 30)
     {
