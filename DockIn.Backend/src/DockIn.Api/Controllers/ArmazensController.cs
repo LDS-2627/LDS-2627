@@ -9,7 +9,6 @@ namespace DockIn.Api.Controllers;
 [ApiController]
 [Route("armazens")]
 [Authorize(Policy = "Administrador")]
-[Authorize(Policy = "GestorStock")]
 [Produces("application/json")]
 public sealed class ArmazensController : ControllerBase
 {
@@ -21,7 +20,6 @@ public sealed class ArmazensController : ControllerBase
     }
 
     [HttpGet]
-
     [ProducesResponseType(
         typeof(Pagina<ArmazemDto>),
         StatusCodes.Status200OK)]

@@ -1,4 +1,3 @@
-
 using System.Net;
 using System.Net.Http.Json;
 using DockIn.Application.Dtos;
@@ -9,11 +8,8 @@ using Xunit;
 
 namespace DockIn.Api.IntegrationTests.Controllers;
 
-public class ArtigosControllerTests
+public sealed class ArtigosControllerTests
 {
-
-    public Mock<IArtigoService> ArtigoServiceMock { get; } = new();
-
     [Fact]
     public async Task CT_ART_09_CriarArtigo_Devolve201Created()
     {
