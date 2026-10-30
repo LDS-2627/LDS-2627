@@ -8,43 +8,89 @@ namespace DockIn.Application.UnitTests.Unitarios;
 
 public sealed class ConsultaExistenciasAutorizacaoTests
 {
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task SemSessaoRecusaAntesDeAcederAoRepositorio(bool adjacentes)
+    private readonly Mock<IAutorizacao> _autorizacao;
+    private readonly Mock<IConsultaInventario> _repository;
+    private readonly Mock<TimeProvider> _timeProvider;
+    private readonly ConsultaExistenciasService _service;
+
+    public ConsultaExistenciasAutorizacaoTests()
     {
-        var repository = new Mock<IConsultaExistenciasRepository>(MockBehavior.Strict);
-        var autorizacao = new Mock<IAutorizacao>(MockBehavior.Strict);
-        autorizacao.Setup(a => a.ExigirConsultaExistencias()).Throws(new UnauthorizedAccessException());
-        var service = new ConsultaExistenciasService(repository.Object, autorizacao.Object);
+        _repository = new Mock<IConsultaInventario>(MockBehavior.Strict);
+        _autorizacao = new Mock<IAutorizacao>(MockBehavior.Strict);
+        _timeProvider = new Mock<TimeProvider>(MockBehavior.Strict);
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(async () =>
-        {
-            if (adjacentes) await service.ConsultarAdjacentesAsync(101);
-            else await service.ConsultarAsync(101);
-        });
-
-        repository.VerifyNoOtherCalls();
-        autorizacao.Verify(a => a.ExigirConsultaExistencias(), Times.Once);
+        _service = new ConsultaExistenciasService(_repository.Object, _autorizacao.Object, _timeProvider.Object);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task SemPermissaoRecusaAntesDeAcederAoRepositorio(bool adjacentes)
+    [Fact]
+    [Trait("TestCase", "TC-UT-STK-004")]
+    [Trait("Area", "STK")]
+    public async Task ConsultarAsync_SemSessao_LancaUnauthorizedAccessException()
     {
-        var repository = new Mock<IConsultaExistenciasRepository>(MockBehavior.Strict);
-        var autorizacao = new Mock<IAutorizacao>(MockBehavior.Strict);
-        autorizacao.Setup(a => a.ExigirConsultaExistencias()).Throws(new AcessoNegadoException("Sem permissão."));
-        var service = new ConsultaExistenciasService(repository.Object, autorizacao.Object);
+        // Arrange
+        _autorizacao.Setup(a => a.ExigirConsultaExistencias())
+            .Throws(new UnauthorizedAccessException());
 
-        await Assert.ThrowsAsync<AcessoNegadoException>(async () =>
-        {
-            if (adjacentes) await service.ConsultarAdjacentesAsync(101);
-            else await service.ConsultarAsync(101);
-        });
+        // Act
+        Func<Task> consultar = () => _service.ConsultarAsync(101);
 
-        repository.VerifyNoOtherCalls();
-        autorizacao.Verify(a => a.ExigirConsultaExistencias(), Times.Once);
+        // Assert
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(consultar);
+        _autorizacao.Verify(a => a.ExigirConsultaExistencias(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-UT-STK-005")]
+    [Trait("Area", "STK")]
+    public async Task ConsultarAdjacentesAsync_SemSessao_LancaUnauthorizedAccessException()
+    {
+        // Arrange
+        _autorizacao.Setup(a => a.ExigirConsultaExistencias())
+            .Throws(new UnauthorizedAccessException());
+
+        // Act
+        Func<Task> consultar = () => _service.ConsultarAdjacentesAsync(101);
+
+        // Assert
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(consultar);
+        _autorizacao.Verify(a => a.ExigirConsultaExistencias(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-UT-STK-006")]
+    [Trait("Area", "STK")]
+    public async Task ConsultarAsync_SemPermissao_LancaAcessoNegadoException()
+    {
+        // Arrange
+        _autorizacao.Setup(a => a.ExigirConsultaExistencias())
+            .Throws(new AcessoNegadoException("Sem permissão."));
+
+        // Act
+        var consultar = () => _service.ConsultarAsync(101);
+
+        // Assert
+        await Assert.ThrowsAsync<AcessoNegadoException>(consultar);
+        _autorizacao.Verify(a => a.ExigirConsultaExistencias(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-UT-STK-007")]
+    [Trait("Area", "STK")]
+    public async Task ConsultarAdjacentesAsync_SemPermissao_LancaAcessoNegadoException()
+    {
+        // Arrange
+        _autorizacao.Setup(a => a.ExigirConsultaExistencias())
+            .Throws(new AcessoNegadoException("Sem permissão."));
+
+        // Act
+        Func<Task> consultar = () => _service.ConsultarAdjacentesAsync(101);
+
+        // Assert
+        await Assert.ThrowsAsync<AcessoNegadoException>(consultar);
+        _autorizacao.Verify(a => a.ExigirConsultaExistencias(), Times.Once);
+        _repository.VerifyNoOtherCalls();
     }
 }

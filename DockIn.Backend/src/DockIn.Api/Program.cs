@@ -8,14 +8,7 @@ using DockIn.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers().AddJsonOptions(options =>
-{
-    options.JsonSerializerOptions.UnmappedMemberHandling =
-        JsonUnmappedMemberHandling.Disallow;
-});
-
 builder.AddTratamentoErrosELogging();
-
 
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
@@ -24,6 +17,9 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 
     options.JsonSerializerOptions.Converters.Add(
         new JsonStringEnumConverter(allowIntegerValues: false));
+
+    // IDs e quantidades podem chegar como string (como na documentação da API) ou como número.
+    options.JsonSerializerOptions.NumberHandling = JsonNumberHandling.AllowReadingFromString;
 });
 
 builder.Services.AddAplicacao();

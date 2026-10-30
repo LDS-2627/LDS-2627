@@ -1,3 +1,4 @@
+using DockIn.Application.Models;
 using DockIn.Application.Models.Consultas;
 using DockIn.Infrastructure.IntegrationTests.Fixtures;
 using DockIn.Infrastructure.Repositories;
@@ -10,7 +11,7 @@ public sealed class ValidadesFixture : PostgreSqlFixture
     protected override string Dados => "DadosValidades.sql";
 }
 
-public sealed class ConsultaValidadesRepositoryTests(ValidadesFixture fixture) : IClassFixture<ValidadesFixture>
+public sealed class ConsultaInventarioValidadesTests(ValidadesFixture fixture) : IClassFixture<ValidadesFixture>
 {
     private static readonly PoliticaValidade Politica = new() { DataReferencia = new DateOnly(2026, 10, 20) };
 
@@ -18,8 +19,8 @@ public sealed class ConsultaValidadesRepositoryTests(ValidadesFixture fixture) :
     public async Task ConsultaPostgresRespeitaLimitesSemPerderLocalizacoesOuInativos()
     {
         await using var context = fixture.CreateContext();
-        var repo = new ConsultaValidadesRepository(context);
-        var pagina = await repo.ConsultarAsync(Politica, new FiltroInventario());
+        var repo = new ConsultaInventario(context);
+        var pagina = await repo.ConsultarValidadesAsync(Politica, new FiltroInventario());
         Assert.Equal(4L, pagina.Total);
         Assert.Equal(new long[] { 200, 206, 201, 202 }, pagina.Itens.Select(x => x.LoteId));
         Assert.Equal(new long[] { 101, 102, 101, 101 }, pagina.Itens.Select(x => x.LocalizacaoId));
@@ -35,9 +36,9 @@ public sealed class ConsultaValidadesRepositoryTests(ValidadesFixture fixture) :
     {
         await using var context = fixture.CreateContext();
         Assert.False((await context.Artigos.SingleAsync(a => a.Id == 100)).RequerValidade);
-        var repo = new ConsultaValidadesRepository(context);
+        var repo = new ConsultaInventario(context);
 
-        var pagina = await repo.ConsultarAsync(Politica, new FiltroInventario { ArtigoId = 100 });
+        var pagina = await repo.ConsultarValidadesAsync(Politica, new FiltroInventario { ArtigoId = 100 });
 
         Assert.Equal(3L, pagina.Total);
         Assert.Equal(new long[] { 200, 206, 201 }, pagina.Itens.Select(x => x.LoteId));
@@ -51,14 +52,14 @@ public sealed class ConsultaValidadesRepositoryTests(ValidadesFixture fixture) :
     public async Task AplicaOpcoesDaPoliticaSemAlterarLimites(bool incluirExpirados, bool incluirZero, long total)
     {
         await using var context = fixture.CreateContext();
-        var repo = new ConsultaValidadesRepository(context);
+        var repo = new ConsultaInventario(context);
         var politica = Politica with
         {
             IncluirExpirados = incluirExpirados,
             IncluirQuantidadeZero = incluirZero
         };
 
-        var pagina = await repo.ConsultarAsync(politica, new FiltroInventario());
+        var pagina = await repo.ConsultarValidadesAsync(politica, new FiltroInventario());
 
         Assert.Equal(total, pagina.Total);
         Assert.Contains(pagina.Itens, item => item.Validade == politica.DataReferencia);
@@ -74,9 +75,9 @@ public sealed class ConsultaValidadesRepositoryTests(ValidadesFixture fixture) :
     public async Task ConsultaSegundaPagina()
     {
         await using var context = fixture.CreateContext();
-        var repo = new ConsultaValidadesRepository(context);
-        var primeira = await repo.ConsultarAsync(Politica, new FiltroInventario { TamanhoPagina = 2 });
-        var segunda = await repo.ConsultarAsync(Politica, new FiltroInventario { NumeroPagina = 2, TamanhoPagina = 2 });
+        var repo = new ConsultaInventario(context);
+        var primeira = await repo.ConsultarValidadesAsync(Politica, new FiltroInventario { TamanhoPagina = 2 });
+        var segunda = await repo.ConsultarValidadesAsync(Politica, new FiltroInventario { NumeroPagina = 2, TamanhoPagina = 2 });
         Assert.Equal(4L, primeira.Total);
         Assert.Equal(4L, segunda.Total);
         Assert.Equal(new long[] { 201, 202 }, segunda.Itens.Select(x => x.LoteId));
@@ -86,8 +87,8 @@ public sealed class ConsultaValidadesRepositoryTests(ValidadesFixture fixture) :
     public async Task FiltraArmazemLocalizacaoArtigoELote()
     {
         await using var context = fixture.CreateContext();
-        var repo = new ConsultaValidadesRepository(context);
-        var filtro = await repo.ConsultarAsync(Politica, new FiltroInventario
+        var repo = new ConsultaInventario(context);
+        var filtro = await repo.ConsultarValidadesAsync(Politica, new FiltroInventario
         {
             ArmazemId = 20,
             LocalizacaoId = 102,
@@ -103,8 +104,8 @@ public sealed class ConsultaValidadesRepositoryTests(ValidadesFixture fixture) :
     public async Task ArtigoInexistenteDevolveListaVazia()
     {
         await using var context = fixture.CreateContext();
-        var repo = new ConsultaValidadesRepository(context);
-        var vazio = await repo.ConsultarAsync(Politica, new FiltroInventario { ArtigoId = 999 });
+        var repo = new ConsultaInventario(context);
+        var vazio = await repo.ConsultarValidadesAsync(Politica, new FiltroInventario { ArtigoId = 999 });
         Assert.Equal(0L, vazio.Total);
         Assert.Empty(vazio.Itens);
     }

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 using DockIn.Application.Dtos.Adjacencias;
 using DockIn.Application.Dtos.Existencias;
 using DockIn.Application.Dtos.Ligacao;
@@ -50,8 +49,6 @@ public record LigacaoResposta(string ArmazemId, string LocalizacaoAId, string Lo
 
 public record PaginaResposta<T>(IReadOnlyList<T> Itens, int NumeroPagina, int TamanhoPagina, string Total);
 
-public sealed record RegistarSaidaPedido(string LocalizacaoId, string LoteId, string Quantidade);
-
 public sealed record MovimentoResposta(
     string Id,
     string StockLocalizacaoId,
@@ -76,9 +73,6 @@ public static class Contratos
             dto.OrigemAtiva, dto.Adjacentes.Select(ToResposta)
                 .ToArray());
 
-    public static RegistarSaidaDto ToDto(this RegistarSaidaPedido pedido)
-        => new(Quantidade(pedido.Quantidade), Id(pedido.LoteId), Id(pedido.LocalizacaoId));
-
     public static MovimentoResposta ToResposta(this MovimentoStockDto movimento)
         => new(Texto(movimento.OperacaoStockId), Texto(movimento.StockLocalizacaoId), Texto(movimento.UtilizadorId),
             movimento.Tipo.ToString(), movimento.QuantidadeResultante.ToString("0.###", CultureInfo.InvariantCulture),
@@ -86,16 +80,6 @@ public static class Contratos
             movimento.Data.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'", CultureInfo.InvariantCulture));
 
     private static string Texto(long value) => value.ToString(CultureInfo.InvariantCulture);
-
-    // Só valida o formato (400); o sinal e a precisão da unidade são regras do domínio (422).
-    public static decimal Quantidade(string? valor)
-    {
-        if (valor is null || !Regex.IsMatch(valor, "^-?[0-9]+(?:\\.[0-9]+)?$") ||
-            !decimal.TryParse(valor, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
-                CultureInfo.InvariantCulture, out var quantidade))
-            throw new ArgumentException("A quantidade deve ser uma string decimal sem separadores de milhares.");
-        return quantidade;
-    }
 
     public static long Id(string? valor)
     {

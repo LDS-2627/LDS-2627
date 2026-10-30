@@ -38,7 +38,7 @@ public class StockLocalizacaoTests
     [Fact]
     public void CriarVazio_ComecaSemQuantidade()
     {
-        var stock = StockLocalizacao.CriarVazio(102, 9);
+        var stock = Existencia(102, 9);
 
         Assert.Equal(102, stock.LocalizacaoId);
         Assert.Equal(9, stock.LoteId);
@@ -49,7 +49,7 @@ public class StockLocalizacaoTests
     public void AlocarPara_MoveQuantidadeSemAlterarTotal()
     {
         var origem = Origem(10m);
-        var destino = StockLocalizacao.CriarVazio(102, 9);
+        var destino = Existencia(102, 9);
 
         origem.AlocarPara(destino, 4m, _lote, _artigo);
 
@@ -61,7 +61,7 @@ public class StockLocalizacaoTests
     public void AlocarPara_TodaAQuantidade_DeixaOrigemAZero()
     {
         var origem = Origem(10m);
-        var destino = StockLocalizacao.CriarVazio(102, 9);
+        var destino = Existencia(102, 9);
 
         origem.AlocarPara(destino, 10m, _lote, _artigo);
 
@@ -77,7 +77,7 @@ public class StockLocalizacaoTests
     public void AlocarPara_QuantidadeInvalida_NaoAltera(double quantidade)
     {
         var origem = Origem(10m);
-        var destino = StockLocalizacao.CriarVazio(102, 9);
+        var destino = Existencia(102, 9);
 
         Assert.ThrowsAny<ArgumentException>(() => origem.AlocarPara(destino,
             (decimal)quantidade,
@@ -94,9 +94,9 @@ public class StockLocalizacaoTests
         var origem = Origem(10m);
 
         Assert.ThrowsAny<ArgumentException>(() =>
-            origem.AlocarPara(StockLocalizacao.CriarVazio(101, 9), 1m, _lote, _artigo));
+            origem.AlocarPara(Existencia(101, 9), 1m, _lote, _artigo));
         Assert.ThrowsAny<ArgumentException>(() =>
-            origem.AlocarPara(StockLocalizacao.CriarVazio(102, 99), 1m, _lote, _artigo));
+            origem.AlocarPara(Existencia(102, 99), 1m, _lote, _artigo));
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public class StockLocalizacaoTests
 
         Assert.ThrowsAny<ArgumentException>(() =>
             Origem(10m)
-                .AlocarPara(StockLocalizacao.CriarVazio(102, 9), 1m, _lote, outroArtigo));
+                .AlocarPara(Existencia(102, 9), 1m, _lote, outroArtigo));
     }
 
     [Fact]
@@ -210,7 +210,7 @@ public class StockLocalizacaoTests
     {
         var origem = Origem(10m)
             .Com(nameof(StockLocalizacao.Versao), 3L);
-        var destino = StockLocalizacao.CriarVazio(102, 9)
+        var destino = Existencia(102, 9)
             .Com(nameof(StockLocalizacao.Versao), 7L);
 
         origem.AlocarPara(destino, 4m, _lote, _artigo);
@@ -223,7 +223,7 @@ public class StockLocalizacaoTests
     public void AlocarPara_Recusada_NaoAlteraQuantidadesNemVersoes()
     {
         var origem = Origem(10m);
-        var destino = StockLocalizacao.CriarVazio(102, 9);
+        var destino = Existencia(102, 9);
 
         Assert.ThrowsAny<ArgumentException>(() => origem.AlocarPara(destino, 11m, _lote, _artigo));
 
@@ -247,7 +247,7 @@ public class StockLocalizacaoTests
         var loteLitro = Lote.Criar(artigoLitro, NovoArmazem(), "L-OLEO", null, new DateOnly(2026, 10, 16))
             .ComId(9);
         var origem = Origem(12.500m);
-        var destino = StockLocalizacao.CriarVazio(102, 9);
+        var destino = Existencia(102, 9);
 
         if (aceita)
         {
@@ -271,7 +271,7 @@ public class StockLocalizacaoTests
     public void AlocarPara_DestinoNaFronteiraDoLimite(long quantidadeNoDestino, long alocar, bool aceita)
     {
         var origem = Origem(10m);
-        var destino = StockLocalizacao.CriarVazio(102, 9)
+        var destino = Existencia(102, 9)
             .Com(nameof(StockLocalizacao.Quantidade), (decimal)quantidadeNoDestino);
 
         if (aceita)
@@ -357,8 +357,21 @@ public class StockLocalizacaoTests
 
     private static StockLocalizacao Origem(decimal quantidade)
     {
-        return StockLocalizacao.CriarVazio(101, 9)
+        return Existencia(101, 9)
             .Com(nameof(StockLocalizacao.Quantidade), quantidade);
+    }
+
+    // A existência fica ligada a uma localização e a um lote com estes Ids, como se viessem da base de dados.
+    private static StockLocalizacao Existencia(long localizacaoId, long loteId)
+    {
+        var artigo = Artigo.Criar("Artigo", null, UnidadeMedida.Unidade, false, 0m)
+            .ComId(5);
+        var localizacao = Localizacao.Criar(1, $"A-{localizacaoId}", "Prateleira")
+            .ComId(localizacaoId);
+        var lote = Lote.Criar(artigo, NovoArmazem(), $"L-{loteId}", null, new DateOnly(2026, 10, 16))
+            .ComId(loteId);
+
+        return StockLocalizacao.CriarVazio(localizacao, lote);
     }
 
     private static Armazem NovoArmazem()

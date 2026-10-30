@@ -28,13 +28,13 @@ public sealed class StockLocalizacaoConfig : IEntityTypeConfiguration<StockLocal
             .HasDefaultValue(0L)
             .IsConcurrencyToken();
 
-        builder.HasOne<Localizacao>()
+        builder.HasOne(stock => stock.Localizacao)
             .WithMany()
             .HasForeignKey(stock => stock.LocalizacaoId)
             .HasConstraintName("stock_localizacao_localizacao_id_fkey")
             .OnDelete(DeleteBehavior.NoAction);
 
-        builder.HasOne<Lote>()
+        builder.HasOne(stock => stock.Lote)
             .WithMany()
             .HasForeignKey(stock => stock.LoteId)
             .HasConstraintName("stock_localizacao_lote_id_fkey")

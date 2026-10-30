@@ -1,6 +1,6 @@
 namespace DockIn.Application.Dtos;
 
-public sealed record PaginaDto<T>(
+public sealed record Pagina<T>(
     IEnumerable<T> Itens,
     int NumeroPagina,
     int TamanhoPagina,
