@@ -26,12 +26,7 @@
       "type": "string"
     },
     {
-      "key": "localizacaoId",
-      "value": "1",
-      "type": "string"
-    },
-    {
-      "key": "loteId",
+      "key": "stockLocalizacaoId",
       "value": "1",
       "type": "string"
     },
@@ -80,7 +75,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"localizacaoId\": \"{{localizacaoId}}\",\n  \"loteId\": \"{{loteId}}\",\n  \"quantidade\": \"{{quantidadeContada}}\",\n  \"justificacao\": \"Contagem física I033\",\n  \"versaoObservada\": \"{{versaoObservada}}\"\n}",
+          "raw": "{\n  \"stockLocalizacaoId\": \"{{stockLocalizacaoId}}\",\n  \"quantidade\": \"{{quantidadeContada}}\",\n  \"justificacao\": \"Contagem física I033\",\n  \"versaoObservada\": \"{{versaoObservada}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -159,7 +154,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"localizacaoId\": \"{{localizacaoId}}\",\n  \"loteId\": \"{{loteId}}\",\n  \"quantidade\": \"{{quantidadeContada}}\",\n  \"justificacao\": \"Contagem física I033\",\n  \"versaoObservada\": \"{{versaoObservada}}\"\n}",
+          "raw": "{\n  \"stockLocalizacaoId\": \"{{stockLocalizacaoId}}\",\n  \"quantidade\": \"{{quantidadeContada}}\",\n  \"justificacao\": \"Contagem física I033\",\n  \"versaoObservada\": \"{{versaoObservada}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -202,7 +197,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"localizacaoId\": \"{{localizacaoId}}\",\n  \"loteId\": \"{{loteId}}\",\n  \"quantidade\": \"{{quantidadeContada}}\",\n  \"justificacao\": \"Contagem física I033\",\n  \"versaoObservada\": \"{{versaoAposAjuste}}\"\n}",
+          "raw": "{\n  \"stockLocalizacaoId\": \"{{stockLocalizacaoId}}\",\n  \"quantidade\": \"{{quantidadeContada}}\",\n  \"justificacao\": \"Contagem física I033\",\n  \"versaoObservada\": \"{{versaoAposAjuste}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -245,7 +240,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"localizacaoId\": \"{{localizacaoId}}\",\n  \"loteId\": \"{{loteId}}\",\n  \"quantidade\": \"-1\",\n  \"justificacao\": \"Contagem física I033\",\n  \"versaoObservada\": \"{{versaoAposAjuste}}\"\n}",
+          "raw": "{\n  \"stockLocalizacaoId\": \"{{stockLocalizacaoId}}\",\n  \"quantidade\": \"-1\",\n  \"justificacao\": \"Contagem física I033\",\n  \"versaoObservada\": \"{{versaoAposAjuste}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -288,7 +283,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"localizacaoId\": \"{{localizacaoId}}\",\n  \"loteId\": \"{{loteId}}\",\n  \"quantidade\": \"0.5\",\n  \"justificacao\": \"   \",\n  \"versaoObservada\": \"{{versaoAposAjuste}}\"\n}",
+          "raw": "{\n  \"stockLocalizacaoId\": \"{{stockLocalizacaoId}}\",\n  \"quantidade\": \"0.5\",\n  \"justificacao\": \"   \",\n  \"versaoObservada\": \"{{versaoAposAjuste}}\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -331,7 +326,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"localizacaoId\": \"{{localizacaoId}}\",\n  \"loteId\": \"{{loteId}}\",\n  \"quantidade\": \"{{quantidadeContada}}\",\n  \"justificacao\": \"Contagem física I033\",\n  \"versaoObservada\": \"-1\"\n}",
+          "raw": "{\n  \"stockLocalizacaoId\": \"{{stockLocalizacaoId}}\",\n  \"quantidade\": \"{{quantidadeContada}}\",\n  \"justificacao\": \"Contagem física I033\",\n  \"versaoObservada\": \"-1\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -396,7 +391,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"localizacaoId\": \"{{localizacaoId}}\",\n  \"loteId\": \"{{loteId}}\",\n  \"quantidade\": \"{{quantidadeContada}}\",\n  \"justificacao\": \"Contagem física I033\",\n  \"versaoObservada\": \"{{versaoAposAjuste}}\"\n}",
+          "raw": "{\n  \"stockLocalizacaoId\": \"{{stockLocalizacaoId}}\",\n  \"quantidade\": \"{{quantidadeContada}}\",\n  \"justificacao\": \"Contagem física I033\",\n  \"versaoObservada\": \"{{versaoAposAjuste}}\"\n}",
           "options": {
             "raw": {
               "language": "json"

@@ -4,6 +4,8 @@ Referência: `m3-plano-testes-backend-v01.md`, v01 de 27/10/2026, secções 4–
 
 Este catálogo aplica o plano aos testes da I033 e à consulta geral de movimentos que a funcionalidade reutiliza. Não renomeia os testes das outras issues.
 
+O pedido HTTP de ajuste identifica a existência por `stockLocalizacaoId`; a API resolve a localização e o lote para o DTO interno do modelo v02. Os testes HTTP verificam a conversão, a rejeição dos antigos campos e a resposta 404 para existência inexistente.
+
 ## Convenções aplicadas
 
 - Métodos `MetodoSobTeste_Cenario_ResultadoEsperado`, com blocos Arrange/Act/Assert.
@@ -38,6 +40,7 @@ Os contentores usam `postgres:18-alpine`, timezone UTC e migrations oficiais. Os
 | `TC-IT-API-3306` | [`Obter_MovimentoDeOutroOperador_Devolve404`](DockIn.Api.IntegrationTests/AjustesInventarioHttpTests.cs#L196) |
 | `TC-IT-API-3307` | [`Obter_PerfilNaoAutorizado_Devolve403SemConsultar`](DockIn.Api.IntegrationTests/AjustesInventarioHttpTests.cs#L130) |
 | `TC-IT-API-3308` | [`Obter_SemSessao_Devolve401SemConsultar`](DockIn.Api.IntegrationTests/AjustesInventarioHttpTests.cs#L149) |
+| `TC-IT-API-3309` | `Registar_ExistenciaInexistente_Devolve404SemExecutarAjuste` — `DockIn.Api.IntegrationTests/AjustesInventarioHttpTests.cs` |
 | `TC-IT-API-3310` | [`Registar_ContagemValida_GravaPostgreSqlEDevolveComprovativo`](DockIn.Api.IntegrationTests/AjustesInventarioPostgreSqlTests.cs#L42) |
 | `TC-IT-API-3311` | [`Obter_AjusteDoProprioOperador_DevolveComprovativoDoPost`](DockIn.Api.IntegrationTests/AjustesInventarioPostgreSqlTests.cs#L76) |
 | `TC-IT-API-3312` | [`Registar_ContagemInvalidaOuDesatualizada_DevolveProblemaSemGravar`](DockIn.Api.IntegrationTests/AjustesInventarioPostgreSqlTests.cs#L94) |

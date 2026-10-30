@@ -17,13 +17,15 @@ public sealed class AjustesInventarioHttpTests(DockInApiFactory factory) : IClas
 {
     private static StringContent Json(string texto) => new(texto, Encoding.UTF8, "application/json");
     private const string Pedido = """
-        {"localizacaoId":"10","loteId":"5","quantidade":"0","justificacao":"Contagem","versaoObservada":"9007199254740993"}
+        {"stockLocalizacaoId":"77","quantidade":"0","justificacao":"Contagem","versaoObservada":"9007199254740993"}
         """;
 
     private async Task<HttpClient> ClienteAsync(string? perfil = "operador-mobile")
     {
         factory.AjusteInventarioMock.Invocations.Clear();
         factory.InventarioRepositoryMock.Invocations.Clear();
+        factory.InventarioRepositoryMock.Setup(r => r.ObterStockPorIdAsync(77))
+            .ReturnsAsync(StockLocalizacao.CriarVazio(10, 5));
         var client = factory.CreateClient();
         if (perfil is not null)
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await factory.CriarTokenAsync(perfil));
@@ -65,14 +67,17 @@ public sealed class AjustesInventarioHttpTests(DockInApiFactory factory) : IClas
 
     [Theory]
     [Trait("TestCase", "TC-IT-API-3302")]
-    [InlineData("""{"localizacaoId":10,"loteId":"5","quantidade":"1","justificacao":"C","versaoObservada":"0"}""")]
-    [InlineData("""{"localizacaoId":"10","loteId":"5","quantidade":1,"justificacao":"C","versaoObservada":"0"}""")]
-    [InlineData("""{"localizacaoId":"10","loteId":"5","quantidade":"1","justificacao":"C","versaoObservada":0}""")]
-    [InlineData("""{"localizacaoId":"10","loteId":"5","quantidade":"1","justificacao":"C"}""")]
-    [InlineData("""{"localizacaoId":"10","loteId":"5","quantidade":"1","justificacao":"C","versaoObservada":"-1"}""")]
-    [InlineData("""{"localizacaoId":"10","loteId":"5","quantidade":"1","justificacao":"C","versaoObservada":"9223372036854775808"}""")]
-    [InlineData("""{"localizacaoId":"10","loteId":"5","quantidade":"1,25","justificacao":"C","versaoObservada":"0"}""")]
-    [InlineData("""{"localizacaoId":"0","loteId":"5","quantidade":"1","justificacao":"C","versaoObservada":"0"}""")]
+    [InlineData("""{"stockLocalizacaoId":77,"quantidade":"1","justificacao":"C","versaoObservada":"0"}""")]
+    [InlineData("""{"stockLocalizacaoId":"77","quantidade":1,"justificacao":"C","versaoObservada":"0"}""")]
+    [InlineData("""{"stockLocalizacaoId":"77","quantidade":"1","justificacao":"C","versaoObservada":0}""")]
+    [InlineData("""{"stockLocalizacaoId":"77","quantidade":"1","justificacao":"C"}""")]
+    [InlineData("""{"stockLocalizacaoId":"77","quantidade":"1","justificacao":"C","versaoObservada":"-1"}""")]
+    [InlineData("""{"stockLocalizacaoId":"77","quantidade":"1","justificacao":"C","versaoObservada":"9223372036854775808"}""")]
+    [InlineData("""{"stockLocalizacaoId":"77","quantidade":"1,25","justificacao":"C","versaoObservada":"0"}""")]
+    [InlineData("""{"stockLocalizacaoId":"0","quantidade":"1","justificacao":"C","versaoObservada":"0"}""")]
+    [InlineData("""{"localizacaoId":"10","loteId":"5","quantidade":"1","justificacao":"C","versaoObservada":"0"}""")]
+    [InlineData("""{"stockLocalizacaoId":"77","localizacaoId":"10","quantidade":"1","justificacao":"C","versaoObservada":"0"}""")]
+    [InlineData("""{"quantidade":"1","justificacao":"C","versaoObservada":"0"}""")]
     public async Task Registar_FormatoInvalido_Devolve400SemExecutar(string pedido)
     {
         // Arrange
@@ -158,6 +163,25 @@ public sealed class AjustesInventarioHttpTests(DockInApiFactory factory) : IClas
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         factory.InventarioRepositoryMock.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-IT-API-3309")]
+    public async Task Registar_ExistenciaInexistente_Devolve404SemExecutarAjuste()
+    {
+        // Arrange
+        using var client = await ClienteAsync();
+        factory.InventarioRepositoryMock.Setup(r => r.ObterStockPorIdAsync(9999))
+            .ReturnsAsync((StockLocalizacao?)null);
+
+        // Act
+        using var response = await client.PostAsync("/movimentos/ajustes",
+            Json(Pedido.Replace("\"77\"", "\"9999\"")));
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        factory.InventarioRepositoryMock.Verify(r => r.ObterStockPorIdAsync(9999), Times.Once);
+        factory.AjusteInventarioMock.VerifyNoOtherCalls();
     }
 
     public static TheoryData<Exception, int, string> ErrosDoServico => new()

@@ -22,8 +22,7 @@ public sealed class AjustesInventarioPostgreSqlTests(AjustesInventarioApiFactory
 
     private object Pedido(string quantidade = "8.125", string versao = "1", string? justificacao = " Contagem física ") => new
     {
-        localizacaoId = _dados.LocalId.ToString(CultureInfo.InvariantCulture),
-        loteId = _dados.LoteId.ToString(CultureInfo.InvariantCulture),
+        stockLocalizacaoId = _dados.StockId.ToString(CultureInfo.InvariantCulture),
         quantidade,
         justificacao,
         versaoObservada = versao

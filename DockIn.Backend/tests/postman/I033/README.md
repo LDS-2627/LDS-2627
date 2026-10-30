@@ -8,13 +8,14 @@ O Operador, numa sessão Mobile, regista a quantidade contada de uma existência
 
 ```json
 {
-  "localizacaoId": "10",
-  "loteId": "5",
+  "stockLocalizacaoId": "77",
   "quantidade": "8.125",
   "justificacao": "Contagem física",
   "versaoObservada": "3"
 }
 ```
+
+O contrato HTTP identifica a existência por `stockLocalizacaoId`. A API resolve a localização e o lote dessa existência e constrói o `RegistarAjusteDto` interno definido no modelo de classes v02; `localizacaoId` e `loteId` não são aceites no pedido HTTP.
 
 IDs, quantidade e versão são strings. A quantidade é a nova contagem absoluta, não a diferença a somar ou retirar. A versão observada é a versão da existência usada na contagem, obtida pela consulta de inventário (F011). O pedido não recebe autor nem data: ambos vêm do servidor.
 
@@ -59,7 +60,7 @@ O caso de uso carrega os dados, compara a versão, chama `StockLocalizacao.Ajust
 
 O EF usa a sua transação automática para gravar stock e movimento juntos. Uma falha nessa gravação reverte ambos. A propriedade `Versao` mantém `IsConcurrencyToken`: o EF compara novamente a versão original no UPDATE e uma alteração concorrente é convertida em conflito pelo repositório. A Application coordena a operação; o domínio valida e produz o movimento; o EF e o PostgreSQL asseguram a atomicidade e a deteção de conflitos na gravação.
 
-Decisão técnica da implementação: usa-se concorrência otimista, reaproveitando o controlo já existente nas saídas de stock. O modelo de classes v02 descreve leituras com bloqueio; esta implementação simplifica essa estratégia e não mantém um bloqueio pessimista entre a leitura e a gravação. A proteção contra atualizações perdidas e a gravação atómica são verificadas pelos testes. Depois de uma falha de gravação, uma nova tentativa utiliza um novo contexto, como acontece num novo pedido HTTP.
+A implementação usa concorrência otimista através de `Versao` e `versaoObservada`, conforme o modelo de classes backend v02, reaproveitando o controlo já existente nas saídas de stock. A proteção contra atualizações perdidas e a gravação atómica são verificadas pelos testes. Depois de uma falha de gravação, uma nova tentativa utiliza um novo contexto, como acontece num novo pedido HTTP.
 
 ## Referências e âmbito
 
@@ -82,6 +83,6 @@ Os testes de persistência usam PostgreSQL 18 descartável através de Docker/Te
 
 ## Coleção Postman
 
-Importar `DockIn-I033.postman_collection.json` e preencher `baseUrl`, tokens, localização, lote, quantidade contada e versão observada. O lote/localização devem ter uma existência e a quantidade contada deve diferir da atual. Os tokens são exemplos vazios; não incluir credenciais reais no ficheiro.
+Importar `DockIn-I033.postman_collection.json` e preencher `baseUrl`, tokens, stockLocalizacaoId, quantidade contada e versão observada. O stockLocalizacaoId deve identificar uma existência e a quantidade contada deve diferir da atual. Os tokens são exemplos vazios; não incluir credenciais reais no ficheiro.
 
 Executar a coleção por ordem. O primeiro pedido efetua um ajuste real nos dados de teste e guarda o ID do comprovativo e a versão seguinte em variáveis da coleção. Os pedidos seguintes verificam a consulta, a repetição com versão antiga, a contagem igual com versão atual, validações e permissões. Para repetir a coleção, consultar novamente a existência e atualizar os dados da contagem; não repetir automaticamente um POST cuja resposta se perdeu.
