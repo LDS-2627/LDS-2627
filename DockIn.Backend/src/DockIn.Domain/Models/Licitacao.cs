@@ -55,9 +55,9 @@ public sealed class Licitacao
 
     public string? JustificacaoEncerramento { get; private set; }
 
-    public long PropostaId { get; private set; }
+    public long? PropostaId { get; private set; }
 
-    public Proposta Proposta { get; private set; }
+    public Proposta? Proposta { get; private set; }
 
 
     private Licitacao()
@@ -113,5 +113,35 @@ public sealed class Licitacao
             PrazoSubmissao = prazoSubmissao.ToUniversalTime(),
             Estado = EstadoLicitacao.Aberto
         };
+    }
+
+    public void Encerrar(Proposta? proposta, string justificacao, long gestorId, DateTimeOffset agora)
+    {
+        if (Estado != EstadoLicitacao.Aberto)
+        {
+            throw new DomainException("Apenas licitações abertas podem ser encerradas");
+        }
+
+        if (string.IsNullOrWhiteSpace(justificacao))
+        {
+            throw new DomainException("Justificação inválida");
+        }
+
+        if (proposta != null && proposta.LicitacaoId != Id)
+        {
+            throw new DomainException("A proposta não pertence a esta licitação");
+        }
+
+        if (agora < DataCriacao)
+        {
+            throw new DomainException("A data de encerramento não pode ser anterior à data de criação");
+        }
+
+        Estado = EstadoLicitacao.Encerrado;
+        EncerradaPor = gestorId;
+        JustificacaoEncerramento = justificacao;
+        Proposta = proposta;
+        DataEncerramento = agora.ToUniversalTime();
+        PropostaId = proposta?.Id;
     }
 }
