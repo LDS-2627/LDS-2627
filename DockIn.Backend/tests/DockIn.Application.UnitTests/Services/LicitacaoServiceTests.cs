@@ -1,6 +1,7 @@
 using DockIn.Application.Dtos.Licitacoes;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Service;
 using DockIn.Domain.Enums;
 using DockIn.Domain.Models;
@@ -48,6 +49,7 @@ public sealed class LicitacaoServiceTests
 
         _service = new LicitacaoService(
             _repository.Object,
+            new Mock<IAutorizacao>().Object,
             new RelogioFixo(Agora));
     }
 
