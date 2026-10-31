@@ -15,10 +15,8 @@ public sealed class PesquisaInventarioHttpTests(InventarioApiFactory factory) : 
     [Theory]
     [Trait("TestCase", "TC-IT-API-3001")]
     [InlineData("gestor-web", "artigos")]
-    [InlineData("gestor-mobile", "artigos")]
     [InlineData("operador-mobile", "artigos")]
     [InlineData("gestor-web", "existencias")]
-    [InlineData("gestor-mobile", "existencias")]
     [InlineData("operador-mobile", "existencias")]
     public async Task Consultar_PerfilEPlataformaAutorizados_DevolvePagina(string conta, string recurso)
     {
@@ -154,6 +152,8 @@ public sealed class PesquisaInventarioHttpTests(InventarioApiFactory factory) : 
 
     [Theory]
     [Trait("TestCase", "TC-IT-API-3006")]
+    [InlineData("gestor-mobile", "artigos")]
+    [InlineData("gestor-mobile", "existencias")]
     [InlineData("administrador-web", "artigos")]
     [InlineData("administrador-web", "existencias")]
     [InlineData("licitador-web", "artigos")]

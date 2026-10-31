@@ -37,9 +37,9 @@ public sealed class AutorizacaoAtual(IHttpContextAccessor accessor) : IAutorizac
             throw new UnauthorizedAccessException("É necessário iniciar sessão.");
 
         var plataforma = user.FindFirstValue("plataforma");
-        if (!(user.IsInRole("GestorStock") && plataforma is "Web" or "Mobile") &&
+        if (!(user.IsInRole("GestorStock") && plataforma == "Web") &&
             !(user.IsInRole("Operador") && plataforma == "Mobile"))
-            throw new AcessoNegadoException("A pesquisa de inventário exige GestorStock na Web/Mobile ou Operador no Mobile.");
+            throw new AcessoNegadoException("A pesquisa de inventário exige GestorStock na Web ou Operador no Mobile.");
     }
 
     public void ExigirAlocacaoStock()

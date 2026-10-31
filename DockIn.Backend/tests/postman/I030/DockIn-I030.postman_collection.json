@@ -555,7 +555,7 @@
       ]
     },
     {
-      "name": "13 - Gestor no Mobile",
+      "name": "13 - Gestor no Mobile sem acesso à pesquisa",
       "request": {
         "method": "GET",
         "auth": {
@@ -577,14 +577,12 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
-              "pm.test(\"Página e total no formato contratado\", function () {",
+              "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });",
+              "pm.test(\"Erro transversal\", function () {",
               "    const p = pm.response.json();",
-              "    pm.expect(p.itens).to.be.an(\"array\");",
-              "    pm.expect(p.total).to.be.a(\"string\").and.match(/^[0-9]+$/);",
-              "    pm.expect(p.numeroPagina).to.be.at.least(1);",
-              "    pm.expect(p.tamanhoPagina).to.be.within(1, 100);",
-              "    pm.expect(p.itens.length).to.be.at.most(p.tamanhoPagina);",
+              "    pm.expect(p.codigo).to.be.a(\"string\").and.not.empty;",
+              "    pm.expect(p.mensagem).to.be.a(\"string\").and.not.empty;",
+              "    pm.expect(p.traceId).to.be.a(\"string\").and.not.empty;",
               "});"
             ]
           }

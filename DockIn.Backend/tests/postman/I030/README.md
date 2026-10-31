@@ -6,8 +6,8 @@ Implementação da F011 da PS/DA v05, com os filtros e resultados do modelo de c
 
 | Operação | Gestor Web | Gestor Mobile | Operador Mobile | Administrador Web | Licitador Web |
 |---|---|---|---|---|---|
-| `GET /inventario/artigos` | Sim | Sim | Sim | Não | Não |
-| `GET /inventario/existencias` | Sim | Sim | Sim | Não | Não |
+| `GET /inventario/artigos` | Sim | Não | Sim | Não | Não |
+| `GET /inventario/existencias` | Sim | Não | Sim | Não | Não |
 | Gestão e consulta em `/catalogo/*` | Não | Não | Não | Sim | Não |
 
 A API valida a sessão e a política de acesso antes de executar os endpoints. A Application volta a exigir a autorização para a pesquisa. O Operador não recebe permissão para alocações nem para alterar o catálogo. Não há atribuição de utilizadores a armazéns no modelo; os IDs de armazém e localização são filtros, não autorizações adicionais.
