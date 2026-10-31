@@ -10,6 +10,7 @@ public interface ILicitacaoService
 
     Task<LicitacaoDto> EncerrarAsync(
         long licitacaoId,
-        EncerrarLicitacaoDto pedido,
-        long gestorId);
+        EncerrarLicitacaoDto pedido);
+
+    Task<LicitacaoDto> ObterAsync(long licitacaoId);
 }

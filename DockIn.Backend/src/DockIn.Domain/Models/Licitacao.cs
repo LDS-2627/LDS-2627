@@ -49,16 +49,13 @@ public sealed class Licitacao
 
     public EstadoLicitacao Estado { get; private set; }
 
-    public long? EncerradaPor { get; private set; }
+    public long? EncerradaPorId { get; private set; }
 
     public DateTimeOffset? DataEncerramento { get; private set; }
 
     public string? JustificacaoEncerramento { get; private set; }
 
-    public long? PropostaId { get; private set; }
-
-    public Proposta? Proposta { get; private set; }
-
+    public long? PropostaSelecionadaId { get; private set; }
 
     private Licitacao()
     {
@@ -138,10 +135,9 @@ public sealed class Licitacao
         }
 
         Estado = EstadoLicitacao.Encerrado;
-        EncerradaPor = gestorId;
+        EncerradaPorId = gestorId;
         JustificacaoEncerramento = justificacao;
-        Proposta = proposta;
         DataEncerramento = agora.ToUniversalTime();
-        PropostaId = proposta?.Id;
+        PropostaSelecionadaId = proposta?.Id;
     }
 }

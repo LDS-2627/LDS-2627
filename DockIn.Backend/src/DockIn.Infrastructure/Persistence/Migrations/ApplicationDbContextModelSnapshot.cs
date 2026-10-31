@@ -151,7 +151,6 @@ namespace DockIn.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("DockIn.Domain.Models.Licitacao", b =>
                 {
                     b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("bigint")
                         .HasColumnName("id");
 
@@ -173,9 +172,9 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("data_encerramento");
 
-                    b.Property<long?>("EncerradaPor")
+                    b.Property<long?>("EncerradaPorId")
                         .HasColumnType("bigint")
-                        .HasColumnName("encerrada_por");
+                        .HasColumnName("encerrada_por_id");
 
                     b.Property<string>("Estado")
                         .IsRequired()
@@ -190,9 +189,9 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("prazo_submissao");
 
-                    b.Property<long?>("PropostaId")
+                    b.Property<long?>("PropostaSelecionadaId")
                         .HasColumnType("bigint")
-                        .HasColumnName("proposta_id");
+                        .HasColumnName("proposta_selecionada_id");
 
                     b.Property<decimal>("QuantidadePretendida")
                         .HasPrecision(18, 3)
@@ -208,11 +207,11 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                     b.HasIndex("CriadaPorId")
                         .HasDatabaseName("ix_licitacao_criada_por_id");
 
-                    b.HasIndex("EncerradaPor")
-                        .HasDatabaseName("ix_licitacao_encerrada_por");
+                    b.HasIndex("EncerradaPorId")
+                        .HasDatabaseName("ix_licitacao_encerrada_por_id");
 
-                    b.HasIndex("PropostaId")
-                        .HasDatabaseName("ix_licitacao_proposta_id");
+                    b.HasIndex("PropostaSelecionadaId", "Id")
+                        .HasDatabaseName("ix_licitacao_proposta_selecionada_id_id");
 
                     b.ToTable("licitacao", "public", t =>
                         {
@@ -425,7 +424,7 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                         .HasName("pk_proposta");
 
                     b.HasAlternateKey("Id", "LicitacaoId")
-                        .HasName("ak_proposta_id_licitacao_id");
+                        .HasName("ak_propostas_id_licitacao_id");
 
                     b.HasIndex("LicitacaoId", "DataSubmissao", "Id")
                         .HasDatabaseName("ix_proposta_licitacao_id_data_submissao_id");
@@ -505,17 +504,16 @@ namespace DockIn.Infrastructure.Persistence.Migrations
 
                     b.HasOne("DockIn.Domain.Entidades.Utilizador", null)
                         .WithMany()
-                        .HasForeignKey("EncerradaPor")
+                        .HasForeignKey("EncerradaPorId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_licitacao_utilizadores_encerrada_por");
+                        .HasConstraintName("fk_licitacao_utilizadores_encerrada_por_id");
 
-                    b.HasOne("DockIn.Domain.Models.Proposta", "Proposta")
+                    b.HasOne("DockIn.Domain.Models.Proposta", null)
                         .WithMany()
-                        .HasForeignKey("PropostaId")
+                        .HasForeignKey("PropostaSelecionadaId", "Id")
+                        .HasPrincipalKey("Id", "LicitacaoId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_licitacao_propostas_proposta_id");
-
-                    b.Navigation("Proposta");
+                        .HasConstraintName("fk_licitacao_propostas_proposta_selecionada_id_id");
                 });
 
             modelBuilder.Entity("DockIn.Domain.Models.LigacaoLocalizacao", b =>

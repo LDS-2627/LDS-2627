@@ -29,7 +29,8 @@ public sealed class LicitacaoConfig : IEntityTypeConfiguration<Licitacao>
 
         builder.Property(licitacao => licitacao.Id)
             .HasColumnName("id")
-            .ValueGeneratedOnAdd();
+            .ValueGeneratedOnAdd()
+            .UseIdentityByDefaultColumn();
 
         builder.Property(licitacao => licitacao.ArtigoId)
             .HasColumnName("artigo_id")
@@ -69,8 +70,8 @@ public sealed class LicitacaoConfig : IEntityTypeConfiguration<Licitacao>
             .HasForeignKey(licitacao => licitacao.CriadaPorId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.Property(licitacao => licitacao.EncerradaPor)
-            .HasColumnName("encerrada_por")
+        builder.Property(licitacao => licitacao.EncerradaPorId)
+            .HasColumnName("encerrada_por_id")
             .IsRequired(false);
 
         builder.Property(licitacao => licitacao.DataEncerramento)
@@ -82,18 +83,20 @@ public sealed class LicitacaoConfig : IEntityTypeConfiguration<Licitacao>
             .HasColumnName("justificacao_encerramento")
             .IsRequired(false);
 
-        builder.Property(licitacao => licitacao.PropostaId)
-            .HasColumnName("proposta_id")
+        builder.Property(licitacao => licitacao.PropostaSelecionadaId)
+            .HasColumnName("proposta_selecionada_id")
             .IsRequired(false);
 
         builder.HasOne<Utilizador>()
             .WithMany()
-            .HasForeignKey(licitacao => licitacao.EncerradaPor)
+            .HasForeignKey(licitacao => licitacao.EncerradaPorId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasOne(licitacao => licitacao.Proposta)
+        // A FK composta impede selecionar uma proposta de outra licitação.
+        builder.HasOne<Proposta>()
             .WithMany()
-            .HasForeignKey(licitacao => licitacao.PropostaId)
+            .HasForeignKey(licitacao => new { licitacao.PropostaSelecionadaId, licitacao.Id })
+            .HasPrincipalKey(proposta => new { proposta.Id, proposta.LicitacaoId })
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

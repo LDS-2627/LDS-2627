@@ -93,10 +93,14 @@ public sealed class ArtigoRepository : IArtigoRepository
         return Task.FromResult(unidades);
     }
 
-    public Task<bool> TemReferenciasAsync(long artigoId)
+    public async Task<bool> TemReferenciasAsync(long artigoId)
     {
-        throw new NotImplementedException(
-            "Falta consultar as referências a lotes e itens de licitação do artigo.");
+        if (await _context.Licitacoes.AnyAsync(l => l.ArtigoId == artigoId))
+        {
+            return true;
+        }
+
+        return await _context.Lotes.AnyAsync(lote => lote.ArtigoId == artigoId);
     }
 
     public Task<Artigo?> ObterComBloqueioAsync(long id)

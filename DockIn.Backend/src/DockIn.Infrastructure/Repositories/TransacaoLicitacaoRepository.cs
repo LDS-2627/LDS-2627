@@ -30,6 +30,12 @@ internal sealed class TransacaoLicitacao : ITransacaoLicitacao
         await _context.SaveChangesAsync();
     }
 
+    public Task<Proposta?> ObterPropostaAsync(long id)
+    {
+        return _context.Set<Proposta>()
+            .FirstOrDefaultAsync(proposta => proposta.Id == id);
+    }
+
     private bool _confirmada;
 
     public TransacaoLicitacao(
@@ -51,8 +57,19 @@ internal sealed class TransacaoLicitacao : ITransacaoLicitacao
     {
         ArgumentNullException.ThrowIfNull(licitacao);
 
-        _context.Licitacoes.Add(licitacao);
-        _licitacoesAdicionadas.Add(licitacao);
+        if (licitacao.Id == 0)
+        {
+            _context.Licitacoes.Add(licitacao);
+            _licitacoesAdicionadas.Add(licitacao);
+        }
+        else
+        {
+            var entry = _context.Entry(licitacao);
+            if (entry.State == EntityState.Detached)
+            {
+                _context.Licitacoes.Update(licitacao);
+            }
+        }
 
         await _context.SaveChangesAsync();
     }
