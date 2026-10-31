@@ -78,8 +78,8 @@ public sealed class LicitacaoRepository : ILicitacaoRepository
         return new TransacaoLicitacao(_context, transacao);
     }
 
-    public Task<Licitacao?> ObterPorIdAsync(long id)
+    public async Task<Licitacao?> ObterPorIdAsync(long id)
     {
-        throw new NotImplementedException("Falta escrever a consulta da licitação por identificador.");
+        return await _context.Licitacoes.FirstOrDefaultAsync(l => l.Id == id);
     }
 }
