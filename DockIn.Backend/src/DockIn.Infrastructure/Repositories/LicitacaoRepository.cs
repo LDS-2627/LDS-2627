@@ -4,6 +4,7 @@ using DockIn.Application.Dtos.Licitacoes;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Mappers;
 using DockIn.Domain.Enums;
+using DockIn.Domain.Models;
 using DockIn.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -75,5 +76,10 @@ public sealed class LicitacaoRepository : ILicitacaoRepository
         var transacao = await _context.Database.BeginTransactionAsync();
 
         return new TransacaoLicitacao(_context, transacao);
+    }
+
+    public Task<Licitacao?> ObterPorIdAsync(long id)
+    {
+        throw new NotImplementedException("Falta escrever a consulta da licitação por identificador.");
     }
 }

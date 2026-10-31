@@ -95,7 +95,7 @@ public sealed class ExcecoesMiddleware(
         {
             LicitacaoEncerradaException => (StatusCodes.Status409Conflict, "LICITACAO_ENCERRADA"),
             PrazoSubmissaoTerminadoException => (StatusCodes.Status409Conflict, "PRAZO_TERMINADO"),
-            ConsultaExistenciasInvalidaException => (StatusCodes.Status400BadRequest, "PEDIDO_INVALIDO"),
+            ConsultaExistenciasInvalidaException => (StatusCodes.Status404NotFound, "NAO_ENCONTRADO"),
             LocalizacaoConsultaNaoEncontradaException => (StatusCodes.Status404NotFound, "NAO_ENCONTRADO"),
             DadosConsultaInconsistentesException => (StatusCodes.Status409Conflict, "CONFLITO"),
             UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "NAO_AUTENTICADO"),

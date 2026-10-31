@@ -21,4 +21,5 @@ public interface IAutorizacao
     void ExigirPesquisaInventario();
     void ExigirAlocacaoStock();
     long ExigirOperadorMobile();
+    long ExigirGestaoLicitacoes();
 }

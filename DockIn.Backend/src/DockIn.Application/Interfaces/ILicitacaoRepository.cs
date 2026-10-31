@@ -1,5 +1,6 @@
 using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Licitacoes;
+using DockIn.Domain.Models;
 
 namespace DockIn.Application.Interfaces;
 
@@ -9,4 +10,6 @@ public interface ILicitacaoRepository
     Task<LicitacaoPublica?> ObterAbertaAsync(long id);
 
     Task<ITransacaoLicitacao> IniciarAsync();
+
+    Task<Licitacao?> ObterPorIdAsync(long id);
 }

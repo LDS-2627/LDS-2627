@@ -121,6 +121,22 @@ public sealed class AutorizacaoAtual(IHttpContextAccessor accessor) : IAutorizac
         return ObterUtilizadorId(user);
     }
 
+    public long ExigirGestaoLicitacoes()
+    {
+        var user = accessor.HttpContext?.User;
+        if (user?.Identity?.IsAuthenticated != true)
+        {
+            throw new UnauthorizedAccessException("É necessário iniciar sessão.");
+        }
+
+        if (!user.IsInRole("GestorStock") || user.FindFirstValue("plataforma") != "Web")
+        {
+            throw new AcessoNegadoException("A gestão de licitações exige GestorStock na Web.");
+        }
+
+        return ObterUtilizadorId(user);
+    }
+
     private static long ObterUtilizadorId(ClaimsPrincipal user)
     {
         if (!long.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), NumberStyles.None,

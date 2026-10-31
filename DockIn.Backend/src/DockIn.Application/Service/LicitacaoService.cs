@@ -3,6 +3,7 @@ using System.Globalization;
 using DockIn.Application.Dtos.Licitacoes;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Mappers;
 using DockIn.Domain.Enums;
 using DockIn.Domain.Exceptions;
@@ -30,14 +31,19 @@ public sealed class LicitacaoService : ILicitacaoService
     }
 
     private readonly ILicitacaoRepository _repository;
+    private readonly IAutorizacao _autorizacao;
     private readonly TimeProvider _relogio;
 
     public LicitacaoService(
         ILicitacaoRepository repository,
+        IAutorizacao autorizacao,
         TimeProvider? relogio = null)
     {
         _repository = repository
             ?? throw new ArgumentNullException(nameof(repository));
+
+        _autorizacao = autorizacao
+            ?? throw new ArgumentNullException(nameof(autorizacao));
 
         _relogio = relogio ?? TimeProvider.System;
     }
@@ -95,16 +101,24 @@ public sealed class LicitacaoService : ILicitacaoService
         return licitacao.ParaDto();
     }
 
+    public async Task<LicitacaoDto> ObterAsync(long licitacaoId)
+    {
+        _autorizacao.ExigirGestaoLicitacoes();
+
+        var licitacao = await _repository.ObterPorIdAsync(licitacaoId);
+        if (licitacao is null)
+        {
+            throw new NotFoundException("A licitação indicada não existe.");
+        }
+
+        return licitacao.ParaDto();
+    }
+
     public async Task<LicitacaoDto> EncerrarAsync(
         long licitacaoId,
-        EncerrarLicitacaoDto pedido,
-        long gestorId)
+        EncerrarLicitacaoDto pedido)
     {
-        if (gestorId <= 0)
-        {
-            throw new UnauthorizedAccessException(
-                "Não foi possível identificar o utilizador autenticado.");
-        }
+        long gestorId = _autorizacao.ExigirGestaoLicitacoes();
 
         ArgumentNullException.ThrowIfNull(pedido);
 
@@ -114,7 +128,7 @@ public sealed class LicitacaoService : ILicitacaoService
                 "A justificação de encerramento é obrigatória.");
         }
 
-        string? propostaIdStr = pedido.ObterPropostaId();
+        string? propostaIdStr = pedido.PropostaSelecionadaId;
         long? propostaId = null;
         if (!string.IsNullOrWhiteSpace(propostaIdStr))
         {

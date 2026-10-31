@@ -27,7 +27,7 @@ public sealed class PropostasController(SubmeterProposta submissao, ConsultaProp
 
     [HttpGet("licitacoes/{id}/propostas")]
     [Authorize(Policy = "GestorWeb")]
-    public async Task<ActionResult<PaginaDto<PropostaDto>>> RecebidasAsync(string id,
+    public async Task<ActionResult<Pagina<PropostaDto>>> RecebidasAsync(string id,
         [FromQuery] int numeroPagina = 1, [FromQuery] int tamanhoPagina = 30)
     {
         return Ok(ParaDto(await consulta.ConsultarRecebidasAsync(Id(id), Identidade(), numeroPagina, tamanhoPagina)));
@@ -35,7 +35,7 @@ public sealed class PropostasController(SubmeterProposta submissao, ConsultaProp
 
     [HttpGet("minhas-propostas")]
     [Authorize(Policy = "LicitadorWeb")]
-    public async Task<ActionResult<PaginaDto<PropostaDto>>> MinhasAsync(
+    public async Task<ActionResult<Pagina<PropostaDto>>> MinhasAsync(
         [FromQuery] int numeroPagina = 1, [FromQuery] int tamanhoPagina = 30)
     {
         return Ok(ParaDto(await consulta.ConsultarMinhasAsync(Identidade(), numeroPagina, tamanhoPagina)));
@@ -67,7 +67,7 @@ public sealed class PropostasController(SubmeterProposta submissao, ConsultaProp
         return id;
     }
 
-    private static PaginaDto<PropostaDto> ParaDto(PaginaPropostas pagina) => new(
+    private static Pagina<PropostaDto> ParaDto(PaginaPropostas pagina) => new(
         pagina.Itens.Select(PropostaMapper.ParaDto), pagina.NumeroPagina, pagina.TamanhoPagina,
         pagina.Total.ToString(CultureInfo.InvariantCulture));
 }
