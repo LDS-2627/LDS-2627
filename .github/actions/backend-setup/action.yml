@@ -1,0 +1,44 @@
+# Equivalente a default.before_script e .dotnet do .gitlab-ci.yml (I039).
+name: Preparar backend
+description: Instala o SDK, regista a execução e restaura as dependências.
+
+inputs:
+  evidence-name:
+    description: Nome do ficheiro de evidência da execução
+    required: true
+  restore:
+    description: Executar dotnet restore
+    required: false
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 10.0.401
+
+    - uses: actions/cache@v4
+      with:
+        path: .nuget/packages
+        key: nuget-dotnet10-${{ hashFiles('DockIn.Backend/**/*.csproj') }}
+        restore-keys: nuget-dotnet10-
+
+    - name: Registar a execução
+      shell: bash
+      working-directory: DockIn.Backend
+      env:
+        EVIDENCE_NAME: ${{ inputs.evidence-name }}
+      run: |
+        mkdir -p "$GITHUB_WORKSPACE/ci-results/metadata"
+        printf 'issue=I039\ncommit=%s\npipeline=%s\njob=%s\nrunner=%s\nsdk=%s\n' \
+          "$GITHUB_SHA" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "$GITHUB_JOB" \
+          "$RUNNER_NAME" "$(dotnet --version)" \
+          > "$GITHUB_WORKSPACE/ci-results/metadata/$EVIDENCE_NAME.txt"
+        cat "$GITHUB_WORKSPACE/ci-results/metadata/$EVIDENCE_NAME.txt"
+
+    - name: Restaurar dependências
+      if: inputs.restore == 'true'
+      shell: bash
+      working-directory: DockIn.Backend
+      run: dotnet restore DockIn.Backend.sln
