@@ -83,9 +83,9 @@ public class InventarioRepository : IInventarioRepository
             throw new ConflitoException("O stock foi alterado. Volte a consultar e repita a operação.", exception);
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-                   {
-                       SqlState: PostgresErrorCodes.UniqueViolation
-                   } postgres)
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation
+        } postgres)
         {
             // Duas entradas em simultâneo podem criar o mesmo lote ou a mesma existência.
             string mensagem = postgres.ConstraintName == "ux_lote_artigo_referencia"

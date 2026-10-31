@@ -10,10 +10,11 @@ public sealed class ConsultaPropostasRepository(ApplicationDbContext context) : 
 {
     private IQueryable<Proposta> Propostas => context.Set<Proposta>().AsNoTracking();
 
-    private static IQueryable<PropostaResultado> Projetar(IQueryable<Proposta> query) => query
+    private IQueryable<PropostaResultado> Projetar(IQueryable<Proposta> query) => query
         .OrderByDescending(p => p.DataSubmissao).ThenByDescending(p => p.Id)
         .Select(p => new PropostaResultado(p.Id, p.LicitacaoId, p.LicitadorId, p.ValorTotal,
-            p.PrazoEntregaDias, p.DataSubmissao, false));
+            p.PrazoEntregaDias, p.DataSubmissao,
+            context.Licitacoes.Any(l => l.Id == p.LicitacaoId && l.PropostaSelecionadaId == p.Id)));
 
     public async Task<IReadOnlyList<PropostaResultado>> ObterDoLicitadorAsync(long licitadorId) =>
         await Projetar(Propostas.Where(p => p.LicitadorId == licitadorId)).ToListAsync();
@@ -50,7 +51,7 @@ public sealed class ConsultaPropostasRepository(ApplicationDbContext context) : 
             throw new DockIn.Application.Exceptions.NotFoundException("A licitação não existe.");
     }
 
-    private static async Task<PaginaPropostas> PaginarAsync(IQueryable<Proposta> query, int numeroPagina,
+    private async Task<PaginaPropostas> PaginarAsync(IQueryable<Proposta> query, int numeroPagina,
         int tamanhoPagina,
         Func<long, IQueryable<Proposta>> obterPagina)
     {

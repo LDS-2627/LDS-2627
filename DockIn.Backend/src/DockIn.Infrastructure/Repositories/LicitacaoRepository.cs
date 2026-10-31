@@ -23,6 +23,6 @@ public sealed class LicitacaoRepository : ILicitacaoRepository
 
     public async Task<Licitacao?> ObterPorIdAsync(long id)
     {
-        return await _context.Licitacoes.FirstOrDefaultAsync(l => l.Id == id);
+        return await _context.Licitacoes.AsNoTracking().FirstOrDefaultAsync(l => l.Id == id);
     }
 }
