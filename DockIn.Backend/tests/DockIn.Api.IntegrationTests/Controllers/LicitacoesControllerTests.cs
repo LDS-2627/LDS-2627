@@ -6,6 +6,7 @@ using System.Text.Json;
 using DockIn.Application.Dtos.Licitacoes;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
+using DockIn.Domain.Exceptions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,6 +16,8 @@ using Xunit;
 
 namespace DockIn.Api.IntegrationTests.Controllers;
 
+[Trait("Issue", "I037")]
+[Trait("Area", "LIC")]
 public sealed class LicitacoesControllerTests : IDisposable
 {
     private readonly DockInApiFactory _baseFactory;
@@ -213,6 +216,254 @@ public sealed class LicitacoesControllerTests : IDisposable
 
         VerificarServicoNaoChamado();
     }
+
+    [Fact]
+    [Trait("TestCase", "TC-IT-LIC-3701")]
+    public async Task Encerrar_ComGestorWeb_Devolve200EEncerraComSucesso()
+    {
+        // Arrange
+        var esperado = LicitacaoEncerrada();
+
+        _service
+            .Setup(service => service.EncerrarAsync(
+                42L,
+                It.IsAny<EncerrarLicitacaoDto>()))
+            .ReturnsAsync(esperado);
+
+        using var client = await CriarClienteAsync(
+            "gestor-web",
+            "Web");
+
+        // Act
+        using var response = await client.PostAsJsonAsync(
+            "/licitacoes/42/encerramento",
+            new EncerrarLicitacaoDto("Adjudicado com sucesso.", "101"));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var resultado = await response.Content
+            .ReadFromJsonAsync<LicitacaoDto>();
+
+        Assert.NotNull(resultado);
+        Assert.Equal(esperado, resultado);
+
+        _service.Verify(service => service.EncerrarAsync(
+            42L,
+            It.Is<EncerrarLicitacaoDto>(pedido =>
+                pedido.Justificacao == "Adjudicado com sucesso." &&
+                pedido.PropostaSelecionadaId == "101")),
+            Times.Once);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-IT-LIC-3702")]
+    public async Task Encerrar_SemAutenticacao_Devolve401()
+    {
+        // Arrange
+        using var client = _factory.CreateClient();
+
+        // Act
+        using var response = await client.PostAsJsonAsync(
+            "/licitacoes/42/encerramento",
+            new EncerrarLicitacaoDto("Justificacao"));
+
+        // Assert
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            response.StatusCode);
+
+        await VerificarCodigoAsync(response, "NAO_AUTENTICADO");
+    }
+
+    [Theory]
+    [InlineData("gestor-mobile", "Mobile")]
+    [InlineData("administrador-web", "Web")]
+    [InlineData("operador-mobile", "Mobile")]
+    [InlineData("licitador-web", "Web")]
+    [Trait("TestCase", "TC-IT-LIC-3703")]
+    public async Task Encerrar_SemPermissao_Devolve403(
+        string utilizador,
+        string plataforma)
+    {
+        // Arrange
+        using var client = await CriarClienteAsync(
+            utilizador,
+            plataforma);
+
+        // Act
+        using var response = await client.PostAsJsonAsync(
+            "/licitacoes/42/encerramento",
+            new EncerrarLicitacaoDto("Justificacao"));
+
+        // Assert
+        Assert.Equal(
+            HttpStatusCode.Forbidden,
+            response.StatusCode);
+
+        await VerificarCodigoAsync(response, "ACESSO_NEGADO");
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-IT-LIC-3704")]
+    public async Task Encerrar_ComSessaoRevogada_Devolve401()
+    {
+        // Arrange
+        using var client = await CriarClienteAsync(
+            "gestor-web",
+            "Web");
+
+        using var logout = await client.DeleteAsync("/auth/sessao");
+        logout.EnsureSuccessStatusCode();
+
+        // Act
+        using var response = await client.PostAsJsonAsync(
+            "/licitacoes/42/encerramento",
+            new EncerrarLicitacaoDto("Justificacao"));
+
+        // Assert
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            response.StatusCode);
+
+        await VerificarCodigoAsync(response, "NAO_AUTENTICADO");
+    }
+
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("-1")]
+    [InlineData("0")]
+    [Trait("TestCase", "TC-IT-LIC-3705")]
+    public async Task Encerrar_ComIdInvalido_Devolve400(string idInvalido)
+    {
+        // Arrange
+        using var client = await CriarClienteAsync(
+            "gestor-web",
+            "Web");
+
+        // Act
+        using var response = await client.PostAsJsonAsync(
+            $"/licitacoes/{idInvalido}/encerramento",
+            new EncerrarLicitacaoDto("Justificacao"));
+
+        // Assert
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            response.StatusCode);
+
+        await VerificarCodigoAsync(response, "PEDIDO_INVALIDO");
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-IT-LIC-3706")]
+    public async Task Encerrar_LicitacaoJaEncerrada_Devolve409()
+    {
+        // Arrange
+        _service
+            .Setup(s => s.EncerrarAsync(42L, It.IsAny<EncerrarLicitacaoDto>()))
+            .ThrowsAsync(new LicitacaoEncerradaException());
+
+        using var client = await CriarClienteAsync(
+            "gestor-web",
+            "Web");
+
+        // Act
+        using var response = await client.PostAsJsonAsync(
+            "/licitacoes/42/encerramento",
+            new EncerrarLicitacaoDto("Justificacao"));
+
+        // Assert
+        Assert.Equal(
+            HttpStatusCode.Conflict,
+            response.StatusCode);
+
+        await VerificarCodigoAsync(response, "LICITACAO_ENCERRADA");
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-IT-LIC-3707")]
+    public async Task Encerrar_LicitacaoInexistente_Devolve404()
+    {
+        // Arrange
+        _service
+            .Setup(s => s.EncerrarAsync(999L, It.IsAny<EncerrarLicitacaoDto>()))
+            .ThrowsAsync(new NotFoundException("A licitação indicada não existe."));
+
+        using var client = await CriarClienteAsync(
+            "gestor-web",
+            "Web");
+
+        // Act
+        using var response = await client.PostAsJsonAsync(
+            "/licitacoes/999/encerramento",
+            new EncerrarLicitacaoDto("Justificacao"));
+
+        // Assert
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            response.StatusCode);
+
+        await VerificarCodigoAsync(response, "NAO_ENCONTRADO");
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-IT-LIC-3708")]
+    public async Task Encerrar_ComJustificacaoInvalida_Devolve422()
+    {
+        // Arrange
+        _service
+            .Setup(s => s.EncerrarAsync(42L, It.IsAny<EncerrarLicitacaoDto>()))
+            .ThrowsAsync(new PedidoInvalidoException("A justificação de encerramento é obrigatória."));
+
+        using var client = await CriarClienteAsync(
+            "gestor-web",
+            "Web");
+
+        // Act
+        using var response = await client.PostAsJsonAsync(
+            "/licitacoes/42/encerramento",
+            new EncerrarLicitacaoDto(""));
+
+        // Assert
+        Assert.Equal(
+            HttpStatusCode.UnprocessableEntity,
+            response.StatusCode);
+
+        await VerificarCodigoAsync(response, "ENTIDADE_IMPROCESSAVEL");
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-IT-LIC-3718")]
+    public async Task Obter_ComGestorWeb_Devolve200EResultadoDoEncerramento()
+    {
+        // Arrange
+        var esperado = LicitacaoEncerrada();
+        _service.Setup(s => s.ObterAsync(42L)).ReturnsAsync(esperado);
+
+        using var client = await CriarClienteAsync(
+            "gestor-web",
+            "Web");
+
+        // Act
+        using var response = await client.GetAsync("/licitacoes/42");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(esperado, await response.Content.ReadFromJsonAsync<LicitacaoDto>());
+    }
+
+    private static LicitacaoDto LicitacaoEncerrada() => new(
+        "42",
+        "5",
+        "12.5",
+        "1",
+        "2026-10-20T12:00:00.0000000Z",
+        "2027-01-01T12:00:00.0000000Z",
+        "Encerrado",
+        "1",
+        "2026-10-30T12:00:00.0000000Z",
+        "Adjudicado com sucesso.",
+        "101");
 
     private async Task<HttpClient> CriarClienteAsync(
         string utilizador,
