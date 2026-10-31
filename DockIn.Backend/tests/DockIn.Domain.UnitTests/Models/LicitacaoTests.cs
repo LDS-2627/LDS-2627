@@ -1,6 +1,6 @@
-using DockIn.Domain.Exceptions;
 using System.Globalization;
 using DockIn.Domain.Enums;
+using DockIn.Domain.Exceptions;
 using DockIn.Domain.Models;
 using Xunit;
 
@@ -157,9 +157,8 @@ public class LicitacaoTests
         var dataComOffset = DataCriacao.ToOffset(
             TimeSpan.FromHours(1));
 
-        var prazoComOffset = DataCriacao.AddHours(1)
-            .ToOffset(
-                TimeSpan.FromHours(2));
+        var prazoComOffset = DataCriacao.AddHours(1).ToOffset(
+            TimeSpan.FromHours(2));
 
         var licitacao = Licitacao.Criar(
             5,
@@ -205,10 +204,9 @@ public class LicitacaoTests
 
         // Assert
         Assert.Equal(EstadoLicitacao.Encerrado, licitacao.Estado);
-        Assert.Equal(1, licitacao.EncerradaPor);
+        Assert.Equal(1, licitacao.EncerradaPorId);
         Assert.Equal("Melhor proposta apresentada", licitacao.JustificacaoEncerramento);
-        Assert.Equal(proposta, licitacao.Proposta);
-        Assert.Equal(proposta.Id, licitacao.PropostaId);
+        Assert.Equal(proposta.Id, licitacao.PropostaSelecionadaId);
         Assert.Equal(agora.ToUniversalTime(), licitacao.DataEncerramento);
     }
 
@@ -225,10 +223,9 @@ public class LicitacaoTests
 
         // Assert
         Assert.Equal(EstadoLicitacao.Encerrado, licitacao.Estado);
-        Assert.Equal(1, licitacao.EncerradaPor);
+        Assert.Equal(1, licitacao.EncerradaPorId);
         Assert.Equal("Concurso deserto", licitacao.JustificacaoEncerramento);
-        Assert.Null(licitacao.Proposta);
-        Assert.Null(licitacao.PropostaId);
+        Assert.Null(licitacao.PropostaSelecionadaId);
         Assert.Equal(agora.ToUniversalTime(), licitacao.DataEncerramento);
     }
 
@@ -297,5 +294,35 @@ public class LicitacaoTests
             licitacao.Encerrar(null, "Justificacao", 1, dataAnterior));
 
         Assert.Equal("A data de encerramento não pode ser anterior à data de criação", ex.Message);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-UT-LIC-3707")]
+    public void Encerrar_DataEncerramentoIgualACriacao_TransitaParaEncerrado()
+    {
+        // Arrange
+        var licitacao = CriarValida();
+
+        // Act
+        licitacao.Encerrar(null, "Encerrada no instante da criação", 1, DataCriacao);
+
+        // Assert
+        Assert.Equal(EstadoLicitacao.Encerrado, licitacao.Estado);
+        Assert.Equal(DataCriacao, licitacao.DataEncerramento);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-UT-LIC-3708")]
+    public void ReceberProposta_LicitacaoEncerrada_LancaLicitacaoEncerradaException()
+    {
+        // Arrange
+        var licitacao = CriarValida();
+        licitacao.Encerrar(null, "Encerrada antes do prazo", 1, DataCriacao.AddMinutes(10));
+
+        // Act
+        var receber = () => licitacao.ReceberProposta(10, 100m, 3, DataCriacao.AddMinutes(20));
+
+        // Assert
+        Assert.Throws<LicitacaoEncerradaException>(receber);
     }
 }
