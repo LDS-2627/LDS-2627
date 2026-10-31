@@ -281,4 +281,54 @@ public sealed class PesquisaInventarioHttpTests(InventarioApiFactory factory) : 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
+    [Theory]
+    [Trait("TestCase", "TC-IT-API-3014")]
+    [InlineData("gestor-web")]
+    [InlineData("operador-mobile")]
+    public async Task ConsultarStock_AliasDocumentado_DevolveMesmaPaginaEFiltragem(string conta)
+    {
+        // Arrange
+        using var client = await factory.ClienteAsync(conta);
+        const string filtros = "?artigoId=100&numeroPagina=1&tamanhoPagina=1";
+
+        // Act
+        using var stock = await client.GetAsync("/inventario/stock" + filtros);
+        using var existencias = await client.GetAsync("/inventario/existencias" + filtros);
+
+        // Assert
+        stock.StatusCode.Should().Be(HttpStatusCode.OK);
+        existencias.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await stock.Content.ReadAsStringAsync()).Should().Be(await existencias.Content.ReadAsStringAsync());
+    }
+
+    [Theory]
+    [Trait("TestCase", "TC-IT-API-3015")]
+    [InlineData("gestor-mobile")]
+    [InlineData("administrador-web")]
+    [InlineData("licitador-web")]
+    public async Task ConsultarStock_PerfilSemPermissao_Devolve403(string conta)
+    {
+        // Arrange
+        using var client = await factory.ClienteAsync(conta);
+
+        // Act
+        using var response = await client.GetAsync("/inventario/stock");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-IT-API-3016")]
+    public async Task ConsultarStock_SemSessao_Devolve401()
+    {
+        // Arrange
+        using var client = factory.CreateClient();
+
+        // Act
+        using var response = await client.GetAsync("/inventario/stock");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
 }

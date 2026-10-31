@@ -21,6 +21,7 @@ public sealed class InventarioController(IConsultaInventario consulta, IAlocacao
         => Ok(await consulta.PesquisarArtigosAsync(filtro));
 
     [HttpGet("existencias")]
+    [HttpGet("stock")]
     [Authorize(Policy = "PesquisaInventario")]
     [ProducesResponseType(typeof(PaginaResposta<InventarioExistenciaResposta>), StatusCodes.Status200OK)]
     public async Task<ActionResult<PaginaResposta<InventarioExistenciaResposta>>> ConsultarExistencias(

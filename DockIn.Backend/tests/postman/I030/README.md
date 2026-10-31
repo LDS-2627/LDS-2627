@@ -43,6 +43,8 @@ Authorization: Bearer <token>
 
 ## Pesquisa de existências
 
+`GET /inventario/stock` e `GET /inventario/existencias` são aliases da mesma consulta. O contrato reconciliado está na [documentação da API, secção 6.2](../../../docs/m3-documentacao-api-v02.md). A referência antiga a `/inventario/lotes` não representa uma operação autónoma implementada nesta entrega.
+
 ```http
 GET /inventario/existencias?armazemId=10&localizacaoId=101&artigoId=100&loteId=200&numeroPagina=1&tamanhoPagina=30
 Authorization: Bearer <token>
