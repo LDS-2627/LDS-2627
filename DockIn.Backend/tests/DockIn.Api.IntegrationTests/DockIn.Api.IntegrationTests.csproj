@@ -6,6 +6,8 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Testcontainers.PostgreSql" Version="4.16.0" />
+    <PackageReference Include="FluentAssertions" Version="6.12.2" />
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
     <PackageReference Include="FluentAssertions" Version="6.12.0" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.12" />
@@ -19,5 +21,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\DockIn.Api\DockIn.Api.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../DockIn.Infrastructure.IntegrationTests/Fixtures/DadosPesquisaInventario.sql" Link="Fixtures/DadosPesquisaInventario.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

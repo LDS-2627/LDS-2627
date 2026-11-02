@@ -18,11 +18,13 @@ public sealed class OperacaoStock
 
     public DateTimeOffset Data { get; private set; }
 
+    public StockLocalizacao StockLocalizacao { get; private set; } = null!;
+
     private OperacaoStock()
     {
     }
 
-    public static OperacaoStock Criar(long stockLocalizacaoId,
+    public static OperacaoStock Criar(StockLocalizacao stock,
         long utilizadorId,
         TipoOperacaoStock tipo,
         decimal quantidadeResultante,
@@ -36,7 +38,8 @@ public sealed class OperacaoStock
 
         return new OperacaoStock
         {
-            StockLocalizacaoId = stockLocalizacaoId,
+            StockLocalizacaoId = stock.Id,
+            StockLocalizacao = stock,
             UtilizadorId = utilizadorId,
             Tipo = tipo,
             QuantidadeResultante = quantidadeResultante,

@@ -12,19 +12,15 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 {
     options.JsonSerializerOptions.UnmappedMemberHandling =
         JsonUnmappedMemberHandling.Disallow;
-});
-
-builder.AddTratamentoErrosELogging();
-
-
-builder.Services.AddControllers().AddJsonOptions(options =>
-{
-    options.JsonSerializerOptions.UnmappedMemberHandling =
-        JsonUnmappedMemberHandling.Disallow;
 
     options.JsonSerializerOptions.Converters.Add(
         new JsonStringEnumConverter(allowIntegerValues: false));
+
+    // IDs e quantidades podem chegar como string (como na documentação da API) ou como número.
+    options.JsonSerializerOptions.NumberHandling = JsonNumberHandling.AllowReadingFromString;
 });
+
+builder.AddTratamentoErrosELogging();
 
 builder.Services.AddAplicacao();
 builder.Services.AddInfrastructure(builder.Configuration);

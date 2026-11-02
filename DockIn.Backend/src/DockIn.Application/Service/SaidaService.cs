@@ -10,10 +10,10 @@ namespace DockIn.Application.Service;
 public class SaidaService : ISaidaStock
 {
     private readonly IInventarioRepository _repository;
-    private readonly IOperadorEntradaAtual _entradaAtual;
+    private readonly IAutorizacao _entradaAtual;
     private readonly TimeProvider _relogio;
 
-    public SaidaService(IInventarioRepository repository, IOperadorEntradaAtual entradaAtual, TimeProvider relogio)
+    public SaidaService(IInventarioRepository repository, IAutorizacao entradaAtual, TimeProvider relogio)
     {
         _repository = repository;
         _entradaAtual = entradaAtual;

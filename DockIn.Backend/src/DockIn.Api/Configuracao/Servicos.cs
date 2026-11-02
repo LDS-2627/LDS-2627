@@ -14,7 +14,6 @@ public static class Servicos
         services.AddSingleton(TimeProvider.System);
         services.AddHttpContextAccessor();
         services.AddScoped<IAutorizacao, AutorizacaoAtual>();
-        services.AddScoped<IOperadorEntradaAtual, OperadorEntradaHttp>();
 
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUtilizadorServico, UtilizadorServico>();
@@ -23,10 +22,12 @@ public static class Servicos
         services.AddScoped<ILicitacaoService, LicitacaoService>();
         services.AddScoped<IEntradaStockService, EntradaStockService>();
         services.AddScoped<ConsultaExistenciasService>();
+        services.AddScoped<IPesquisaInventario, ConsultaInventarioService>();
         services.AddScoped<ConsultaValidadesService>();
         services.AddScoped<LocalizacaoService>();
         services.AddScoped<LigacaoService>();
         services.AddScoped<ISaidaStock, SaidaService>();
+        services.AddScoped<IAjusteInventarioService, AjusteInventarioService>();
 
         services.AddScoped<IAlocacaoStock, AlocacaoStock>();
 

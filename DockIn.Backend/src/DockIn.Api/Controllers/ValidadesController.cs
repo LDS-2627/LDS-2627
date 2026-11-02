@@ -19,6 +19,6 @@ public sealed class ValidadesController(ConsultaValidadesService service) : Cont
     public async Task<ActionResult<PaginaValidadesResposta>> Consultar(
         [FromQuery] FiltroValidadesDto filtro, CancellationToken cancellationToken)
     {
-        return Ok((await service.ConsultarAsync(filtro, cancellationToken)).ToResposta());
+        return Ok((await service.ConsultarAsync(filtro)).ToResposta());
     }
 }

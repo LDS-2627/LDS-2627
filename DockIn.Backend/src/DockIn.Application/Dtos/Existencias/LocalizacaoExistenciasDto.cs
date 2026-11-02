@@ -1,3 +1,5 @@
+using DockIn.Application.Models;
+
 namespace DockIn.Application.Dtos.Existencias;
 
 public record LocalizacaoExistenciasDto(
@@ -8,4 +10,4 @@ public record LocalizacaoExistenciasDto(
     bool Ativa,
     bool TemStock,
     bool TemRegistos,
-    IReadOnlyList<ExistenciaDto> Existencias);
+    IReadOnlyList<ExistenciaResultado> Existencias);
