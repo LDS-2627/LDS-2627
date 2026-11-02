@@ -33,7 +33,7 @@ public sealed class AjusteInventarioService(
 
         // A versão é comparada antes da quantidade; o EF confirma-a novamente ao guardar.
         if (stock.Versao != pedido.VersaoObservada)
-            throw new ConflitoException("O stock foi alterado. Volte a consultar e repita a contagem.");
+            throw new VersaoStockDivergenteException("O stock foi alterado. Volte a consultar e repita a contagem.");
         if (stock.Versao == long.MaxValue)
             throw new ConflitoException("Limite de versão do stock atingido.");
         if (stock.Quantidade == pedido.Quantidade)

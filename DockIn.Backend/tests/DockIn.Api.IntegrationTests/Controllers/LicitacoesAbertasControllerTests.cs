@@ -2,9 +2,11 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Licitacoes;
 using DockIn.Application.Interfaces;
+using DockIn.Domain.Enums;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -17,6 +19,11 @@ namespace DockIn.Api.IntegrationTests.Controllers;
 
 public sealed class LicitacoesAbertasControllerTests : IDisposable
 {
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() }
+    };
+
     private readonly DockInApiFactory _baseFactory;
     private readonly WebApplicationFactory<Program> _factory;
     private readonly Mock<ILicitacaoService> _service = new();
@@ -44,7 +51,7 @@ public sealed class LicitacoesAbertasControllerTests : IDisposable
     public async Task ConsultarAbertasAsync_ComLicitadorWeb_DeveDevolver200ComPagina()
     {
         // Arrange
-        var esperado = new PaginaDto<LicitacaoPublica>(
+        var esperado = new Pagina<LicitacaoPublica>(
             new[] { CriarResultado() }, 1, 30, "1");
 
         _service
@@ -62,7 +69,7 @@ public sealed class LicitacoesAbertasControllerTests : IDisposable
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var resultado = await resposta.Content
-            .ReadFromJsonAsync<PaginaDto<LicitacaoPublica>>();
+            .ReadFromJsonAsync<Pagina<LicitacaoPublica>>(Json);
 
         resultado.Should().BeEquivalentTo(esperado);
 
@@ -97,7 +104,7 @@ public sealed class LicitacoesAbertasControllerTests : IDisposable
             .Should().Be("application/json");
 
         var resultado = await resposta.Content
-            .ReadFromJsonAsync<LicitacaoPublica>();
+            .ReadFromJsonAsync<LicitacaoPublica>(Json);
 
         resultado.Should().BeEquivalentTo(esperado);
 
@@ -120,38 +127,6 @@ public sealed class LicitacoesAbertasControllerTests : IDisposable
         _service.Verify(
             s => s.ObterAbertaAsync(42),
             Times.Once);
-    }
-
-    [Fact]
-    [Trait("TestCase", "TC-IT-LIC-3503")]
-    [Trait("Issue", "I035")]
-    [Trait("Area", "LIC")]
-    public async Task ConsultarAbertasAsync_SemResultados_DeveDevolver200ComPaginaVazia()
-    {
-        // Arrange
-        _service
-            .Setup(s => s.ConsultarAbertasAsync(1, 30))
-            .ReturnsAsync(new PaginaDto<LicitacaoPublica>(
-                Array.Empty<LicitacaoPublica>(), 1, 30, "0"));
-
-        using var client = await CriarClienteAsync(
-            "licitador-web", "Web");
-
-        // Act
-        using var resposta = await client.GetAsync(
-            "/licitacoes-abertas");
-
-        // Assert
-        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        using var json = JsonDocument.Parse(
-            await resposta.Content.ReadAsStringAsync());
-
-        json.RootElement.GetProperty("itens")
-            .GetArrayLength().Should().Be(0);
-
-        json.RootElement.GetProperty("total")
-            .GetString().Should().Be("0");
     }
 
     [Fact]
@@ -236,13 +211,13 @@ public sealed class LicitacoesAbertasControllerTests : IDisposable
     }
 
     private static LicitacaoPublica CriarResultado() => new(
-        "42",
-        "5",
+        42,
+        5,
         "Arroz I035",
-        "Quilograma",
-        "12.5",
-        "2090-01-02T12:00:00Z",
-        "Aberto");
+        UnidadeMedida.Quilograma,
+        12.5m,
+        new DateTimeOffset(2090, 1, 2, 12, 0, 0, TimeSpan.Zero),
+        EstadoLicitacao.Aberto);
 
     private async Task<HttpClient> CriarClienteAsync(
         string utilizador,

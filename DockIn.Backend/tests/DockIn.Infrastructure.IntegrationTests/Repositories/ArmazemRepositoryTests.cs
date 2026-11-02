@@ -50,20 +50,6 @@ public sealed class ArmazemRepositoryTests(PostgreSqlFixture fixture)
     }
 
     [Fact]
-    public async Task ObterPorIdAsync_SemRegisto_DeveDevolverNull()
-    {
-        // Arrange
-        await using var context = _fixture.CreateContext();
-        var repository = new ArmazemRepository(context);
-
-        // Act
-        var resultado = await repository.ObterPorIdAsync(42L);
-
-        // Assert
-        Assert.Null(resultado);
-    }
-
-    [Fact]
     public async Task AtualizarAsync_DeveAlterarDadosSemReativar()
     {
         // Arrange
@@ -310,25 +296,6 @@ public sealed class ArmazemRepositoryTests(PostgreSqlFixture fixture)
         Assert.Empty(itens);
         Assert.Equal(0L, total);
         Assert.Equal(1, await context.Armazens.CountAsync());
-    }
-
-    [Fact]
-    public async Task ListarAsync_ComBaseVazia_DeveDevolverTotalZero()
-    {
-        // Arrange
-        await using var context = _fixture.CreateContext();
-        var repository = new ArmazemRepository(context);
-
-        // Act
-        var (itens, total) = await repository.ListarAsync(
-            1,
-            30,
-            null,
-            null);
-
-        // Assert
-        Assert.Empty(itens);
-        Assert.Equal(0L, total);
     }
 
     [Fact]

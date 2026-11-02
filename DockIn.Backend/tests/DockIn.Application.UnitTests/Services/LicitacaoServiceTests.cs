@@ -1,6 +1,8 @@
+using System.Globalization;
 using DockIn.Application.Dtos.Licitacoes;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Service;
 using DockIn.Domain.Enums;
 using DockIn.Domain.Models;
@@ -48,6 +50,7 @@ public sealed class LicitacaoServiceTests
 
         _service = new LicitacaoService(
             _repository.Object,
+            new Mock<IAutorizacao>().Object,
             new RelogioFixo(Agora));
     }
 
@@ -82,10 +85,7 @@ public sealed class LicitacaoServiceTests
             .Callback(() => operacoes.Add("terminar"))
             .Returns(ValueTask.CompletedTask);
 
-        var pedido = new CriarLicitacaoDto(
-            "5",
-            "12.500",
-            "2026-10-21T12:00:00Z");
+        var pedido = new CriarLicitacaoDto(5, 12.500m, DateTimeOffset.Parse("2026-10-21T12:00:00Z", CultureInfo.InvariantCulture));
 
         var resposta = await _service.CriarAsync(pedido, 7);
 
@@ -103,17 +103,13 @@ public sealed class LicitacaoServiceTests
                 licitacao.Estado == EstadoLicitacao.Aberto)),
             Times.Once);
 
-        Assert.Equal("42", resposta.Id);
-        Assert.Equal("5", resposta.ArtigoId);
-        Assert.Equal("12.5", resposta.QuantidadePretendida);
-        Assert.Equal("7", resposta.CriadaPorId);
-        Assert.Equal(
-            "2026-10-20T12:00:00.0000000Z",
-            resposta.DataCriacao);
-        Assert.Equal(
-            "2026-10-21T12:00:00.0000000Z",
-            resposta.PrazoSubmissao);
-        Assert.Equal("Aberto", resposta.Estado);
+        Assert.Equal(42L, resposta.Id);
+        Assert.Equal(5L, resposta.ArtigoId);
+        Assert.Equal(12.500m, resposta.QuantidadePretendida);
+        Assert.Equal(7L, resposta.CriadaPorId);
+        Assert.Equal(Agora, resposta.DataCriacao);
+        Assert.Equal(Agora.AddDays(1), resposta.PrazoSubmissao);
+        Assert.Equal(EstadoLicitacao.Aberto, resposta.Estado);
     }
 
     [Theory]
@@ -122,46 +118,10 @@ public sealed class LicitacaoServiceTests
     public async Task CriarAsync_ComAutorInvalido_NaoIniciaTransacao(
         long criadaPorId)
     {
-        var pedido = new CriarLicitacaoDto(
-            "5", "1", "2026-10-21T12:00:00Z");
+        var pedido = new CriarLicitacaoDto(5, 1m, DateTimeOffset.Parse("2026-10-21T12:00:00Z", CultureInfo.InvariantCulture));
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
             _service.CriarAsync(pedido, criadaPorId));
-
-        _repository.Verify(
-            repository => repository.IniciarAsync(),
-            Times.Never);
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("abc")]
-    public async Task CriarAsync_ComArtigoIdInvalido_NaoIniciaTransacao(
-        string? artigoId)
-    {
-        var pedido = new CriarLicitacaoDto(
-            artigoId, "1", "2026-10-21T12:00:00Z");
-
-        await Assert.ThrowsAsync<ArgumentException>(() =>
-            _service.CriarAsync(pedido, 7));
-
-        _repository.Verify(
-            repository => repository.IniciarAsync(),
-            Times.Never);
-    }
-
-    [Theory]
-    [InlineData("1,5", "2026-10-21T12:00:00Z")]
-    [InlineData("1", "amanhã")]
-    public async Task CriarAsync_ComFormatoInvalido_NaoIniciaTransacao(
-        string quantidade,
-        string prazo)
-    {
-        var pedido = new CriarLicitacaoDto(
-            "5", quantidade, prazo);
-
-        await Assert.ThrowsAsync<PedidoInvalidoException>(() =>
-            _service.CriarAsync(pedido, 7));
 
         _repository.Verify(
             repository => repository.IniciarAsync(),
@@ -175,8 +135,7 @@ public sealed class LicitacaoServiceTests
             .Setup(transacao => transacao.ObterArtigoAsync(5))
             .ReturnsAsync((Artigo?)null);
 
-        var pedido = new CriarLicitacaoDto(
-            "5", "1", "2026-10-21T12:00:00Z");
+        var pedido = new CriarLicitacaoDto(5, 1m, DateTimeOffset.Parse("2026-10-21T12:00:00Z", CultureInfo.InvariantCulture));
 
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
             _service.CriarAsync(pedido, 7));
@@ -200,8 +159,7 @@ public sealed class LicitacaoServiceTests
             .Setup(transacao => transacao.ObterArtigoAsync(5))
             .ReturnsAsync(artigo);
 
-        var pedido = new CriarLicitacaoDto(
-            "5", "1", "2026-10-21T12:00:00Z");
+        var pedido = new CriarLicitacaoDto(5, 1m, DateTimeOffset.Parse("2026-10-21T12:00:00Z", CultureInfo.InvariantCulture));
 
         await Assert.ThrowsAsync<PedidoInvalidoException>(() =>
             _service.CriarAsync(pedido, 7));
@@ -228,7 +186,7 @@ public sealed class LicitacaoServiceTests
                 0m));
 
         var pedido = new CriarLicitacaoDto(
-            "5", quantidade, "2026-10-21T12:00:00Z");
+            5, decimal.Parse(quantidade, CultureInfo.InvariantCulture), DateTimeOffset.Parse("2026-10-21T12:00:00Z", CultureInfo.InvariantCulture));
 
         await Assert.ThrowsAsync<PedidoInvalidoException>(() =>
             _service.CriarAsync(pedido, 7));
@@ -242,7 +200,7 @@ public sealed class LicitacaoServiceTests
     public async Task CriarAsync_ComPrazoPassadoOuIgualAoAtual_NaoGrava(
         string prazo)
     {
-        var pedido = new CriarLicitacaoDto("5", "1", prazo);
+        var pedido = new CriarLicitacaoDto(5, 1m, DateTimeOffset.Parse(prazo, CultureInfo.InvariantCulture));
 
         await Assert.ThrowsAsync<PedidoInvalidoException>(() =>
             _service.CriarAsync(pedido, 7));
@@ -253,15 +211,12 @@ public sealed class LicitacaoServiceTests
     [Fact]
     public async Task CriarAsync_ComPrazoUmSegundoDepois_Confirma()
     {
-        var pedido = new CriarLicitacaoDto(
-            "5", "0.001", "2026-10-20T12:00:01Z");
+        var pedido = new CriarLicitacaoDto(5, 0.001m, DateTimeOffset.Parse("2026-10-20T12:00:01Z", CultureInfo.InvariantCulture));
 
         var resposta = await _service.CriarAsync(pedido, 7);
 
-        Assert.Equal("0.001", resposta.QuantidadePretendida);
-        Assert.Equal(
-            "2026-10-20T12:00:01.0000000Z",
-            resposta.PrazoSubmissao);
+        Assert.Equal(0.001m, resposta.QuantidadePretendida);
+        Assert.Equal(Agora.AddSeconds(1), resposta.PrazoSubmissao);
 
         _transacao.Verify(
             transacao => transacao.ConfirmarAsync(),
@@ -278,8 +233,7 @@ public sealed class LicitacaoServiceTests
             .Setup(transacao => transacao.ObterArtigoAsync(5))
             .ThrowsAsync(falha);
 
-        var pedido = new CriarLicitacaoDto(
-            "5", "1", "2026-10-21T12:00:00Z");
+        var pedido = new CriarLicitacaoDto(5, 1m, DateTimeOffset.Parse("2026-10-21T12:00:00Z", CultureInfo.InvariantCulture));
 
         var erro = await Assert.ThrowsAsync<InvalidOperationException>(
             () => _service.CriarAsync(pedido, 7));
@@ -300,8 +254,7 @@ public sealed class LicitacaoServiceTests
                 It.IsAny<Licitacao>()))
             .ThrowsAsync(falha);
 
-        var pedido = new CriarLicitacaoDto(
-            "5", "1", "2026-10-21T12:00:00Z");
+        var pedido = new CriarLicitacaoDto(5, 1m, DateTimeOffset.Parse("2026-10-21T12:00:00Z", CultureInfo.InvariantCulture));
 
         var erro = await Assert.ThrowsAsync<InvalidOperationException>(
             () => _service.CriarAsync(pedido, 7));
@@ -327,8 +280,7 @@ public sealed class LicitacaoServiceTests
             .Setup(transacao => transacao.ConfirmarAsync())
             .ThrowsAsync(falha);
 
-        var pedido = new CriarLicitacaoDto(
-            "5", "1", "2026-10-21T12:00:00Z");
+        var pedido = new CriarLicitacaoDto(5, 1m, DateTimeOffset.Parse("2026-10-21T12:00:00Z", CultureInfo.InvariantCulture));
 
         var erro = await Assert.ThrowsAsync<InvalidOperationException>(
             () => _service.CriarAsync(pedido, 7));

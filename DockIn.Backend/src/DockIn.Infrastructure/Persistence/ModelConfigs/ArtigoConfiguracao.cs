@@ -45,7 +45,5 @@ public sealed class ArtigoConfiguracao
             .HasColumnName("ativo")
             .HasDefaultValue(true)
             .IsRequired();
-
-        builder.HasIndex(a => a.Nome);
     }
 }

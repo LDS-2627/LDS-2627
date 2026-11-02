@@ -88,7 +88,7 @@ public sealed class ConsultaExistenciasHttpTests(DockInApiFactory factory) : ICl
             .GetString());
         Assert.Equal("3", primeira.GetProperty("quantidade")
             .GetString());
-        Assert.Equal("1.25", linhas[1]
+        Assert.Equal("1.250", linhas[1]
             .GetProperty("quantidade")
             .GetString());
     }

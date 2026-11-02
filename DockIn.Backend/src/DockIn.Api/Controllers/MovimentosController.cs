@@ -1,4 +1,3 @@
-using DockIn.Api.Contracts;
 using DockIn.Application.DTOs;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Stocks;
@@ -22,30 +21,25 @@ public sealed class MovimentosController : ControllerBase
     }
 
     [HttpPost("entradas")]
-    public async Task<ActionResult<MovimentoResposta>> RegistarEntrada([FromBody] RegistarEntradaStockDto pedido)
+    [ProducesResponseType(typeof(MovimentoStockDto), StatusCodes.Status201Created)]
+    public async Task<ActionResult<MovimentoStockDto>> RegistarEntrada([FromBody] RegistarEntradaStockDto pedido)
     {
         var movimento = await _entradaService.RegistarAsync(pedido);
-        return CreatedAtAction(nameof(Obter), new
-        {
-            id = movimento.OperacaoStockId
-        }, movimento.ToResposta());
+        return CreatedAtAction(nameof(Obter), new { id = movimento.OperacaoStockId }, movimento);
     }
 
     [HttpGet("{id:long}")]
-    [ProducesResponseType(typeof(MovimentoResposta), StatusCodes.Status200OK)]
-    public async Task<ActionResult<MovimentoResposta>> Obter([FromRoute] long id)
+    [ProducesResponseType(typeof(MovimentoStockDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<MovimentoStockDto>> Obter([FromRoute] long id)
     {
-        return Ok((await _entradaService.ObterAsync(id)).ToResposta());
+        return Ok(await _entradaService.ObterAsync(id));
     }
 
     [HttpPost("saidas")]
-    [ProducesResponseType(typeof(MovimentoResposta), StatusCodes.Status201Created)]
-    public async Task<ActionResult<MovimentoResposta>> RegistarSaida([FromBody] RegistarSaidaDto pedido)
+    [ProducesResponseType(typeof(MovimentoStockDto), StatusCodes.Status201Created)]
+    public async Task<ActionResult<MovimentoStockDto>> RegistarSaida([FromBody] RegistarSaidaDto pedido)
     {
         var movimento = await _saidaStock.RegistarSaidaAsync(pedido);
-        return CreatedAtAction(nameof(Obter), new
-        {
-            id = movimento.OperacaoStockId
-        }, movimento.ToResposta());
+        return CreatedAtAction(nameof(Obter), new { id = movimento.OperacaoStockId }, movimento);
     }
 }

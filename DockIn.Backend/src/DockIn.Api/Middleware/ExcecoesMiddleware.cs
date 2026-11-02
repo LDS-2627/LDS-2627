@@ -93,6 +93,8 @@ public sealed class ExcecoesMiddleware(
     {
         return exception switch
         {
+            LicitacaoEncerradaException => (StatusCodes.Status409Conflict, "LICITACAO_ENCERRADA"),
+            PrazoSubmissaoTerminadoException => (StatusCodes.Status409Conflict, "PRAZO_TERMINADO"),
             ConsultaExistenciasInvalidaException => (StatusCodes.Status400BadRequest, "PEDIDO_INVALIDO"),
             LocalizacaoConsultaNaoEncontradaException => (StatusCodes.Status404NotFound, "NAO_ENCONTRADO"),
             DadosConsultaInconsistentesException => (StatusCodes.Status409Conflict, "CONFLITO"),
@@ -102,6 +104,7 @@ public sealed class ExcecoesMiddleware(
             KeyNotFoundException => (StatusCodes.Status404NotFound, "NAO_ENCONTRADO"),
             CodigoLocalizacaoDuplicadoException => (StatusCodes.Status409Conflict, "REFERENCIA_DUPLICADA"),
             LigacaoDuplicadaException => (StatusCodes.Status409Conflict, "REFERENCIA_DUPLICADA"),
+            VersaoStockDivergenteException => (StatusCodes.Status409Conflict, "VERSAO_STOCK_DIVERGENTE"),
             ConflitoException => (StatusCodes.Status409Conflict, "CONFLITO"),
 
             ErroAplicacaoException erro => erro.Tipo switch

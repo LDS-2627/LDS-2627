@@ -65,19 +65,6 @@ public sealed class ArtigoRepository : IArtigoRepository
     }
 
 
-    public async Task<bool> ExisteNomeAsync(
-        string nome,
-        long? excluirId = null)
-    {
-        var nomeNormalizado = nome.Trim().ToLower();
-
-        return await _context.Artigos
-            .AsNoTracking()
-            .AnyAsync(a =>
-                a.Nome.ToLower() == nomeNormalizado &&
-                (!excluirId.HasValue || a.Id != excluirId.Value));
-    }
-
 
     public async Task AtualizarAsync(Artigo artigo)
     {
@@ -93,10 +80,19 @@ public sealed class ArtigoRepository : IArtigoRepository
         return Task.FromResult(unidades);
     }
 
-    public Task<bool> TemReferenciasAsync(long artigoId)
+    public async Task<bool> TemReferenciasAsync(long artigoId)
     {
-        throw new NotImplementedException(
-            "Falta consultar as referências a lotes e itens de licitação do artigo.");
+        if (await _context.Licitacoes.AnyAsync(l => l.ArtigoId == artigoId))
+        {
+            return true;
+        }
+
+        return await TemLotesAsync(artigoId);
+    }
+
+    public async Task<bool> TemLotesAsync(long artigoId)
+    {
+        return await _context.Lotes.AnyAsync(lote => lote.ArtigoId == artigoId);
     }
 
     public Task<Artigo?> ObterComBloqueioAsync(long id)

@@ -6,7 +6,7 @@ namespace DockIn.Application.Interfaces;
 
 public interface IConsultaStockBaixoRepository
 {
-    Task<PaginaDto<StockBaixoResultado>> ConsultarAsync(
+    Task<Pagina<StockBaixoResultado>> ConsultarAsync(
         DateOnly dataReferencia, FiltroStockBaixoDto filtro,
         CancellationToken cancellationToken = default);
 }

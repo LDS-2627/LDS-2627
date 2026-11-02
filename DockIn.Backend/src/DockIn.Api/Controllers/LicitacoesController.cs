@@ -9,6 +9,7 @@ namespace DockIn.Api.Controllers;
 
 [ApiController]
 [Route("licitacoes")]
+[Authorize("GestorWeb")]
 [Produces("application/json")]
 public sealed class LicitacoesController : ControllerBase
 {
@@ -20,7 +21,6 @@ public sealed class LicitacoesController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Policy = "CriarLicitacao")]
     public async Task<ActionResult<LicitacaoDto>> CriarAsync(
         [FromBody] CriarLicitacaoDto pedido)
     {
@@ -45,5 +45,19 @@ public sealed class LicitacoesController : ControllerBase
         return StatusCode(
             StatusCodes.Status201Created,
             licitacao);
+    }
+
+    [HttpGet("{id}")]
+    public async Task<ActionResult<LicitacaoDto>> ObterAsync(long id)
+    {
+        return Ok(await _service.ObterAsync(id));
+    }
+
+    [HttpPost("{id}/encerramento")]
+    public async Task<ActionResult<LicitacaoDto>> EncerrarAsync(
+        long id,
+        [FromBody] EncerrarLicitacaoDto pedido)
+    {
+        return Ok(await _service.EncerrarAsync(id, pedido));
     }
 }

@@ -1,9 +1,40 @@
 using DockIn.Domain.Enums;
+using DockIn.Domain.Exceptions;
 
 namespace DockIn.Domain.Models;
 
 public sealed class Licitacao
 {
+    public bool PodeReceberProposta(DateTimeOffset agora)
+    {
+        return Estado == EstadoLicitacao.Aberto
+               && agora < PrazoSubmissao;
+    }
+
+    public Proposta ReceberProposta(
+        long licitadorId,
+        decimal valorTotal,
+        int prazoEntregaDias,
+        DateTimeOffset agora)
+    {
+        if (Estado != EstadoLicitacao.Aberto)
+        {
+            throw new LicitacaoEncerradaException();
+        }
+
+        if (!PodeReceberProposta(agora))
+        {
+            throw new PrazoSubmissaoTerminadoException();
+        }
+
+        return Proposta.Criar(
+            Id,
+            licitadorId,
+            valorTotal,
+            prazoEntregaDias,
+            agora);
+    }
+
     public long Id { get; private set; }
 
     public long ArtigoId { get; private set; }
@@ -17,6 +48,14 @@ public sealed class Licitacao
     public DateTimeOffset PrazoSubmissao { get; private set; }
 
     public EstadoLicitacao Estado { get; private set; }
+
+    public long? EncerradaPorId { get; private set; }
+
+    public DateTimeOffset? DataEncerramento { get; private set; }
+
+    public string? JustificacaoEncerramento { get; private set; }
+
+    public long? PropostaSelecionadaId { get; private set; }
 
     private Licitacao()
     {
@@ -71,5 +110,34 @@ public sealed class Licitacao
             PrazoSubmissao = prazoSubmissao.ToUniversalTime(),
             Estado = EstadoLicitacao.Aberto
         };
+    }
+
+    public void Encerrar(Proposta? proposta, string justificacao, long gestorId, DateTimeOffset agora)
+    {
+        if (Estado != EstadoLicitacao.Aberto)
+        {
+            throw new DomainException("Apenas licitações abertas podem ser encerradas");
+        }
+
+        if (string.IsNullOrWhiteSpace(justificacao))
+        {
+            throw new DomainException("Justificação inválida");
+        }
+
+        if (proposta != null && proposta.LicitacaoId != Id)
+        {
+            throw new DomainException("A proposta não pertence a esta licitação");
+        }
+
+        if (agora < DataCriacao)
+        {
+            throw new DomainException("A data de encerramento não pode ser anterior à data de criação");
+        }
+
+        Estado = EstadoLicitacao.Encerrado;
+        EncerradaPorId = gestorId;
+        JustificacaoEncerramento = justificacao;
+        DataEncerramento = agora.ToUniversalTime();
+        PropostaSelecionadaId = proposta?.Id;
     }
 }

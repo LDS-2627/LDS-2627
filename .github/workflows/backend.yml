@@ -1,0 +1,167 @@
+# Equivalent to .gitlab-ci.yml (I039): build -> analysis -> test -> quality -> package.
+name: Backend CI
+
+on:
+  push:
+    branches: [development, master, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+
+defaults:
+  run:
+    shell: bash
+    working-directory: DockIn.Backend
+
+jobs:
+  build:
+    name: backend:build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/backend-setup
+        with:
+          evidence-name: build
+      - run: dotnet build DockIn.Backend.sln --configuration Release --no-restore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-build-${{ github.sha }}
+          retention-days: 30
+          path: ci-results/metadata/
+
+  format:
+    name: backend:format
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/backend-setup
+        with:
+          evidence-name: format
+      - run: |
+          test -f .editorconfig || { echo 'Falta DockIn.Backend/.editorconfig'; exit 1; }
+          dotnet format DockIn.Backend.sln --verify-no-changes --no-restore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-format-${{ github.sha }}
+          retention-days: 30
+          path: ci-results/metadata/
+
+  tests:
+    name: backend:${{ matrix.group }}-tests
+    needs: format
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: unit
+            projects: >-
+              tests/DockIn.Domain.UnitTests/DockIn.Domain.UnitTests.csproj
+              tests/DockIn.Application.UnitTests/DockIn.Application.UnitTests.csproj
+          - group: integration
+            projects: >-
+              tests/DockIn.Infrastructure.IntegrationTests/DockIn.Infrastructure.IntegrationTests.csproj
+              tests/DockIn.Api.IntegrationTests/DockIn.Api.IntegrationTests.csproj
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/backend-setup
+        with:
+          evidence-name: tests-${{ matrix.group }}
+      - name: Executar testes e recolher cobertura
+        env:
+          TEST_GROUP: ${{ matrix.group }}
+          TEST_PROJECTS: ${{ matrix.projects }}
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/backend-tests.sh"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-tests-${{ matrix.group }}-${{ github.sha }}
+          retention-days: 30
+          path: |
+            ci-results/${{ matrix.group }}/
+            ci-results/metadata/
+
+  coverage:
+    name: backend:coverage (${{ matrix.group }})
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: unit
+            minimum: '80'
+            assemblies: '+DockIn.Domain;+DockIn.Application'
+          - group: integration
+            minimum: '30'
+            assemblies: '+DockIn.Infrastructure;+DockIn.Api'
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/backend-setup
+        with:
+          evidence-name: coverage-${{ matrix.group }}
+          restore: 'false'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: backend-tests-*-${{ github.sha }}
+          path: ci-results
+          merge-multiple: true
+      - name: Verificar limite de cobertura
+        env:
+          TEST_GROUP: ${{ matrix.group }}
+          MIN_COVERAGE: ${{ matrix.minimum }}
+          COVERAGE_ASSEMBLY_FILTERS: ${{ matrix.assemblies }}
+        run: |
+          dotnet tool install dotnet-reportgenerator-globaltool --tool-path "$GITHUB_WORKSPACE/.ci-tools" --version 5.5.11
+          "$GITHUB_WORKSPACE/.ci-tools/reportgenerator" \
+            "-reports:$GITHUB_WORKSPACE/ci-results/$TEST_GROUP/raw/*.cobertura.xml" \
+            "-targetdir:$GITHUB_WORKSPACE/ci-results/coverage-$TEST_GROUP" \
+            "-assemblyfilters:$COVERAGE_ASSEMBLY_FILTERS" \
+            "-reporttypes:Html;Cobertura;TextSummary" \
+            "--minimumCoverageThresholds:lineCoverage=$MIN_COVERAGE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-coverage-${{ matrix.group }}-${{ github.sha }}
+          retention-days: 30
+          path: |
+            ci-results/coverage-${{ matrix.group }}/
+            ci-results/metadata/
+
+  publish:
+    name: backend:publish
+    needs: coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/backend-setup
+        with:
+          evidence-name: publish
+      - run: |
+          dotnet publish src/DockIn.Api/DockIn.Api.csproj --configuration Release --no-restore --output "$GITHUB_WORKSPACE/ci-publish/backend"
+          printf '%s\n' "$GITHUB_SHA" > "$GITHUB_WORKSPACE/ci-publish/backend/commit.txt"
+          cp "$GITHUB_WORKSPACE/ci-results/metadata/publish.txt" "$GITHUB_WORKSPACE/ci-publish/backend/execution.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-publish-${{ github.sha }}
+          retention-days: 30
+          path: |
+            ci-publish/backend/
+            ci-results/metadata/
