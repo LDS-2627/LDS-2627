@@ -30,7 +30,13 @@ public interface IInventarioRepository
     /// </summary>
     Task<OperacaoStock?> ObterMovimentoAsync(long movimentoId, long utilizadorId);
 
+    /// <summary>
+    /// Regista um lote novo; fica gravado no próximo GuardarAsync, junto com a existência e o movimento.
+    /// </summary>
+    void AdicionarLote(Lote lote);
+
     void AdicionarMovimento(OperacaoStock movimento);
+
     /// <summary>
     /// Grava, num único commit, todas as alterações pendentes.
     /// </summary>

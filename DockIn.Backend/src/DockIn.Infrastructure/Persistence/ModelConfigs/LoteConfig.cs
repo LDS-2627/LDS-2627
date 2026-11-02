@@ -27,7 +27,7 @@ public sealed class LoteConfig : IEntityTypeConfiguration<Lote>
             .HasForeignKey(lote => lote.ArmazemId)
             .OnDelete(DeleteBehavior.NoAction);
 
-        builder.HasOne<Artigo>()
+        builder.HasOne(lote => lote.Artigo)
             .WithMany()
             .HasForeignKey(lote => lote.ArtigoId)
             .HasConstraintName("lote_artigo_id_fkey")

@@ -6,6 +6,7 @@ using DockIn.Application.DTOs;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Interfaces.Stocks;
+using DockIn.Application.Models;
 using DockIn.Application.Models.Consultas;
 using DockIn.Domain.Entidades;
 using DockIn.Domain.Enums;
@@ -60,11 +61,11 @@ public sealed class DockInApiFactory : WebApplicationFactory<Program>
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IArtigoService>();
-            services.AddScoped<IArtigoService>(
-                _ => ArtigoServiceMock.Object);
+            services.AddScoped<IArtigoService>(_ => ArtigoServiceMock.Object);
 
-            services.RemoveAll<IConsultaExistenciasRepository>();
-            services.AddSingleton(CriarConsultaExistenciasMock().Object);
+            services.RemoveAll<IConsultaInventario>();
+            services.AddSingleton(CriarConsultaExistenciasMock()
+                .Object);
             services.RemoveAll<ILocalizacaoRepository>();
             services.AddSingleton(LocalizacaoRepositoryMock.Object);
             services.RemoveAll<ILigacaoRepository>();
@@ -80,8 +81,10 @@ public sealed class DockInApiFactory : WebApplicationFactory<Program>
             // Só a persistência é substituída; login, hashing, JWT, sessão e eventos são reais da I020.
             var hasher = new PalavraPasseService();
             var users = new Dictionary<string, Utilizador>();
-            var perfis = new[] { Perfil.GestorStock, Perfil.GestorStock, Perfil.Operador, Perfil.Administrador, Perfil.Licitador };
-            var nomes = new[] { "gestor-web", "gestor-mobile", "operador-mobile", "administrador-web", "licitador-web" };
+            var perfis = new[]
+                { Perfil.GestorStock, Perfil.GestorStock, Perfil.Operador, Perfil.Administrador, Perfil.Licitador };
+            var nomes = new[]
+                { "gestor-web", "gestor-mobile", "operador-mobile", "administrador-web", "licitador-web" };
             for (var i = 0; i < nomes.Length; i++)
             {
                 var user = Utilizador.Criar(nomes[i], nomes[i] + "@dockin.test", perfis[i]);
@@ -100,7 +103,7 @@ public sealed class DockInApiFactory : WebApplicationFactory<Program>
         });
     }
 
-    private static Mock<IConsultaExistenciasRepository> CriarConsultaExistenciasMock()
+    private static Mock<IConsultaInventario> CriarConsultaExistenciasMock()
     {
         IdentificacaoConsultaDto[] localizacoes =
         [
@@ -109,22 +112,26 @@ public sealed class DockInApiFactory : WebApplicationFactory<Program>
             new(103, 10, "C", "Piso", true),
             new(104, 10, "D", "Zona", true)
         ];
-        ExistenciaConsulta[] existencias =
+        (long LocalizacaoId, ExistenciaResultado Existencia)[] existencias =
         [
-            new(9007199254740993, 101, 100, "Caixas", true, 200, "L1", null, 3m, "Unidade", 9007199254740993),
-            new(2, 101, 101, "Farinha", true, 201, "L2", null, 1.250m, "Quilograma", 0),
-            new(3, 102, 100, "Caixas", true, 200, "L1", null, 0m, "Unidade", 0)
+            (101, new(9007199254740993, 100, "Caixas", true, 200, "L1", null, 3m, false, "Unidade", 9007199254740993)),
+            (101, new(2, 101, "Farinha", true, 201, "L2", null, 1.250m, false, "Quilograma", 0)),
+            (102, new(3, 100, "Caixas", true, 200, "L1", null, 0m, false, "Unidade", 0))
         ];
         (long A, long B)[] ligacoes = [(101, 102), (102, 103)];
 
-        var mock = new Mock<IConsultaExistenciasRepository>();
+        var mock = new Mock<IConsultaInventario>();
         mock.Setup(r => r.ObterLocalizacaoAsync(It.IsAny<long>()))
             .ReturnsAsync((long id) => localizacoes.SingleOrDefault(l => l.LocalizacaoId == id));
-        mock.Setup(r => r.ObterExistenciasAsync(It.IsAny<long>()))
-            .ReturnsAsync((long id) => existencias.Where(e => e.LocalizacaoId == id).ToArray());
+        mock.Setup(r => r.ObterExistenciasAsync(It.IsAny<long>(), It.IsAny<DateOnly>()))
+            .ReturnsAsync((long id, DateOnly _) => existencias.Where(e => e.LocalizacaoId == id)
+                .Select(e => e.Existencia)
+                .ToArray());
         mock.Setup(r => r.ObterAdjacentesAsync(It.IsAny<long>(), 10))
             .ReturnsAsync((long id, long _) => ligacoes.Where(l => l.A == id || l.B == id)
-                .Select(l => l.A == id ? l.B : l.A).Order().ToArray());
+                .Select(l => l.A == id ? l.B : l.A)
+                .Order()
+                .ToArray());
         return mock;
     }
 
@@ -155,7 +162,7 @@ public sealed class DockInApiFactory : WebApplicationFactory<Program>
         });
         response.EnsureSuccessStatusCode();
         var sessao = await response.Content.ReadFromJsonAsync<SessaoRespostaDTO>()
-            ?? throw new InvalidOperationException("Login de teste sem resposta.");
+                     ?? throw new InvalidOperationException("Login de teste sem resposta.");
         if (cenario == "revogado")
         {
             client.DefaultRequestHeaders.Authorization = new("Bearer", sessao.AccessToken);

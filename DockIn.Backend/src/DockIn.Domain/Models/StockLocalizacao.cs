@@ -14,16 +14,22 @@ public class StockLocalizacao
 
     public long Versao { get; private set; }
 
+    public Lote Lote { get; private set; } = null!;
+
+    public Localizacao Localizacao { get; private set; } = null!;
+
     private StockLocalizacao()
     {
     }
 
-    public static StockLocalizacao CriarVazio(long localizacaoId, long loteId)
+    public static StockLocalizacao CriarVazio(Localizacao localizacao, Lote lote)
     {
         return new StockLocalizacao
         {
-            LocalizacaoId = localizacaoId,
-            LoteId = loteId
+            LocalizacaoId = localizacao.Id,
+            Localizacao = localizacao,
+            LoteId = lote.Id,
+            Lote = lote
         };
     }
 
@@ -120,7 +126,7 @@ public class StockLocalizacao
         long utilizadorId,
         DateTimeOffset agora)
     {
-        var operacao = OperacaoStock.Criar(Id, utilizadorId, tipo, quantidadeResultante, justificacao, agora);
+        var operacao = OperacaoStock.Criar(this, utilizadorId, tipo, quantidadeResultante, justificacao, agora);
         Quantidade = quantidadeResultante;
         AvancarVersao();
 

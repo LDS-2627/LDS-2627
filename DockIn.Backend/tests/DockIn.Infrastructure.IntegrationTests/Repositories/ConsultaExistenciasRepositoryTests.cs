@@ -12,7 +12,7 @@ public sealed class ConsultaExistenciasRepositoryTests(ConsultaExistenciasFixtur
     public async Task LeArtigosELotesPersistidosSemMisturarUnidades()
     {
         await using var context = fixture.CreateContext();
-        var service = new ConsultaExistenciasService(new ConsultaExistenciasRepository(context), new AutorizacaoTeste());
+        var service = new ConsultaExistenciasService(new ConsultaInventario(context), new AutorizacaoTeste(), TimeProvider.System);
         var resultado = await service.ConsultarAsync(101);
         Assert.True(resultado.TemStock);
         Assert.Equal(3, resultado.Existencias.Count);
@@ -28,7 +28,7 @@ public sealed class ConsultaExistenciasRepositoryTests(ConsultaExistenciasFixtur
     public async Task PreservaZeroInatividadeEAusenciaDeRegistos()
     {
         await using var context = fixture.CreateContext();
-        var service = new ConsultaExistenciasService(new ConsultaExistenciasRepository(context), new AutorizacaoTeste());
+        var service = new ConsultaExistenciasService(new ConsultaInventario(context), new AutorizacaoTeste(), TimeProvider.System);
         var zero = await service.ConsultarAsync(102);
         Assert.False(zero.Ativa);
         Assert.False(zero.TemStock);
@@ -44,7 +44,7 @@ public sealed class ConsultaExistenciasRepositoryTests(ConsultaExistenciasFixtur
     public async Task AdjacenciasPersistidasSaoDiretasBidirecionaisEIsoladasPorArmazem()
     {
         await using var context = fixture.CreateContext();
-        var repo = new ConsultaExistenciasRepository(context);
+        var repo = new ConsultaInventario(context);
         Assert.Equal(new long[] { 102 }, await repo.ObterAdjacentesAsync(101, 10));
         Assert.Equal(new long[] { 101, 103 }, await repo.ObterAdjacentesAsync(102, 10));
         Assert.Empty(await repo.ObterAdjacentesAsync(101, 20));
@@ -55,6 +55,7 @@ public sealed class ConsultaExistenciasRepositoryTests(ConsultaExistenciasFixtur
     {
         public void ExigirGestaoUtilizadores() => throw new NotSupportedException();
         public void ExigirConsultaExistencias() { }
+        public void ExigirPesquisaInventario() => throw new NotSupportedException();
         public void ExigirAlocacaoStock() => throw new NotSupportedException();
         public long ExigirOperadorMobile() => throw new NotSupportedException();
     }

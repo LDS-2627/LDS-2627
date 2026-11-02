@@ -56,7 +56,7 @@ public sealed class InventarioRepositoryTests(PostgreSqlFixture fixture)
 
         await context.SaveChangesAsync();
 
-        var stock = StockLocalizacao.CriarVazio(origem.Id, lote.Id);
+        var stock = StockLocalizacao.CriarVazio(origem, lote);
         context.Add(stock);
         await context.SaveChangesAsync();
 
@@ -221,5 +221,72 @@ public sealed class InventarioRepositoryTests(PostgreSqlFixture fixture)
         Assert.Equal(1, destinoGravado.Versao);
         Assert.Empty(await verificacao.Set<OperacaoStock>()
             .ToListAsync());
+    }
+
+    [Fact]
+    public async Task GuardarAsync_EntradaComLoteNovo_GravaLoteExistenciaEMovimentoJuntos()
+    {
+        await using var context = _fixture.CreateContext();
+        var repositorio = new InventarioRepository(context);
+        var artigo = await repositorio.ObterArtigoAsync(_artigoId);
+        var armazem = await repositorio.ObterArmazemAsync(_armazemId);
+        var destino = await repositorio.ObterLocalizacaoAsync(_destinoId);
+
+        // Nada disto tem Id antes de gravar: as navegações é que ligam o lote, a existência e o movimento.
+        var lote = Lote.Criar(artigo!, armazem!, "L-NOVO", null, Hoje);
+        repositorio.AdicionarLote(lote);
+        var stock = await repositorio.GarantirStockComQuantidadeZeroAsync(destino!, lote);
+        var movimento = stock.RegistarEntrada(25m, lote, artigo!, _utilizadorId, Agora);
+        repositorio.AdicionarMovimento(movimento);
+        await repositorio.GuardarAsync();
+
+        await using var verificacao = _fixture.CreateContext();
+        var loteGravado = await verificacao.Lotes.AsNoTracking()
+            .SingleAsync(l => l.Referencia == "L-NOVO");
+        var stockGravado = await verificacao.StocksLocalizacao.AsNoTracking()
+            .SingleAsync(s => s.LoteId == loteGravado.Id);
+        var registo = await verificacao.Set<OperacaoStock>()
+            .AsNoTracking()
+            .SingleAsync();
+
+        Assert.Equal(_destinoId, stockGravado.LocalizacaoId);
+        Assert.Equal(25m, stockGravado.Quantidade);
+        Assert.Equal(1, stockGravado.Versao);
+        Assert.Equal(stockGravado.Id, registo.StockLocalizacaoId);
+        Assert.Equal(TipoOperacaoStock.Entrada, registo.Tipo);
+        Assert.Equal(25m, registo.QuantidadeResultante);
+    }
+
+    [Fact]
+    public async Task GuardarAsync_ReferenciaDeLoteRepetida_DaConflito()
+    {
+        await using var context = _fixture.CreateContext();
+        var repositorio = new InventarioRepository(context);
+        var artigo = await repositorio.ObterArtigoAsync(_artigoId);
+        var armazem = await repositorio.ObterArmazemAsync(_armazemId);
+
+        // "L-001" já existe neste artigo, criado em CriarDadosAsync.
+        repositorio.AdicionarLote(Lote.Criar(artigo!, armazem!, "L-001", null, Hoje));
+
+        var erro = await Assert.ThrowsAsync<ConflitoException>(() => repositorio.GuardarAsync());
+
+        Assert.Equal("Referência já existente neste artigo; utilize loteId.", erro.Message);
+    }
+
+    [Fact]
+    public async Task ObterMovimentoAsync_SoDevolveOMovimentoAoSeuAutor()
+    {
+        await using var context = _fixture.CreateContext();
+        var repositorio = new InventarioRepository(context);
+        var (stock, lote, artigo) = await CarregarOrigemAsync(repositorio);
+        var movimento = stock.RegistarSaida(10m, lote, artigo, _utilizadorId, Agora);
+        repositorio.AdicionarMovimento(movimento);
+        await repositorio.GuardarAsync();
+
+        await using var verificacao = _fixture.CreateContext();
+        var consulta = new InventarioRepository(verificacao);
+
+        Assert.NotNull(await consulta.ObterMovimentoAsync(movimento.Id, _utilizadorId));
+        Assert.Null(await consulta.ObterMovimentoAsync(movimento.Id, _utilizadorId + 1));
     }
 }

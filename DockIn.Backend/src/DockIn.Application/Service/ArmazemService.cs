@@ -3,6 +3,7 @@ using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Armazem;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Mappers;
 using DockIn.Domain.Exceptions;
 using DockIn.Domain.Models;
@@ -117,13 +118,12 @@ public sealed class ArmazemService : IArmazemService
         return armazem.ParaDto();
     }
 
-    public async Task<PaginaDto<ArmazemDto>> ListarAsync(
-        FiltroArmazensDto filtro)
+    public async Task<Pagina<ArmazemDto>> ListarAsync(FiltroArmazensDto filtro)
     {
         ArgumentNullException.ThrowIfNull(filtro);
 
         if (filtro.NumeroPagina < 1 ||
-        filtro.TamanhoPagina is < 1 or > 100)
+            filtro.TamanhoPagina is < 1 or > 100)
         {
             throw new ErroAplicacaoException(
                 TipoErroAplicacao.PedidoInvalido,
@@ -147,7 +147,7 @@ public sealed class ArmazemService : IArmazemService
             .Select(armazem => armazem.ParaDto())
             .ToArray();
 
-        return new PaginaDto<ArmazemDto>(
+        return new Pagina<ArmazemDto>(
             armazens,
             filtro.NumeroPagina,
             filtro.TamanhoPagina,
