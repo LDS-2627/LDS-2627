@@ -1,40 +1,9 @@
 using DockIn.Domain.Enums;
-using DockIn.Domain.Exceptions;
 
 namespace DockIn.Domain.Models;
 
 public sealed class Licitacao
 {
-    public bool PodeReceberProposta(DateTimeOffset agora)
-    {
-        return Estado == EstadoLicitacao.Aberto
-               && agora < PrazoSubmissao;
-    }
-
-    public Proposta ReceberProposta(
-        long licitadorId,
-        decimal valorTotal,
-        int prazoEntregaDias,
-        DateTimeOffset agora)
-    {
-        if (Estado != EstadoLicitacao.Aberto)
-        {
-            throw new LicitacaoEncerradaException();
-        }
-
-        if (!PodeReceberProposta(agora))
-        {
-            throw new PrazoSubmissaoTerminadoException();
-        }
-
-        return Proposta.Criar(
-            Id,
-            licitadorId,
-            valorTotal,
-            prazoEntregaDias,
-            agora);
-    }
-
     public long Id { get; private set; }
 
     public long ArtigoId { get; private set; }
@@ -48,17 +17,6 @@ public sealed class Licitacao
     public DateTimeOffset PrazoSubmissao { get; private set; }
 
     public EstadoLicitacao Estado { get; private set; }
-
-    public long? EncerradaPor { get; private set; }
-
-    public DateTimeOffset? DataEncerramento { get; private set; }
-
-    public string? JustificacaoEncerramento { get; private set; }
-
-    public long PropostaId { get; private set; }
-
-    public Proposta Proposta { get; private set; }
-
 
     private Licitacao()
     {

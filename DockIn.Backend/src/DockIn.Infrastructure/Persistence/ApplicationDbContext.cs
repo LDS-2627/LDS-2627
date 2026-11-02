@@ -12,7 +12,6 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     public DbSet<Artigo> Artigos => Set<Artigo>();
     public DbSet<Licitacao> Licitacoes => Set<Licitacao>();
-    public DbSet<Proposta> Propostas => Set<Proposta>();
 
     public DbSet<Localizacao> Localizacoes => Set<Localizacao>();
 
