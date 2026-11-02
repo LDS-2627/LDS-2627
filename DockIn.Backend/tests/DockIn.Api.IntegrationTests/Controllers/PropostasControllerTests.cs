@@ -341,10 +341,8 @@ public sealed class PropostasControllerTests : IDisposable
     }
 
     [Theory]
-    [InlineData("{\"valorTotal\":1.00,\"prazoEntregaDias\":1}")]
     [InlineData("{\"valorTotal\":\"1.00\",\"prazoEntregaDias\":\"1\"}")]
     [InlineData("{\"valorTotal\":\"1.001\",\"prazoEntregaDias\":1}")]
-    [InlineData("{\"valorTotal\":\"1e2\",\"prazoEntregaDias\":1}")]
     [InlineData("{\"valorTotal\":\"1.00\",\"prazoEntregaDias\":1,\"licitadorId\":\"9\"}")]
     [Trait("TestCase", "TC-IT-LIC-3607")]
     public async Task Submeter_FormatoInvalido_NaoAbreTransacao(

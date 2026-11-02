@@ -142,15 +142,13 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_artigo");
 
-                    b.HasIndex("Nome")
-                        .HasDatabaseName("ix_artigo_nome");
-
                     b.ToTable("artigo", "public");
                 });
 
             modelBuilder.Entity("DockIn.Domain.Models.Licitacao", b =>
                 {
                     b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("bigint")
                         .HasColumnName("id");
 
@@ -201,18 +199,6 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_licitacao");
 
-                    b.HasIndex("ArtigoId")
-                        .HasDatabaseName("ix_licitacao_artigo_id");
-
-                    b.HasIndex("CriadaPorId")
-                        .HasDatabaseName("ix_licitacao_criada_por_id");
-
-                    b.HasIndex("EncerradaPorId")
-                        .HasDatabaseName("ix_licitacao_encerrada_por_id");
-
-                    b.HasIndex("PropostaSelecionadaId", "Id")
-                        .HasDatabaseName("ix_licitacao_proposta_selecionada_id_id");
-
                     b.ToTable("licitacao", "public", t =>
                         {
                             t.HasCheckConstraint("ck_licitacao_estado", "estado IN ('Aberto', 'Encerrado')");
@@ -239,12 +225,6 @@ namespace DockIn.Infrastructure.Persistence.Migrations
 
                     b.HasKey("LocalizacaoAId", "LocalizacaoBId")
                         .HasName("pk_ligacao_localizacao");
-
-                    b.HasIndex("LocalizacaoAId", "ArmazemId")
-                        .HasDatabaseName("ix_ligacao_localizacao_localizacao_a_id_armazem_id");
-
-                    b.HasIndex("LocalizacaoBId", "ArmazemId")
-                        .HasDatabaseName("ix_ligacao_localizacao_localizacao_b_id_armazem_id");
 
                     b.ToTable("ligacao_localizacao", "public", t =>
                         {
@@ -330,9 +310,6 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                     b.HasAlternateKey("ArtigoId", "Referencia")
                         .HasName("ux_lote_artigo_referencia");
 
-                    b.HasIndex("ArmazemId")
-                        .HasDatabaseName("ix_lote_armazem_id");
-
                     b.ToTable("lote", "public", t =>
                         {
                             t.HasCheckConstraint("lote_referencia_check", "length(btrim(referencia)) > 0");
@@ -378,12 +355,6 @@ namespace DockIn.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("operacao_stock_pkey");
 
-                    b.HasIndex("StockLocalizacaoId")
-                        .HasDatabaseName("ix_operacao_stock_stock_localizacao_id");
-
-                    b.HasIndex("UtilizadorId")
-                        .HasDatabaseName("ix_operacao_stock_utilizador");
-
                     b.ToTable("operacao_stock", "public", t =>
                         {
                             t.HasCheckConstraint("operacao_stock_quantidade_resultante_check", "quantidade_resultante >= 0");
@@ -425,12 +396,6 @@ namespace DockIn.Infrastructure.Persistence.Migrations
 
                     b.HasAlternateKey("Id", "LicitacaoId")
                         .HasName("ak_propostas_id_licitacao_id");
-
-                    b.HasIndex("LicitacaoId", "DataSubmissao", "Id")
-                        .HasDatabaseName("ix_proposta_licitacao_id_data_submissao_id");
-
-                    b.HasIndex("LicitadorId", "DataSubmissao", "Id")
-                        .HasDatabaseName("ix_proposta_licitador_id_data_submissao_id");
 
                     b.ToTable("proposta", "public", t =>
                         {
@@ -474,9 +439,6 @@ namespace DockIn.Infrastructure.Persistence.Migrations
 
                     b.HasAlternateKey("LocalizacaoId", "LoteId")
                         .HasName("ux_stock_localizacao_lote");
-
-                    b.HasIndex("LoteId")
-                        .HasDatabaseName("ix_stock_localizacao_lote_id");
 
                     b.ToTable("stock_localizacao", "public", t =>
                         {

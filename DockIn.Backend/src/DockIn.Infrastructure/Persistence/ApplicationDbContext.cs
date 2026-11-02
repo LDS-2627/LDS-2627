@@ -1,6 +1,7 @@
 using DockIn.Domain.Entidades;
 using DockIn.Domain.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 
 namespace DockIn.Infrastructure.Persistence;
 
@@ -21,6 +22,12 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<Lote> Lotes => Set<Lote>();
 
     public DbSet<StockLocalizacao> StocksLocalizacao => Set<StockLocalizacao>();
+
+    // O modelo de dados só prevê os índices das PKs e UQs.
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Conventions.Remove(typeof(ForeignKeyIndexConvention));
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -119,21 +119,6 @@ public class ArtigoRepositoryTests(PostgreSqlFixture fixture)
     }
 
     [Fact]
-    public async Task CT_ART_05_ExisteNome_DetetaDuplicado()
-    {
-        // Arrange
-        await _repository.AdicionarAsync(
-            CriarArtigo("Parafuso"));
-
-        // Act
-        var resultado = await _repository.ExisteNomeAsync(
-            "parafuso");
-
-        // Assert
-        Assert.True(resultado);
-    }
-
-    [Fact]
     public async Task AtualizarEstado_PreservaRegisto()
     {
         // Arrange
@@ -203,6 +188,40 @@ public class ArtigoRepositoryTests(PostgreSqlFixture fixture)
 
         // Assert
         Assert.True(temReferencias);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-IT-ART-103")]
+    [Trait("Area", "ART")]
+    public async Task TemLotesAsync_QuandoArtigoSoTemLicitacao_DeveDevolverFalse()
+    {
+        // Arrange
+        var artigo = CriarArtigo("Só com licitação");
+        await _repository.AdicionarAsync(artigo);
+        await CriarLicitacaoAsync(artigo);
+
+        // Act
+        var temLotes = await _repository.TemLotesAsync(artigo.Id);
+
+        // Assert
+        Assert.False(temLotes);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-IT-ART-104")]
+    [Trait("Area", "ART")]
+    public async Task TemLotesAsync_QuandoArtigoTemLote_DeveDevolverTrue()
+    {
+        // Arrange
+        var artigo = CriarArtigo("Com lote");
+        await _repository.AdicionarAsync(artigo);
+        await CriarLoteAsync(artigo);
+
+        // Act
+        var temLotes = await _repository.TemLotesAsync(artigo.Id);
+
+        // Assert
+        Assert.True(temLotes);
     }
 
     [Fact]

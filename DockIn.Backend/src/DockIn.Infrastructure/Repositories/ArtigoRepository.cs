@@ -65,19 +65,6 @@ public sealed class ArtigoRepository : IArtigoRepository
     }
 
 
-    public async Task<bool> ExisteNomeAsync(
-        string nome,
-        long? excluirId = null)
-    {
-        var nomeNormalizado = nome.Trim().ToLower();
-
-        return await _context.Artigos
-            .AsNoTracking()
-            .AnyAsync(a =>
-                a.Nome.ToLower() == nomeNormalizado &&
-                (!excluirId.HasValue || a.Id != excluirId.Value));
-    }
-
 
     public async Task AtualizarAsync(Artigo artigo)
     {
@@ -100,6 +87,11 @@ public sealed class ArtigoRepository : IArtigoRepository
             return true;
         }
 
+        return await TemLotesAsync(artigoId);
+    }
+
+    public async Task<bool> TemLotesAsync(long artigoId)
+    {
         return await _context.Lotes.AnyAsync(lote => lote.ArtigoId == artigoId);
     }
 

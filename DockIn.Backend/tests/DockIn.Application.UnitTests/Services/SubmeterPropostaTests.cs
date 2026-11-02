@@ -17,14 +17,12 @@ public sealed class SubmeterPropostaTests
     private readonly Mock<ILicitacaoRepository> _repository = new(MockBehavior.Strict);
     private readonly Mock<ITransacaoLicitacao> _transacao = new(MockBehavior.Strict);
     private readonly Mock<IAutorizacao> _autorizacao = new(MockBehavior.Strict);
-    private readonly IdentidadeUtilizador _identidade = new(9, Perfil.Licitador, Plataforma.Web);
 
     private SubmeterProposta CriarServico(DateTimeOffset agora, EstadoLicitacao estado = EstadoLicitacao.Aberto)
     {
         var licitacao = Licitacao.Criar(5, UnidadeMedida.Quilograma, 10m, 7,
             Prazo.AddDays(-1), Prazo).ComId(42).Com(nameof(Licitacao.Estado), estado);
-        _autorizacao.Setup(a => a.ExigirAsync(_identidade, OperacaoAutorizada.SubmeterProposta, 42))
-            .Returns(Task.CompletedTask);
+        _autorizacao.Setup(a => a.ExigirLicitador()).Returns(9);
         _repository.Setup(r => r.IniciarAsync()).ReturnsAsync(_transacao.Object);
         _transacao.Setup(t => t.ObterLicitacaoComBloqueioAsync(42)).ReturnsAsync(licitacao);
         _transacao.Setup(t => t.AdicionarPropostaAsync(It.IsAny<Proposta>())).Returns(Task.CompletedTask);
@@ -42,9 +40,9 @@ public sealed class SubmeterPropostaTests
         var service = CriarServico(agora);
         var pedido = new SubmeterPropostaPedido(42, 4850.00m, 15);
         // Act
-        var resposta = await service.ExecutarAsync(pedido, _identidade);
+        var resposta = await service.ExecutarAsync(pedido);
         // Assert
-        _autorizacao.Verify(a => a.ExigirAsync(_identidade, OperacaoAutorizada.SubmeterProposta, 42), Times.Once);
+        _autorizacao.Verify(a => a.ExigirLicitador(), Times.Once);
         _transacao.Verify(t => t.AdicionarPropostaAsync(It.Is<Proposta>(p =>
             p.LicitacaoId == 42 && p.LicitadorId == 9 && p.ValorTotal == 4850m &&
             p.PrazoEntregaDias == 15 && p.DataSubmissao == agora)), Times.Once);
@@ -61,7 +59,7 @@ public sealed class SubmeterPropostaTests
         // Arrange
         var service = CriarServico(Prazo.AddTicks(ticks));
         // Act
-        Func<Task> act = () => service.ExecutarAsync(new SubmeterPropostaPedido(42, 1m, 1), _identidade);
+        Func<Task> act = () => service.ExecutarAsync(new SubmeterPropostaPedido(42, 1m, 1));
         // Assert
         await act.Should().ThrowAsync<InvalidOperationException>();
         VerificarSemGravacao();
@@ -73,7 +71,7 @@ public sealed class SubmeterPropostaTests
         // Arrange
         var service = CriarServico(Prazo.AddMinutes(-1), EstadoLicitacao.Encerrado);
         // Act
-        Func<Task> act = () => service.ExecutarAsync(new SubmeterPropostaPedido(42, 1m, 1), _identidade);
+        Func<Task> act = () => service.ExecutarAsync(new SubmeterPropostaPedido(42, 1m, 1));
         // Assert
         await act.Should().ThrowAsync<InvalidOperationException>();
         VerificarSemGravacao();
@@ -84,10 +82,10 @@ public sealed class SubmeterPropostaTests
     {
         // Arrange
         var service = CriarServico(Prazo.AddMinutes(-1));
-        _autorizacao.Setup(a => a.ExigirAsync(_identidade, OperacaoAutorizada.SubmeterProposta, 42))
-            .ThrowsAsync(new UnauthorizedAccessException());
+        _autorizacao.Setup(a => a.ExigirLicitador())
+            .Throws(new UnauthorizedAccessException());
         // Act
-        Func<Task> act = () => service.ExecutarAsync(new SubmeterPropostaPedido(42, 1m, 1), _identidade);
+        Func<Task> act = () => service.ExecutarAsync(new SubmeterPropostaPedido(42, 1m, 1));
         // Assert
         await act.Should().ThrowAsync<UnauthorizedAccessException>();
         _repository.Verify(r => r.IniciarAsync(), Times.Never);
@@ -107,7 +105,7 @@ public sealed class SubmeterPropostaTests
         // Arrange
         var service = CriarServico(Prazo.AddMinutes(-1));
         // Act
-        Func<Task> act = () => service.ExecutarAsync(new SubmeterPropostaPedido(42, valor, dias), _identidade);
+        Func<Task> act = () => service.ExecutarAsync(new SubmeterPropostaPedido(42, valor, dias));
         // Assert
         await act.Should().ThrowAsync<ArgumentException>();
         VerificarSemGravacao();
@@ -121,7 +119,7 @@ public sealed class SubmeterPropostaTests
         var erro = new InvalidOperationException("Falha de persistencia");
         _transacao.Setup(t => t.AdicionarPropostaAsync(It.IsAny<Proposta>())).ThrowsAsync(erro);
         // Act
-        Func<Task> act = () => service.ExecutarAsync(new SubmeterPropostaPedido(42, 1m, 1), _identidade);
+        Func<Task> act = () => service.ExecutarAsync(new SubmeterPropostaPedido(42, 1m, 1));
         // Assert
         (await act.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(erro);
         _transacao.Verify(t => t.ConfirmarAsync(), Times.Never);

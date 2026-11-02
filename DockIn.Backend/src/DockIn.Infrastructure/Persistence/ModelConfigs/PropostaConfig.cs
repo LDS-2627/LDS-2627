@@ -25,7 +25,5 @@ public sealed class PropostaConfig : IEntityTypeConfiguration<Proposta>
             .IsRequired();
         builder.HasOne<Licitacao>().WithMany().HasForeignKey(p => p.LicitacaoId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Utilizador>().WithMany().HasForeignKey(p => p.LicitadorId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasIndex(p => new { p.LicitadorId, p.DataSubmissao, p.Id });
-        builder.HasIndex(p => new { p.LicitacaoId, p.DataSubmissao, p.Id });
     }
 }

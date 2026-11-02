@@ -187,7 +187,7 @@ public sealed class EncerramentoLicitacaoTests(PostgreSqlFixture fixture) : ICla
 
         await service.EncerrarAsync(
             licitacaoId,
-            new EncerrarLicitacaoDto(justificacao, propostaId?.ToString()));
+            new EncerrarLicitacaoDto(justificacao, propostaId));
     }
 
     private async Task<Licitacao> LerAsync(long licitacaoId)
@@ -236,7 +236,9 @@ public sealed class EncerramentoLicitacaoTests(PostgreSqlFixture fixture) : ICla
 
     private sealed class AutorizacaoGestor(long gestorId) : IAutorizacao
     {
+        public long ExigirLicitador() => throw new NotSupportedException();
         public void ExigirGestaoUtilizadores() => throw new AcessoNegadoException("Fora do cenário.");
+        public void ExigirPesquisaInventario() => throw new AcessoNegadoException("Fora do cenário.");
 
         public void ExigirConsultaExistencias() => throw new AcessoNegadoException("Fora do cenário.");
 

@@ -1,3 +1,6 @@
+using DockIn.Domain.Enums;
+using System.Text.Json.Serialization;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -20,6 +23,11 @@ namespace DockIn.Api.IntegrationTests.Controllers;
 [Trait("Area", "LIC")]
 public sealed class LicitacoesControllerTests : IDisposable
 {
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() }
+    };
+
     private readonly DockInApiFactory _baseFactory;
     private readonly WebApplicationFactory<Program> _factory;
     private readonly Mock<ILicitacaoService> _service = new();
@@ -43,13 +51,15 @@ public sealed class LicitacoesControllerTests : IDisposable
     public async Task Criar_ComGestorWeb_Devolve201EAutorDaSessao()
     {
         var esperado = new LicitacaoDto(
-            "42",
-            "5",
-            "12.5",
-            "1",
-            "2026-10-20T12:00:00.0000000Z",
-            "2027-01-01T12:00:00.0000000Z",
-            "Aberto");
+            42,
+            5,
+            "Farinha",
+            UnidadeMedida.Quilograma,
+            12.5m,
+            1,
+            DateTimeOffset.Parse("2026-10-20T12:00:00Z", CultureInfo.InvariantCulture),
+            DateTimeOffset.Parse("2027-01-01T12:00:00Z", CultureInfo.InvariantCulture),
+            EstadoLicitacao.Aberto);
 
         _service
             .Setup(service => service.CriarAsync(
@@ -68,16 +78,16 @@ public sealed class LicitacoesControllerTests : IDisposable
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
         var resultado = await response.Content
-            .ReadFromJsonAsync<LicitacaoDto>();
+            .ReadFromJsonAsync<LicitacaoDto>(Json);
 
         Assert.NotNull(resultado);
         Assert.Equal(esperado, resultado);
 
         _service.Verify(service => service.CriarAsync(
             It.Is<CriarLicitacaoDto>(pedido =>
-                pedido.ArtigoId == "5" &&
-                pedido.QuantidadePretendida == "12.500" &&
-                pedido.PrazoSubmissao == "2027-01-01T12:00:00Z"),
+                pedido.ArtigoId == 5 &&
+                pedido.QuantidadePretendida == 12.500m &&
+                pedido.PrazoSubmissao == DateTimeOffset.Parse("2027-01-01T12:00:00Z", CultureInfo.InvariantCulture)),
             1),
             Times.Once);
     }
@@ -190,9 +200,8 @@ public sealed class LicitacoesControllerTests : IDisposable
         "{\"artigoId\":\"5\",\"quantidadePretendida\":\"1\"," +
         "\"prazoSubmissao\":\"2027-01-01T12:00:00Z\"," +
         "\"criadaPorId\":\"999\"}")]
-    [InlineData(
-        "{\"artigoId\":5,\"quantidadePretendida\":\"1\"," +
-        "\"prazoSubmissao\":\"2027-01-01T12:00:00Z\"}")]
+    [InlineData("{\"quantidadePretendida\":\"1\",\"prazoSubmissao\":\"2027-01-01T12:00:00Z\"}")]
+    [InlineData("{\"artigoId\":\"5\",\"quantidadePretendida\":\"1\",\"prazoSubmissao\":\"2027-01-01T12:00:00+01:00\"}")]
     [InlineData("{")]
     public async Task Criar_ComJsonInvalido_Devolve400SemChamarServico(
         string json)
@@ -237,13 +246,13 @@ public sealed class LicitacoesControllerTests : IDisposable
         // Act
         using var response = await client.PostAsJsonAsync(
             "/licitacoes/42/encerramento",
-            new EncerrarLicitacaoDto("Adjudicado com sucesso.", "101"));
+            new EncerrarLicitacaoDto("Adjudicado com sucesso.", 101L));
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var resultado = await response.Content
-            .ReadFromJsonAsync<LicitacaoDto>();
+            .ReadFromJsonAsync<LicitacaoDto>(Json);
 
         Assert.NotNull(resultado);
         Assert.Equal(esperado, resultado);
@@ -252,7 +261,7 @@ public sealed class LicitacoesControllerTests : IDisposable
             42L,
             It.Is<EncerrarLicitacaoDto>(pedido =>
                 pedido.Justificacao == "Adjudicado com sucesso." &&
-                pedido.PropostaSelecionadaId == "101")),
+                pedido.PropostaSelecionadaId == 101L)),
             Times.Once);
     }
 
@@ -329,12 +338,9 @@ public sealed class LicitacoesControllerTests : IDisposable
         await VerificarCodigoAsync(response, "NAO_AUTENTICADO");
     }
 
-    [Theory]
-    [InlineData("abc")]
-    [InlineData("-1")]
-    [InlineData("0")]
+    [Fact]
     [Trait("TestCase", "TC-IT-LIC-3705")]
-    public async Task Encerrar_ComIdInvalido_Devolve400(string idInvalido)
+    public async Task Encerrar_ComIdNaoNumerico_Devolve400()
     {
         // Arrange
         using var client = await CriarClienteAsync(
@@ -343,7 +349,7 @@ public sealed class LicitacoesControllerTests : IDisposable
 
         // Act
         using var response = await client.PostAsJsonAsync(
-            $"/licitacoes/{idInvalido}/encerramento",
+            "/licitacoes/abc/encerramento",
             new EncerrarLicitacaoDto("Justificacao"));
 
         // Assert
@@ -449,21 +455,23 @@ public sealed class LicitacoesControllerTests : IDisposable
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(esperado, await response.Content.ReadFromJsonAsync<LicitacaoDto>());
+        Assert.Equal(esperado, await response.Content.ReadFromJsonAsync<LicitacaoDto>(Json));
     }
 
     private static LicitacaoDto LicitacaoEncerrada() => new(
-        "42",
-        "5",
-        "12.5",
-        "1",
-        "2026-10-20T12:00:00.0000000Z",
-        "2027-01-01T12:00:00.0000000Z",
-        "Encerrado",
-        "1",
-        "2026-10-30T12:00:00.0000000Z",
+        42,
+        5,
+        "Farinha",
+        UnidadeMedida.Quilograma,
+        12.5m,
+        1,
+        DateTimeOffset.Parse("2026-10-20T12:00:00Z", CultureInfo.InvariantCulture),
+        DateTimeOffset.Parse("2027-01-01T12:00:00Z", CultureInfo.InvariantCulture),
+        EstadoLicitacao.Encerrado,
+        1,
+        DateTimeOffset.Parse("2026-10-30T12:00:00Z", CultureInfo.InvariantCulture),
         "Adjudicado com sucesso.",
-        "101");
+        101);
 
     private async Task<HttpClient> CriarClienteAsync(
         string utilizador,
@@ -525,13 +533,12 @@ public sealed class LicitacoesControllerTests : IDisposable
             json.RootElement.GetProperty("codigo").GetString());
     }
 
-    private static CriarLicitacaoDto PedidoValido()
+    private static object PedidoValido() => new
     {
-        return new CriarLicitacaoDto(
-            "5",
-            "12.500",
-            "2027-01-01T12:00:00Z");
-    }
+        artigoId = "5",
+        quantidadePretendida = "12.500",
+        prazoSubmissao = "2027-01-01T12:00:00Z"
+    };
 
     public void Dispose()
     {

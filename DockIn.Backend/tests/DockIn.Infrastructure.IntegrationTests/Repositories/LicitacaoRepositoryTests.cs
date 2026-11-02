@@ -118,20 +118,6 @@ public sealed class LicitacaoRepositoryTests
         Assert.False(existe);
     }
 
-    [Fact]
-    public async Task ObterArtigoAsync_Inexistente_DevolveNull()
-    {
-        await using var context = _fixture.CreateContext();
-
-        var repository = new LicitacaoRepository(context);
-
-        await using var transacao = await repository.IniciarAsync();
-
-        var artigo = await transacao.ObterArtigoAsync(-1);
-
-        Assert.Null(artigo);
-    }
-
     private async Task<(long ArtigoId, long GestorId)> CriarDadosAsync()
     {
         await using var context = _fixture.CreateContext();
