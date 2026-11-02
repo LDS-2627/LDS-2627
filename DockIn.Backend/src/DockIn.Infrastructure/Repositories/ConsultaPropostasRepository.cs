@@ -44,8 +44,7 @@ public sealed class ConsultaPropostasRepository(ApplicationDbContext context) : 
     }
 
     private async Task<PaginaPropostas> PaginarAsync(IQueryable<Proposta> query, int numeroPagina,
-        int tamanhoPagina,
-        Func<long, IQueryable<Proposta>> obterPagina)
+        int tamanhoPagina)
     {
         var total = await query.LongCountAsync();
         var offset = ((long)numeroPagina - 1) * tamanhoPagina;
