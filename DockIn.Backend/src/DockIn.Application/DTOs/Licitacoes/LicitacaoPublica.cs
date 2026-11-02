@@ -1,10 +1,12 @@
+using DockIn.Domain.Enums;
+
 namespace DockIn.Application.Dtos.Licitacoes;
 
 public sealed record LicitacaoPublica(
-    string Id,
-    string ArtigoId,
+    long Id,
+    long ArtigoId,
     string NomeArtigo,
-    string Unidade,
-    string QuantidadePretendida,
-    string PrazoSubmissao,
-    string Estado);
+    UnidadeMedida Unidade,
+    decimal QuantidadePretendida,
+    DateTimeOffset PrazoSubmissao,
+    EstadoLicitacao Estado);

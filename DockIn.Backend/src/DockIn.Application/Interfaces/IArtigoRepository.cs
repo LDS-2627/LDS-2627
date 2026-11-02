@@ -17,11 +17,12 @@ public interface IArtigoRepository
 
     Task<bool> TemReferenciasAsync(long artigoId);
 
+    Task<bool> TemLotesAsync(long artigoId);
+
     Task<IEnumerable<UnidadeMedida>> ListarUnidadesAsync();
 
     Task AdicionarAsync(Artigo artigo);
 
     Task AtualizarAsync(Artigo artigo);
 
-    Task<bool> ExisteNomeAsync(string nome, long? excluirId = null);
 }

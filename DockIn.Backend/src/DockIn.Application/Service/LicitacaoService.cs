@@ -1,4 +1,4 @@
-using System.Globalization;
+using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Licitacoes;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
@@ -12,6 +12,23 @@ namespace DockIn.Application.Service;
 
 public sealed class LicitacaoService : ILicitacaoService
 {
+    public Task<Pagina<LicitacaoPublica>> ConsultarAbertasAsync(int numeroPagina = 1, int tamanhoPagina = 30)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(numeroPagina, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(tamanhoPagina, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(tamanhoPagina, 100);
+
+        return _repository.ConsultarAbertasAsync(numeroPagina, tamanhoPagina);
+    }
+
+    public async Task<LicitacaoPublica> ObterAbertaAsync(long id)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(id);
+
+        return await _repository.ObterAbertaAsync(id)
+            ?? throw new KeyNotFoundException("A licitação aberta indicada não existe.");
+    }
+
     private readonly ILicitacaoRepository _repository;
     private readonly IAutorizacao _autorizacao;
     private readonly TimeProvider _relogio;
@@ -40,11 +57,11 @@ public sealed class LicitacaoService : ILicitacaoService
                 "Não foi possível identificar o autor da licitação.");
         }
 
-        var dados = LicitacaoMapper.ParaDadosCriacao(pedido);
+        ArgumentNullException.ThrowIfNull(pedido);
 
         await using var transacao = await _repository.IniciarAsync();
 
-        var artigo = await transacao.ObterArtigoAsync(dados.ArtigoId);
+        var artigo = await transacao.ObterArtigoAsync(pedido.ArtigoId);
 
         if (artigo is null)
         {
@@ -64,13 +81,13 @@ public sealed class LicitacaoService : ILicitacaoService
 
         try
         {
-            licitacao = LicitacaoMapper.ParaModelo(
-                dados.ArtigoId,
+            licitacao = Licitacao.Criar(
+                pedido.ArtigoId,
                 artigo.Unidade,
-                dados.QuantidadePretendida,
+                pedido.QuantidadePretendida,
                 criadaPorId,
                 dataCriacao,
-                dados.PrazoSubmissao);
+                pedido.PrazoSubmissao);
         }
         catch (ArgumentException erro)
         {
@@ -80,7 +97,7 @@ public sealed class LicitacaoService : ILicitacaoService
         await transacao.GuardarAsync(licitacao);
         await transacao.ConfirmarAsync();
 
-        return licitacao.ParaDto();
+        return licitacao.ParaDto(artigo);
     }
 
     public async Task<LicitacaoDto> ObterAsync(long licitacaoId)
@@ -93,7 +110,10 @@ public sealed class LicitacaoService : ILicitacaoService
             throw new NotFoundException("A licitação indicada não existe.");
         }
 
-        return licitacao.ParaDto();
+        await using var transacao = await _repository.IniciarAsync();
+        var artigo = await ObterArtigoDaLicitacaoAsync(transacao, licitacao);
+
+        return licitacao.ParaDto(artigo);
     }
 
     public async Task<LicitacaoDto> EncerrarAsync(
@@ -110,16 +130,11 @@ public sealed class LicitacaoService : ILicitacaoService
                 "A justificação de encerramento é obrigatória.");
         }
 
-        string? propostaIdStr = pedido.PropostaSelecionadaId;
-        long? propostaId = null;
-        if (!string.IsNullOrWhiteSpace(propostaIdStr))
+        long? propostaId = pedido.PropostaSelecionadaId;
+        if (propostaId <= 0)
         {
-            if (!long.TryParse(propostaIdStr, NumberStyles.None, CultureInfo.InvariantCulture, out var parsedId) || parsedId <= 0)
-            {
-                throw new PedidoInvalidoException(
-                    "O identificador da proposta selecionada é inválido.");
-            }
-            propostaId = parsedId;
+            throw new PedidoInvalidoException(
+                "O identificador da proposta selecionada é inválido.");
         }
 
         await using var transacao = await _repository.IniciarAsync();
@@ -163,9 +178,17 @@ public sealed class LicitacaoService : ILicitacaoService
             throw new PedidoInvalidoException(ex.Message);
         }
 
+        var artigo = await ObterArtigoDaLicitacaoAsync(transacao, licitacao);
+
         await transacao.GuardarAsync(licitacao);
         await transacao.ConfirmarAsync();
 
-        return licitacao.ParaDto();
+        return licitacao.ParaDto(artigo);
+    }
+
+    private static async Task<Artigo> ObterArtigoDaLicitacaoAsync(ITransacaoLicitacao transacao, Licitacao licitacao)
+    {
+        return await transacao.ObterArtigoAsync(licitacao.ArtigoId)
+            ?? throw new NotFoundException("O artigo da licitação não existe.");
     }
 }

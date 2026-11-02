@@ -6,38 +6,37 @@ namespace DockIn.Application.Service;
 
 public sealed class ConsultaPropostas(IConsultaPropostasRepository repository, IAutorizacao autorizacao)
 {
-    public async Task<IReadOnlyList<PropostaResultado>> ConsultarMinhasAsync(IdentidadeUtilizador identidade)
+    public async Task<IReadOnlyList<PropostaResultado>> ConsultarMinhasAsync()
     {
-        await autorizacao.ExigirConsultaPropostasPropriasAsync(identidade);
-        return await repository.ObterDoLicitadorAsync(identidade.UtilizadorId);
+        long licitadorId = autorizacao.ExigirLicitador();
+        return await repository.ObterDoLicitadorAsync(licitadorId);
     }
 
-    public async Task<PropostaResultado?> ConsultarMinhaAsync(long id, IdentidadeUtilizador identidade)
+    public async Task<PropostaResultado?> ConsultarMinhaAsync(long id)
     {
-        await autorizacao.ExigirConsultaPropostasPropriasAsync(identidade);
-        if (id <= 0) throw new ArgumentOutOfRangeException(nameof(id));
-        return await repository.ObterDoLicitadorPorIdAsync(id, identidade.UtilizadorId);
+        long licitadorId = autorizacao.ExigirLicitador();
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(id);
+        return await repository.ObterDoLicitadorPorIdAsync(id, licitadorId);
     }
 
-    public async Task<IReadOnlyList<PropostaResultado>> ConsultarRecebidasAsync(long licitacaoId,
-        IdentidadeUtilizador identidade)
+    public async Task<IReadOnlyList<PropostaResultado>> ConsultarRecebidasAsync(long licitacaoId)
     {
-        await autorizacao.ExigirConsultaPropostasRecebidasAsync(identidade, licitacaoId);
+        autorizacao.ExigirGestaoLicitacoes();
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(licitacaoId);
         return await repository.ObterRecebidasAsync(licitacaoId);
     }
 
-    public async Task<PaginaPropostas> ConsultarMinhasAsync(IdentidadeUtilizador identidade, int numeroPagina,
-        int tamanhoPagina)
+    public async Task<PaginaPropostas> ConsultarMinhasAsync(int numeroPagina, int tamanhoPagina)
     {
-        await autorizacao.ExigirConsultaPropostasPropriasAsync(identidade);
+        long licitadorId = autorizacao.ExigirLicitador();
         ValidarPagina(numeroPagina, tamanhoPagina);
-        return await repository.ObterPaginaDoLicitadorAsync(identidade.UtilizadorId, numeroPagina, tamanhoPagina);
+        return await repository.ObterPaginaDoLicitadorAsync(licitadorId, numeroPagina, tamanhoPagina);
     }
 
-    public async Task<PaginaPropostas> ConsultarRecebidasAsync(long licitacaoId, IdentidadeUtilizador identidade,
-        int numeroPagina, int tamanhoPagina)
+    public async Task<PaginaPropostas> ConsultarRecebidasAsync(long licitacaoId, int numeroPagina, int tamanhoPagina)
     {
-        await autorizacao.ExigirConsultaPropostasRecebidasAsync(identidade, licitacaoId);
+        autorizacao.ExigirGestaoLicitacoes();
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(licitacaoId);
         ValidarPagina(numeroPagina, tamanhoPagina);
         return await repository.ObterPaginaRecebidasAsync(licitacaoId, numeroPagina, tamanhoPagina);
     }
