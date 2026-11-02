@@ -1,5 +1,4 @@
-using DockIn.Application.Dtos.Adjacencias;
-using DockIn.Application.Dtos.Existencias;
+using DockIn.Api.Contracts;
 using DockIn.Application.Service;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,16 +11,16 @@ namespace DockIn.Api.Controllers;
 public class ExistenciasController(ConsultaExistenciasService service) : ControllerBase
 {
     [HttpGet("stock")]
-    [ProducesResponseType(typeof(LocalizacaoExistenciasDto), StatusCodes.Status200OK)]
-    public async Task<ActionResult<LocalizacaoExistenciasDto>> Consultar([FromRoute] long localizacaoId)
+    [ProducesResponseType(typeof(LocalizacaoStockResposta), StatusCodes.Status200OK)]
+    public async Task<ActionResult<LocalizacaoStockResposta>> Consultar([FromRoute] long localizacaoId)
     {
-        return Ok(await service.ConsultarAsync(localizacaoId));
+        return Ok((await service.ConsultarAsync(localizacaoId)).ToResposta());
     }
 
     [HttpGet("adjacentes/stock")]
-    [ProducesResponseType(typeof(AdjacenciasExistenciasDto), StatusCodes.Status200OK)]
-    public async Task<ActionResult<AdjacenciasExistenciasDto>> ConsultarAdjacentes([FromRoute] long localizacaoId)
+    [ProducesResponseType(typeof(AdjacenciasStockResposta), StatusCodes.Status200OK)]
+    public async Task<ActionResult<AdjacenciasStockResposta>> ConsultarAdjacentes([FromRoute] long localizacaoId)
     {
-        return Ok(await service.ConsultarAdjacentesAsync(localizacaoId));
+        return Ok((await service.ConsultarAdjacentesAsync(localizacaoId)).ToResposta());
     }
 }

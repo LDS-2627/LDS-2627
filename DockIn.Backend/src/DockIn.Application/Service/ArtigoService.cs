@@ -30,7 +30,7 @@ public sealed class ArtigoService : IArtigoService
         var minimo = ConverterQuantidade(dto.NivelMinimoStock);
 
         ValidarQuantidade(unidade, minimo);
-        ValidarNomeObrigatorio(dto.Nome);
+        await ValidarNomeDuplicadoAsync(dto.Nome);
 
         var artigo = ArtigoMapper.ParaModelo(
             dto.Nome,
@@ -111,14 +111,7 @@ public sealed class ArtigoService : IArtigoService
             }
         }
 
-        if (artigo.RequerValidade != dto.RequerValidade &&
-            await _artigoRepository.TemLotesAsync(id))
-        {
-            throw new ErroArtigoException(
-                TipoErroArtigo.Conflito,
-                "VALIDADE_EM_USO",
-                "Não é possível alterar a exigência de validade de um artigo com lotes.");
-        }
+        await ValidarNomeDuplicadoAsync(dto.Nome, id);
 
         artigo.AlterarDados(dto.Nome, dto.Descricao);
         artigo.AlterarExigenciaValidade(dto.RequerValidade);
@@ -272,6 +265,23 @@ public sealed class ArtigoService : IArtigoService
                 TipoErroArtigo.PedidoInvalido,
                 "PEDIDO_INVALIDO",
                 "O nome do artigo é obrigatório.",
+                "nome");
+        }
+    }
+
+    private async Task ValidarNomeDuplicadoAsync(
+        string? nome,
+        long? excluirId = null)
+    {
+        ValidarNomeObrigatorio(nome);
+
+        if (await _artigoRepository.ExisteNomeAsync(
+            nome.Trim(), excluirId))
+        {
+            throw new ErroArtigoException(
+                TipoErroArtigo.Conflito,
+                "ARTIGO_NOME_DUPLICADO",
+                "Já existe um artigo com esse nome.",
                 "nome");
         }
     }

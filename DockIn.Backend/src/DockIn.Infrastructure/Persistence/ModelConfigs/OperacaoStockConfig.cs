@@ -32,6 +32,9 @@ public class OperacaoStockConfig : IEntityTypeConfiguration<OperacaoStock>
             .HasConstraintName("operacao_stock_utilizador_id_fkey")
             .OnDelete(DeleteBehavior.NoAction);
 
+        builder.HasIndex(o => o.UtilizadorId)
+            .HasDatabaseName("ix_operacao_stock_utilizador");
+
         builder.Property(o => o.Tipo)
             .HasConversion<string>()
             .HasMaxLength(30);

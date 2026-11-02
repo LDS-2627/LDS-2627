@@ -43,6 +43,11 @@ public class InventarioRepository : IInventarioRepository
             s.LocalizacaoId == localizacao.Id && s.LoteId == lote.Id);
     }
 
+    public Task<StockLocalizacao?> ObterStockPorIdAsync(long stockLocalizacaoId)
+    {
+        return _context.StocksLocalizacao.FirstOrDefaultAsync(s => s.Id == stockLocalizacaoId);
+    }
+
     public async Task<StockLocalizacao> GarantirStockComQuantidadeZeroAsync(Localizacao localizacao, Lote lote)
     {
         StockLocalizacao? stock = await ObterStockAsync(localizacao, lote);
@@ -80,7 +85,7 @@ public class InventarioRepository : IInventarioRepository
         }
         catch (DbUpdateConcurrencyException exception)
         {
-            throw new VersaoStockDivergenteException("O stock foi alterado. Volte a consultar e repita a operação.", exception);
+            throw new ConflitoException("O stock foi alterado. Volte a consultar e repita a operação.", exception);
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
         {

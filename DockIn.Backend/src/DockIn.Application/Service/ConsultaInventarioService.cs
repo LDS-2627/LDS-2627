@@ -10,7 +10,7 @@ using DockIn.Application.Models.Consultas;
 namespace DockIn.Application.Service;
 
 public sealed class ConsultaInventarioService(
-    IConsultaInventario inventario,
+    IConsultaInventarioRepository inventario,
     IArtigoRepository artigos,
     IAutorizacao autorizacao) : IPesquisaInventario
 {

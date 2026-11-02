@@ -10,7 +10,7 @@ namespace DockIn.Infrastructure.Repositories;
 
 public sealed class ConsultaStockBaixoRepository(ApplicationDbContext context) : IConsultaStockBaixoRepository
 {
-    public async Task<Pagina<StockBaixoResultado>> ConsultarAsync(DateOnly dataReferencia,
+    public async Task<PaginaDto<StockBaixoResultado>> ConsultarAsync(DateOnly dataReferencia,
         FiltroStockBaixoDto filtro, CancellationToken cancellationToken = default)
     {
         var totais =
@@ -42,7 +42,7 @@ public sealed class ConsultaStockBaixoRepository(ApplicationDbContext context) :
         var deslocamento = ((long)filtro.NumeroPagina - 1) * filtro.TamanhoPagina;
         if (deslocamento >= totalArtigos)
         {
-            return new Pagina<StockBaixoResultado>([], filtro.NumeroPagina, filtro.TamanhoPagina,
+            return new PaginaDto<StockBaixoResultado>([], filtro.NumeroPagina, filtro.TamanhoPagina,
                 totalArtigos.ToString(CultureInfo.InvariantCulture));
         }
 
@@ -60,7 +60,7 @@ public sealed class ConsultaStockBaixoRepository(ApplicationDbContext context) :
         var itens = await pagina.Skip((int)deslocamento).Take(filtro.TamanhoPagina)
             .ToArrayAsync(cancellationToken);
 
-        return new Pagina<StockBaixoResultado>(itens, filtro.NumeroPagina, filtro.TamanhoPagina,
+        return new PaginaDto<StockBaixoResultado>(itens, filtro.NumeroPagina, filtro.TamanhoPagina,
             totalArtigos.ToString(CultureInfo.InvariantCulture));
     }
 }

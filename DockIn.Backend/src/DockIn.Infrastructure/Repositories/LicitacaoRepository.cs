@@ -4,7 +4,6 @@ using DockIn.Application.Dtos.Licitacoes;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Mappers;
 using DockIn.Domain.Enums;
-using DockIn.Domain.Models;
 using DockIn.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,7 +11,7 @@ namespace DockIn.Infrastructure.Repositories;
 
 public sealed class LicitacaoRepository : ILicitacaoRepository
 {
-    public async Task<Pagina<LicitacaoPublica>> ConsultarAbertasAsync(int numeroPagina, int tamanhoPagina)
+    public async Task<PaginaDto<LicitacaoPublica>> ConsultarAbertasAsync(int numeroPagina, int tamanhoPagina)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(numeroPagina, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(tamanhoPagina, 1);
@@ -24,7 +23,7 @@ public sealed class LicitacaoRepository : ILicitacaoRepository
         long deslocamento = ((long)numeroPagina - 1) * tamanhoPagina;
 
         if (deslocamento >= total)
-            return new Pagina<LicitacaoPublica>([], numeroPagina, tamanhoPagina,
+            return new PaginaDto<LicitacaoPublica>([], numeroPagina, tamanhoPagina,
                 total.ToString(CultureInfo.InvariantCulture));
 
         // Skip aceita int. Subconsultas mantêm os deslocamentos maiores
@@ -45,7 +44,7 @@ public sealed class LicitacaoRepository : ILicitacaoRepository
                                 select new { Licitacao = licitacao, artigo.Nome, artigo.Unidade })
             .ToListAsync();
 
-        return new Pagina<LicitacaoPublica>(
+        return new PaginaDto<LicitacaoPublica>(
             resultados.Select(r => r.Licitacao.ParaPublica(r.Nome, r.Unidade)).ToArray(),
             numeroPagina, tamanhoPagina, total.ToString(CultureInfo.InvariantCulture));
     }
@@ -76,10 +75,5 @@ public sealed class LicitacaoRepository : ILicitacaoRepository
         var transacao = await _context.Database.BeginTransactionAsync();
 
         return new TransacaoLicitacao(_context, transacao);
-    }
-
-    public async Task<Licitacao?> ObterPorIdAsync(long id)
-    {
-        return await _context.Licitacoes.AsNoTracking().FirstOrDefaultAsync(l => l.Id == id);
     }
 }

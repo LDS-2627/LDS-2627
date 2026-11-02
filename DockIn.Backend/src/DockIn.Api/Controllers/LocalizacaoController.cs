@@ -1,6 +1,5 @@
 using System.Globalization;
-using DockIn.Application.Dtos;
-using DockIn.Application.Dtos.Localizacao;
+using DockIn.Api.Contracts;
 using DockIn.Application.Service;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,49 +13,68 @@ namespace DockIn.Api.Controllers;
 public class LocalizacaoController(LocalizacaoService service) : ControllerBase
 {
     [HttpGet]
-    [ProducesResponseType(typeof(Pagina<LocalizacaoDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<Pagina<LocalizacaoDto>>> Listar(
+    [ProducesResponseType(typeof(PaginaResposta<LocalizacaoResposta>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PaginaResposta<LocalizacaoResposta>>> Listar(
         [FromQuery] int numeroPagina = 1,
         [FromQuery] int tamanhoPagina = 30,
-        [FromQuery] long? armazemId = null,
+        [FromQuery] string? armazemId = null,
         [FromQuery] bool? ativa = null)
     {
-        var (itens, total) = await service.ListarAsync(numeroPagina, tamanhoPagina, armazemId, ativa);
+        var (itens, total) = await service.ListarAsync(numeroPagina, tamanhoPagina,
+            armazemId is null ? null : Contratos.Id(armazemId), ativa);
 
-        return Ok(new Pagina<LocalizacaoDto>(itens, numeroPagina, tamanhoPagina,
-            total.ToString(CultureInfo.InvariantCulture)));
+        return Ok(new PaginaResposta<LocalizacaoResposta>(itens.Select(l => l.Resposta()).ToArray(),
+            numeroPagina, tamanhoPagina, total.ToString(CultureInfo.InvariantCulture)));
     }
 
     [HttpGet("{id}")]
-    [ProducesResponseType(typeof(LocalizacaoDto), StatusCodes.Status200OK)]
-    public async Task<ActionResult<LocalizacaoDto>> Obter([FromRoute] long id)
+    [ProducesResponseType(typeof(LocalizacaoResposta), StatusCodes.Status200OK)]
+    public async Task<ActionResult<LocalizacaoResposta>> Obter([FromRoute] string id)
     {
-        return Ok(await service.ObterPorIdAsync(id));
+        var localizacao = await service.ObterPorIdAsync(Contratos.Id(id));
+
+        return Ok(localizacao.Resposta());
     }
 
     [HttpPost]
-    [ProducesResponseType(typeof(LocalizacaoDto), StatusCodes.Status201Created)]
-    public async Task<ActionResult<LocalizacaoDto>> Criar([FromBody] CriarLocalizacaoDto pedido)
+    [ProducesResponseType(typeof(LocalizacaoResposta), StatusCodes.Status201Created)]
+    public async Task<ActionResult<LocalizacaoResposta>> Criar([FromBody] CriarLocalizacaoPedido pedido)
     {
-        var criada = await service.CriarAsync(pedido);
-        return CreatedAtAction(nameof(Obter), new { id = criada.LocalizacaoId }, criada);
+        var criada = await service.CriarAsync(new(
+            Contratos.Id(pedido.ArmazemId),
+            pedido.Codigo,
+            pedido.Tipo));
+        var resposta = criada.Resposta();
+        return CreatedAtAction(nameof(Obter), new
+        {
+            id = resposta.Id
+        }, resposta);
     }
 
     [HttpPut("{id}")]
-    [ProducesResponseType(typeof(LocalizacaoDto), StatusCodes.Status200OK)]
-    public async Task<ActionResult<LocalizacaoDto>> Alterar(
-        [FromRoute] long id,
-        [FromBody] AlterarLocalizacaoDto pedido)
+    [ProducesResponseType(typeof(LocalizacaoResposta), StatusCodes.Status200OK)]
+    public async Task<ActionResult<LocalizacaoResposta>> Alterar(
+        [FromRoute] string id,
+        [FromBody] AlterarLocalizacaoPedido pedido)
     {
-        return Ok(await service.AlterarAsync(id, pedido));
+        var alterada = await service.AlterarAsync(Contratos.Id(id), new(pedido.Codigo, pedido.Tipo));
+
+        return Ok(alterada.Resposta());
     }
 
     [HttpPut("{id}/estado")]
-    [ProducesResponseType(typeof(LocalizacaoDto), StatusCodes.Status200OK)]
-    public async Task<ActionResult<LocalizacaoDto>> Estado(
-        [FromRoute] long id,
-        [FromBody] EstadoLocalizacaoDto pedido)
+    [ProducesResponseType(typeof(LocalizacaoResposta), StatusCodes.Status200OK)]
+    public async Task<ActionResult<LocalizacaoResposta>> Estado(
+        [FromRoute] string id,
+        [FromBody] EstadoLocalizacaoPedido pedido)
     {
-        return Ok(await service.AlterarEstadoAsync(id, pedido.Ativa));
+        if (pedido.Ativa is null)
+        {
+            throw new ArgumentException("O campo ativa é obrigatório.");
+        }
+
+        var alterada = await service.AlterarEstadoAsync(Contratos.Id(id), pedido.Ativa.Value);
+
+        return Ok(alterada.Resposta());
     }
 }

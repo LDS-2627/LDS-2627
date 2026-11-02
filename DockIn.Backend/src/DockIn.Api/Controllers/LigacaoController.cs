@@ -1,6 +1,5 @@
 using System.Globalization;
-using DockIn.Application.Dtos;
-using DockIn.Application.Dtos.Ligacao;
+using DockIn.Api.Contracts;
 using DockIn.Application.Service;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,34 +13,39 @@ namespace DockIn.Api.Controllers;
 public class LigacaoController(LigacaoService service) : ControllerBase
 {
     [HttpGet]
-    [ProducesResponseType(typeof(Pagina<LigacaoDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<Pagina<LigacaoDto>>> Listar(
+    [ProducesResponseType(typeof(PaginaResposta<LigacaoResposta>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PaginaResposta<LigacaoResposta>>> Listar(
         [FromQuery] int numeroPagina = 1,
         [FromQuery] int tamanhoPagina = 30,
-        [FromQuery] long? armazemId = null)
+        [FromQuery] string? armazemId = null)
     {
-        var (itens, total) = await service.ListarAsync(numeroPagina, tamanhoPagina, armazemId);
+        var (itens, total) = await service.ListarAsync(numeroPagina, tamanhoPagina,
+            armazemId is null ? null : Contratos.Id(armazemId));
 
-        return Ok(new Pagina<LigacaoDto>(itens, numeroPagina, tamanhoPagina,
-            total.ToString(CultureInfo.InvariantCulture)));
+        return Ok(new PaginaResposta<LigacaoResposta>(itens.Select(l => l.Resposta()).ToArray(),
+            numeroPagina, tamanhoPagina, total.ToString(CultureInfo.InvariantCulture)));
     }
 
     [HttpPut("{localizacaoAId}/{localizacaoBId}")]
-    [ProducesResponseType(typeof(LigacaoDto), StatusCodes.Status200OK)]
-    public async Task<ActionResult<LigacaoDto>> Assegurar(
-        [FromRoute] long localizacaoAId,
-        [FromRoute] long localizacaoBId)
+    [ProducesResponseType(typeof(LigacaoResposta), StatusCodes.Status200OK)]
+    public async Task<ActionResult<LigacaoResposta>> Assegurar(
+        [FromRoute] string localizacaoAId,
+        [FromRoute] string localizacaoBId)
     {
-        return Ok(await service.AssegurarAsync(localizacaoAId, localizacaoBId));
+        var ligacao = await service.AssegurarAsync(
+            Contratos.Id(localizacaoAId),
+            Contratos.Id(localizacaoBId));
+
+        return Ok(ligacao.Resposta());
     }
 
     [HttpDelete("{localizacaoAId}/{localizacaoBId}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Remover(
-        [FromRoute] long localizacaoAId,
-        [FromRoute] long localizacaoBId)
+        [FromRoute] string localizacaoAId,
+        [FromRoute] string localizacaoBId)
     {
-        await service.RemoverAsync(localizacaoAId, localizacaoBId);
+        await service.RemoverAsync(Contratos.Id(localizacaoAId), Contratos.Id(localizacaoBId));
         return NoContent();
     }
 }

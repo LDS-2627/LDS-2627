@@ -37,12 +37,12 @@ public sealed class MovimentosSaidaHttpTests(DockInApiFactory factory) : IClassF
         Assert.EndsWith("/movimentos/9007199254740993", response.Headers.Location!.ToString());
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var movimento = json.RootElement;
-        Assert.Equal("9007199254740993", movimento.GetProperty("operacaoStockId").GetString());
+        Assert.Equal("9007199254740993", movimento.GetProperty("id").GetString());
         Assert.Equal("77", movimento.GetProperty("stockLocalizacaoId").GetString());
         Assert.Equal("3", movimento.GetProperty("utilizadorId").GetString());
         Assert.Equal("Saida", movimento.GetProperty("tipo").GetString());
         Assert.Equal("10", movimento.GetProperty("quantidadeResultante").GetString());
-        Assert.Equal("2026-10-24T10:00:00Z", movimento.GetProperty("data").GetString());
+        Assert.Equal("2026-10-24T10:00:00.0000000Z", movimento.GetProperty("data").GetString());
     }
 
     [Fact]

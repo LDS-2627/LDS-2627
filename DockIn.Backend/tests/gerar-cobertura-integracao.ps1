@@ -37,7 +37,7 @@ try {
     reportgenerator `
         "-reports:$reports" `
         "-targetdir:$targetDir" `
-        "-assemblyfilters:+DockIn.Infrastructure;+DockIn.Api" `
+        "-assemblyfilters:+DockIn.Domain;+DockIn.Application;+DockIn.Infrastructure;+DockIn.Api" `
         "-reporttypes:Html;Cobertura;TextSummary" `
         "--minimumCoverageThresholds:lineCoverage=30"
 

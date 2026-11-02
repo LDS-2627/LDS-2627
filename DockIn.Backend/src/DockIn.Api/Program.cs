@@ -16,14 +16,8 @@ builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.Converters.Add(
         new JsonStringEnumConverter(allowIntegerValues: false));
 
-    options.JsonSerializerOptions.Converters.Add(new InteiroComoNumero());
-    options.JsonSerializerOptions.Converters.Add(new InstanteUtc());
-
-    // IDs e quantidades chegam como string ou número e saem sempre como string.
-    options.JsonSerializerOptions.NumberHandling =
-        JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString;
-
-    options.JsonSerializerOptions.RespectRequiredConstructorParameters = true;
+    // IDs e quantidades podem chegar como string (como na documentação da API) ou como número.
+    options.JsonSerializerOptions.NumberHandling = JsonNumberHandling.AllowReadingFromString;
 });
 
 builder.AddTratamentoErrosELogging();

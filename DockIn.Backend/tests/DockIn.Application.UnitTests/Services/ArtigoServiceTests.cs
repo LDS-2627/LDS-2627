@@ -29,6 +29,10 @@ public class ArtigoServiceTests
         // Arrange
         var dto = CriarDto() with { RequerValidade = requerValidade };
 
+        _repository
+            .Setup(r => r.ExisteNomeAsync("Parafuso", null))
+            .ReturnsAsync(false);
+
         // Act
         var resultado = await _service.CriarAsync(dto);
 
@@ -59,46 +63,26 @@ public class ArtigoServiceTests
             It.Is<Artigo>(a => a.RequerValidade == requerValidade)), Times.Once);
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    [Trait("TestCase", "TC-UT-ART-101")]
-    [Trait("Area", "ART")]
-    public async Task AtualizarAsync_AlterarExigenciaValidadeComLotes_LancaConflito(bool requerValidade)
-    {
-        // Arrange
-        var artigo = CriarEntidade();
-        artigo.AlterarExigenciaValidade(!requerValidade);
-        _repository.Setup(r => r.ObterPorIdAsync(1)).ReturnsAsync(artigo);
-        _repository.Setup(r => r.TemLotesAsync(1)).ReturnsAsync(true);
-        var dto = new AtualizarArtigoDto("Parafuso", null, "Unidade", requerValidade, "10");
-
-        // Act
-        var excecao = await Assert.ThrowsAsync<ErroArtigoException>(() => _service.AtualizarAsync(1, dto));
-
-        // Assert
-        Assert.Equal("VALIDADE_EM_USO", excecao.Codigo);
-        Assert.Equal(!requerValidade, artigo.RequerValidade);
-        _repository.Verify(r => r.AtualizarAsync(It.IsAny<Artigo>()), Times.Never);
-    }
-
     [Fact]
-    [Trait("TestCase", "TC-UT-ART-102")]
-    [Trait("Area", "ART")]
-    public async Task AtualizarAsync_ManterExigenciaValidadeComLotes_Atualiza()
+    public async Task CT_ART_05_NomeDuplicado_LancaConflito()
     {
         // Arrange
-        var artigo = CriarEntidade();
-        _repository.Setup(r => r.ObterPorIdAsync(1)).ReturnsAsync(artigo);
-        _repository.Setup(r => r.TemLotesAsync(1)).ReturnsAsync(true);
-        var dto = new AtualizarArtigoDto("Outro nome", null, "Unidade", artigo.RequerValidade, "10");
+        var dto = CriarDto();
+
+        _repository
+            .Setup(r => r.ExisteNomeAsync("Parafuso", null))
+            .ReturnsAsync(true);
 
         // Act
-        var resultado = await _service.AtualizarAsync(1, dto);
+        var excecao = await Assert.ThrowsAsync<ErroArtigoException>(
+            () => _service.CriarAsync(dto));
 
         // Assert
-        Assert.Equal("Outro nome", resultado.Nome);
-        _repository.Verify(r => r.AtualizarAsync(artigo), Times.Once);
+        Assert.Equal("ARTIGO_NOME_DUPLICADO", excecao.Codigo);
+
+        _repository.Verify(
+            r => r.AdicionarAsync(It.IsAny<Artigo>()),
+            Times.Never);
     }
 
     [Fact]
@@ -144,6 +128,10 @@ public class ArtigoServiceTests
         _repository
             .Setup(r => r.ObterPorIdAsync(1))
             .ReturnsAsync(artigo);
+
+        _repository
+            .Setup(r => r.ExisteNomeAsync("Parafuso", 1))
+            .ReturnsAsync(false);
 
         _repository
             .Setup(r => r.TemReferenciasAsync(1))

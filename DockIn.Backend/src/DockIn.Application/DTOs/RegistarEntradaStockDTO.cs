@@ -2,10 +2,11 @@ using DockIn.Domain.Enums;
 
 namespace DockIn.Application.DTOs;
 
+// O contrato público usa strings para IDs e quantidades, conforme a documentação da API.
 public sealed record NovoLoteEntradaDto(
     long ArtigoId,
     string Referencia,
-    DateOnly? Validade = null);
+    DateOnly? Validade);
 
 public sealed record RegistarEntradaStockDto(
     long LocalizacaoId,

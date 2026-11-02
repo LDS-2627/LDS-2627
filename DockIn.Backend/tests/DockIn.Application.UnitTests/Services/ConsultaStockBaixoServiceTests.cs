@@ -25,7 +25,7 @@ public sealed class ConsultaStockBaixoServiceTests
         clock.Setup(x => x.GetUtcNow()).Returns(new DateTimeOffset(2026, 10, 30, 0, 15, 0, TimeSpan.FromHours(2)));
         var repo = new Mock<IConsultaStockBaixoRepository>(MockBehavior.Strict);
         var filtro = new FiltroStockBaixoDto { ArtigoId = 7, Pesquisa = "  Farinha  ", NumeroPagina = 2 };
-        var esperado = new Pagina<StockBaixoResultado>([], 2, 30, "0");
+        var esperado = new PaginaDto<StockBaixoResultado>([], 2, 30, "0");
         using var cts = new CancellationTokenSource();
         var filtroEsperado = filtro with { Pesquisa = "Farinha" };
         repo.Setup(x => x.ConsultarAsync(new DateOnly(2026, 10, 29),
@@ -98,7 +98,7 @@ public sealed class ConsultaStockBaixoServiceTests
         var filtro = new FiltroStockBaixoDto { NumeroPagina = pagina, TamanhoPagina = tamanho };
         var repo = new Mock<IConsultaStockBaixoRepository>(MockBehavior.Strict);
         repo.Setup(x => x.ConsultarAsync(new DateOnly(2026, 10, 30), filtro, default))
-            .ReturnsAsync(new Pagina<StockBaixoResultado>([], pagina, tamanho, "0"));
+            .ReturnsAsync(new PaginaDto<StockBaixoResultado>([], pagina, tamanho, "0"));
         var clock = new Mock<TimeProvider>();
         clock.Setup(x => x.GetUtcNow()).Returns(new DateTimeOffset(2026, 10, 30, 0, 0, 0, TimeSpan.Zero));
         var service = new ConsultaStockBaixoService(repo.Object, Mock.Of<IAutorizacao>(), clock.Object);

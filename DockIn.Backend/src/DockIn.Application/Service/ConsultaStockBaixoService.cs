@@ -9,7 +9,7 @@ namespace DockIn.Application.Service;
 public sealed class ConsultaStockBaixoService(
     IConsultaStockBaixoRepository repository, IAutorizacao autorizacao, TimeProvider relogio)
 {
-    public Task<Pagina<StockBaixoResultado>> ConsultarAsync(
+    public Task<PaginaDto<StockBaixoResultado>> ConsultarAsync(
         FiltroStockBaixoDto filtro, CancellationToken cancellationToken = default)
     {
         autorizacao.ExigirConsultaExistencias();

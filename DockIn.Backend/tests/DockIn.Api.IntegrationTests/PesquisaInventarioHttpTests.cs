@@ -83,10 +83,10 @@ public sealed class PesquisaInventarioHttpTests(InventarioApiFactory factory) : 
         itens[0].GetProperty("artigoId").GetString().Should().Be("100");
         itens[0].GetProperty("loteId").GetString().Should().Be("200");
         itens[0].GetProperty("versao").GetString().Should().Be("9007199254740993");
-        itens[1].GetProperty("quantidade").GetString().Should().Be("0.000");
+        itens[1].GetProperty("quantidade").GetString().Should().Be("0");
         itens[1].GetProperty("localizacaoAtiva").GetBoolean().Should().BeFalse();
         itens[3].GetProperty("unidade").GetString().Should().Be("Quilograma");
-        itens[3].GetProperty("quantidade").GetString().Should().Be("1.250");
+        itens[3].GetProperty("quantidade").GetString().Should().Be("1.25");
         itens[3].GetProperty("validade").GetString().Should().Be("2026-01-01");
         itens[4].GetProperty("quantidade").GetString().Should().Be("999999999999999.999");
         itens[4].GetProperty("versao").GetString().Should().Be("9223372036854775807");
@@ -126,6 +126,8 @@ public sealed class PesquisaInventarioHttpTests(InventarioApiFactory factory) : 
     [InlineData("/inventario/existencias?localizacaoId=-1")]
     [InlineData("/inventario/existencias?artigoId=abc")]
     [InlineData("/inventario/existencias?loteId=9223372036854775808")]
+    [InlineData("/inventario/existencias?loteId=")]
+    [InlineData("/inventario/existencias?loteId=%20")]
     [InlineData("/inventario/existencias?numeroPagina=0")]
     [InlineData("/inventario/existencias?tamanhoPagina=101")]
     [InlineData("/inventario/existencias?numeroPagina=2147483647&tamanhoPagina=100")]

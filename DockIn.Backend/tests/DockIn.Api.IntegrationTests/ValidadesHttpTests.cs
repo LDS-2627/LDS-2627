@@ -73,10 +73,12 @@ public sealed class ValidadesHttpTests : IDisposable
             .GetString());
         Assert.Equal("Quilograma", item.GetProperty("unidade")
             .GetString());
-        Assert.True(item.GetProperty("expirado").GetBoolean());
+        Assert.Equal("Expirado", item.GetProperty("classificacao")
+            .GetString());
         Assert.Equal("LOC-101", item.GetProperty("codigoLocalizacao")
             .GetString());
-                repo.VerifyAll();
+        Assert.False(item.TryGetProperty("expirado", out _));
+        repo.VerifyAll();
     }
 
     [Theory]

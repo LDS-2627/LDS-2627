@@ -14,6 +14,4 @@ public interface IConsultaInventario
     Task<IReadOnlyList<long>> ObterAdjacentesAsync(long localizacaoId, long armazemId);
 
     Task<PaginaValidades> ConsultarValidadesAsync(PoliticaValidade politica, FiltroInventario filtro);
-
-    Task<PaginaPesquisa<PesquisaExistenciaResultado>> ConsultarAsync(FiltroInventario filtro);
 }

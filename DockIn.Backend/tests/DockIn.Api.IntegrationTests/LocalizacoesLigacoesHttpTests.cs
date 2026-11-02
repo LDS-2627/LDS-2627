@@ -43,7 +43,7 @@ public sealed class LocalizacoesLigacoesHttpTests : IClassFixture<DockInApiFacto
 
         Assert.Equal("1", pagina.GetProperty("total").GetString());
         var item = pagina.GetProperty("itens")[0];
-        Assert.Equal("10", item.GetProperty("localizacaoId").GetString());
+        Assert.Equal("10", item.GetProperty("id").GetString());
         Assert.Equal("1", item.GetProperty("armazemId").GetString());
     }
 

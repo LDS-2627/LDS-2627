@@ -233,9 +233,7 @@ public sealed class AjustesInventarioTests(PostgreSqlFixture fixture) : IClassFi
 
     private sealed class OperadorFixo(long id) : IAutorizacao
     {
-        public long ExigirLicitador() => throw new NotSupportedException();
         public long ExigirOperadorMobile() => id;
-        public long ExigirGestaoLicitacoes() => throw new NotSupportedException();
         public void ExigirGestaoUtilizadores() => throw new NotSupportedException();
         public void ExigirConsultaExistencias() => throw new NotSupportedException();
         public void ExigirPesquisaInventario() => throw new NotSupportedException();

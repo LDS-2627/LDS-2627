@@ -13,7 +13,7 @@ namespace DockIn.Api.Controllers;
 public sealed class LicitacoesAbertasController(ILicitacaoService service) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<Pagina<LicitacaoPublica>>> ConsultarAbertasAsync(
+    public async Task<ActionResult<PaginaDto<LicitacaoPublica>>> ConsultarAbertasAsync(
         [FromQuery] int numeroPagina = 1,
         [FromQuery] int tamanhoPagina = 30)
     {

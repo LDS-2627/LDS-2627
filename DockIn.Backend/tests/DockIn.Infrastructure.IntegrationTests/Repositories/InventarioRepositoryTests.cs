@@ -164,7 +164,7 @@ public sealed class InventarioRepositoryTests(PostgreSqlFixture fixture)
         await repositorioA.GuardarAsync();
 
         repositorioB.AdicionarMovimento(stockB.RegistarSaida(60m, loteB, artigoB, _utilizadorId, Agora));
-        await Assert.ThrowsAsync<VersaoStockDivergenteException>(() => repositorioB.GuardarAsync());
+        await Assert.ThrowsAsync<ConflitoException>(() => repositorioB.GuardarAsync());
 
         await using var verificacao = _fixture.CreateContext();
         var guardado = await verificacao.StocksLocalizacao.AsNoTracking()
