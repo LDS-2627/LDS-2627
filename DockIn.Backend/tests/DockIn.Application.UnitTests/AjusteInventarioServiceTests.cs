@@ -23,14 +23,15 @@ public sealed class AjusteInventarioServiceTests
     private readonly Artigo _artigo = Artigo.Criar("Óleo", null, UnidadeMedida.Litro, false, 0).ComId(1);
     private readonly Localizacao _local = Localizacao.Criar(1, "A", "Zona").ComId(10);
     private readonly Lote _lote;
-    private readonly StockLocalizacao _stock = StockLocalizacao.CriarVazio(10, 5).ComId(77)
-        .Com(nameof(StockLocalizacao.Quantidade), 10m).Com(nameof(StockLocalizacao.Versao), 3L);
+    private readonly StockLocalizacao _stock;
     private readonly AjusteInventarioService _service;
 
     public AjusteInventarioServiceTests()
     {
         _lote = Lote.Criar(_artigo, Armazem.Criar("Central", null).ComId(1), "L", new DateOnly(2026, 1, 1),
             new DateOnly(2025, 12, 1)).ComId(5);
+        _stock = StockLocalizacao.CriarVazio(_local, _lote).ComId(77)
+            .Com(nameof(StockLocalizacao.Quantidade), 10m).Com(nameof(StockLocalizacao.Versao), 3L);
         _operador.Setup(o => o.ExigirOperadorMobile()).Returns(7);
         _relogio.Setup(r => r.GetUtcNow()).Returns(Agora);
         _repo.Setup(r => r.ObterStockAsync(_local, _lote)).ReturnsAsync(_stock);

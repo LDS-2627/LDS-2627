@@ -25,11 +25,21 @@ public sealed class AjustesInventarioHttpTests(DockInApiFactory factory) : IClas
         factory.AjusteInventarioMock.Invocations.Clear();
         factory.InventarioRepositoryMock.Invocations.Clear();
         factory.InventarioRepositoryMock.Setup(r => r.ObterStockPorIdAsync(77))
-            .ReturnsAsync(StockLocalizacao.CriarVazio(10, 5));
+            .ReturnsAsync(StockParaConsulta());
         var client = factory.CreateClient();
         if (perfil is not null)
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await factory.CriarTokenAsync(perfil));
         return client;
+    }
+
+    private static StockLocalizacao StockParaConsulta()
+    {
+        var local = Localizacao.Criar(1, "A", "Zona");
+        typeof(Localizacao).GetProperty(nameof(Localizacao.Id))!.SetValue(local, 10L);
+        var artigo = Artigo.Criar("Teste", null, UnidadeMedida.Litro, false, 0);
+        var lote = Lote.Criar(artigo, Armazem.Criar("Teste", null), "L", null, new DateOnly(2026, 1, 1));
+        typeof(Lote).GetProperty(nameof(Lote.Id))!.SetValue(lote, 5L);
+        return StockLocalizacao.CriarVazio(local, lote);
     }
 
     private static MovimentoStockDto Movimento() => new(9007199254740993, 77, 3, TipoOperacaoStock.Ajuste,

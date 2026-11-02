@@ -17,7 +17,7 @@ public sealed class AjusteStockTests
         var artigo = Artigo.Criar("Artigo", null, unidade, false, 0).ComId(5);
         var lote = Lote.Criar(artigo, Armazem.Criar("Central", null).ComId(1), "L", null,
             new DateOnly(2026, 10, 1)).ComId(9);
-        var stock = StockLocalizacao.CriarVazio(101, 9).ComId(77)
+        var stock = StockLocalizacao.CriarVazio(Localizacao.Criar(1, "A", "Zona").ComId(101), lote).ComId(77)
             .Com(nameof(StockLocalizacao.Quantidade), 10m).Com(nameof(StockLocalizacao.Versao), 3L);
         return (stock, lote, artigo);
     }

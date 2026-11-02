@@ -91,7 +91,7 @@ public sealed class AjustesInventarioApiFactory : WebApplicationFactory<Program>
         var lote = Lote.Criar(artigo, armazem, "L", new DateOnly(2026, 10, 25), new DateOnly(2026, 10, 1));
         context.AddRange(local, vazio, lote);
         await context.SaveChangesAsync();
-        var stock = StockLocalizacao.CriarVazio(local.Id, lote.Id);
+        var stock = StockLocalizacao.CriarVazio(local, lote);
         context.Add(stock);
         await context.SaveChangesAsync();
         stock.RegistarEntrada(10m, lote, artigo, operador.Id, Agora.AddDays(-2));

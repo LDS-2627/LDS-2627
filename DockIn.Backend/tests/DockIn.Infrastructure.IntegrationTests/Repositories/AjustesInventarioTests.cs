@@ -38,7 +38,7 @@ public sealed class AjustesInventarioTests(PostgreSqlFixture fixture) : IClassFi
         var lote = Lote.Criar(artigo, armazem, "L", new DateOnly(2026, 1, 1), new DateOnly(2025, 12, 1));
         context.AddRange(local, lote);
         await context.SaveChangesAsync();
-        var stock = StockLocalizacao.CriarVazio(local.Id, lote.Id);
+        var stock = StockLocalizacao.CriarVazio(local, lote);
         context.Add(stock);
         await context.SaveChangesAsync();
         stock.RegistarEntrada(10m, lote, artigo, operador.Id, new DateTimeOffset(2025, 12, 2, 12, 0, 0, TimeSpan.Zero));
@@ -236,6 +236,7 @@ public sealed class AjustesInventarioTests(PostgreSqlFixture fixture) : IClassFi
         public long ExigirOperadorMobile() => id;
         public void ExigirGestaoUtilizadores() => throw new NotSupportedException();
         public void ExigirConsultaExistencias() => throw new NotSupportedException();
+        public void ExigirPesquisaInventario() => throw new NotSupportedException();
         public void ExigirAlocacaoStock() => throw new NotSupportedException();
     }
 

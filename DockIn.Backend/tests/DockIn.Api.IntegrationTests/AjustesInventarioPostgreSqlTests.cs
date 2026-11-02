@@ -120,14 +120,13 @@ public sealed class AjustesInventarioPostgreSqlTests(AjustesInventarioApiFactory
 
     [Fact]
     [Trait("TestCase", "TC-IT-API-3313")]
-    public async Task Registar_LocalizacaoSemExistencia_Devolve404SemCriarStock()
+    public async Task Registar_ExistenciaInexistente_Devolve404SemCriarStock()
     {
         // Arrange
         using var client = await factory.ClienteAsync();
         var pedido = new
         {
-            localizacaoId = _dados.LocalVazioId.ToString(CultureInfo.InvariantCulture),
-            loteId = _dados.LoteId.ToString(CultureInfo.InvariantCulture),
+            stockLocalizacaoId = long.MaxValue.ToString(CultureInfo.InvariantCulture),
             quantidade = "8",
             justificacao = "Contagem",
             versaoObservada = "0"
