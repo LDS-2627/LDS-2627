@@ -9,7 +9,7 @@ public interface IArmazemService
 
     Task<ArmazemDto> ObterPorIdAsync(long id);
 
-    Task<PaginaDto<ArmazemDto>> ListarAsync(
+    Task<Pagina<ArmazemDto>> ListarAsync(
         FiltroArmazensDto filtro);
 
     Task<ArmazemDto> AtualizarAsync(

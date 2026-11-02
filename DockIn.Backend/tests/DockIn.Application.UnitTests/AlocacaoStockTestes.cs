@@ -42,9 +42,9 @@ public class AlocacaoStockTestes
     {
         lote = Lote.Criar(artigo, armazem, "L-001", null, Hoje)
             .ComId(5);
-        stockOrigem = StockLocalizacao.CriarVazio(10, 5)
+        stockOrigem = StockLocalizacao.CriarVazio(localOrigem, lote)
             .Com(nameof(StockLocalizacao.Quantidade), 100m);
-        stockDestino = StockLocalizacao.CriarVazio(20, 5)
+        stockDestino = StockLocalizacao.CriarVazio(localDestino, lote)
             .Com(nameof(StockLocalizacao.Quantidade), 20m);
 
         autorizacao.Setup(x => x.ExigirAlocacaoStock());

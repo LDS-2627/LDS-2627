@@ -1,3 +1,5 @@
+using DockIn.Domain.Exceptions;
+
 namespace DockIn.Domain.Models;
 
 public class Lote
@@ -11,6 +13,8 @@ public class Lote
     public string Referencia { get; private set; } = string.Empty;
 
     public DateOnly? Validade { get; private set; }
+
+    public Artigo Artigo { get; private set; } = null!;
 
     private Lote()
     {
@@ -37,11 +41,15 @@ public class Lote
             throw new ArgumentException("O armazém está inativo.", nameof(armazem));
         }
 
-        //Precisamos de RequerValidade no Artigo
-        // if (artigo.RequerValidade && validade == null)
-        // {
-        //     throw new ArgumentException("A validade é obrigatória para este artigo.", nameof(validade));
-        // }
+        if (string.IsNullOrEmpty(referencia))
+        {
+            throw new DomainException("A referência é obrigatória");
+        }
+
+        if (artigo.RequerValidade && validade == null)
+        {
+            throw new ArgumentException("A validade é obrigatória para este artigo.", nameof(validade));
+        }
 
         // Um lote que expira hoje ainda não está expirado.
         if (validade < hoje)
@@ -52,6 +60,7 @@ public class Lote
         return new Lote
         {
             ArtigoId = artigo.Id,
+            Artigo = artigo,
             ArmazemId = armazem.Id,
             Referencia = referencia.Trim(),
             Validade = validade
