@@ -1,0 +1,1148 @@
+{
+  "info": {
+    "name": "DockIn I035 — consulta de licitacoes abertas",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Executar por ordem, uma iteracao. Configurar contas e IDs existentes de teste; nao cria ou altera licitacoes. Consultar README.md."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5040",
+      "type": "string"
+    },
+    {
+      "key": "emailLicitador",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "passwordLicitador",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "emailGestor",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "passwordGestor",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "emailAdmin",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "passwordAdmin",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "emailOperador",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "passwordOperador",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "licitacaoAbertaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "licitacaoEncerradaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "licitacaoInexistenteId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenLicitador",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenMobile",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenGestor",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenAdmin",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenOperador",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenInvalido",
+      "value": "invalido-I035",
+      "type": "string"
+    },
+    {
+      "key": "paginaInicial",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "detalheInicial",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Login Licitador Web",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/sessoes",
+        "auth": {
+          "type": "noauth"
+        },
+        "description": "TC-PM-I035-001. Login Licitador Web",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{emailLicitador}}\",\n  \"palavraPasse\": \"{{passwordLicitador}}\",\n  \"plataforma\": \"Web\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "[\"tokenLicitador\",\"tokenMobile\",\"tokenGestor\",\"tokenAdmin\",\"tokenOperador\",\"paginaInicial\",\"detalheInicial\"].forEach(k=>pm.collectionVariables.unset(k));",
+              "[\"baseUrl\",\"emailLicitador\",\"passwordLicitador\",\"emailGestor\",\"passwordGestor\",\"emailAdmin\",\"passwordAdmin\",\"emailOperador\",\"passwordOperador\",\"licitacaoAbertaId\",\"licitacaoEncerradaId\",\"licitacaoInexistenteId\"].forEach(k=>{if(!pm.variables.get(k)){pm.execution.setNextRequest(null);throw new Error('Configurar '+k);}});",
+              "const ids=['licitacaoAbertaId','licitacaoEncerradaId','licitacaoInexistenteId'].map(k=>pm.variables.get(k));if(ids.some(x=>typeof x!=='string'||!/^[1-9][0-9]*$/.test(x))||new Set(ids).size!==3){pm.execution.setNextRequest(null);throw new Error('Configurar tres IDs positivos distintos.');}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "",
+              "const s=pm.response.json();testar('Sessao e perfil',()=>{pm.expect(s.accessToken).to.be.a('string').and.not.empty;pm.expect(s.utilizador.perfil).to.eql('Licitador');});if(ok)pm.collectionVariables.set('tokenLicitador',s.accessToken);",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Login Gestor Mobile",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/sessoes",
+        "auth": {
+          "type": "noauth"
+        },
+        "description": "TC-PM-I035-002. Login Gestor Mobile",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{emailGestor}}\",\n  \"palavraPasse\": \"{{passwordGestor}}\",\n  \"plataforma\": \"Mobile\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "",
+              "const s=pm.response.json();testar('Sessao e perfil',()=>{pm.expect(s.accessToken).to.be.a('string').and.not.empty;pm.expect(s.utilizador.perfil).to.eql('GestorStock');});if(ok)pm.collectionVariables.set('tokenMobile',s.accessToken);",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Login Gestor Web",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/sessoes",
+        "auth": {
+          "type": "noauth"
+        },
+        "description": "TC-PM-I035-003. Login Gestor Web",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{emailGestor}}\",\n  \"palavraPasse\": \"{{passwordGestor}}\",\n  \"plataforma\": \"Web\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "",
+              "const s=pm.response.json();testar('Sessao e perfil',()=>{pm.expect(s.accessToken).to.be.a('string').and.not.empty;pm.expect(s.utilizador.perfil).to.eql('GestorStock');});if(ok)pm.collectionVariables.set('tokenGestor',s.accessToken);",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Login Administrador Web",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/sessoes",
+        "auth": {
+          "type": "noauth"
+        },
+        "description": "TC-PM-I035-004. Login Administrador Web",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{emailAdmin}}\",\n  \"palavraPasse\": \"{{passwordAdmin}}\",\n  \"plataforma\": \"Web\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "",
+              "const s=pm.response.json();testar('Sessao e perfil',()=>{pm.expect(s.accessToken).to.be.a('string').and.not.empty;pm.expect(s.utilizador.perfil).to.eql('Administrador');});if(ok)pm.collectionVariables.set('tokenAdmin',s.accessToken);",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Login Operador Mobile",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/sessoes",
+        "auth": {
+          "type": "noauth"
+        },
+        "description": "TC-PM-I035-005. Login Operador Mobile",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{emailOperador}}\",\n  \"palavraPasse\": \"{{passwordOperador}}\",\n  \"plataforma\": \"Mobile\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "",
+              "const s=pm.response.json();testar('Sessao e perfil',()=>{pm.expect(s.accessToken).to.be.a('string').and.not.empty;pm.expect(s.utilizador.perfil).to.eql('Operador');});if(ok)pm.collectionVariables.set('tokenOperador',s.accessToken);",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Consultar abertas com pagina padrao",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes-abertas",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenLicitador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "TC-PM-I035-006. Consultar abertas com pagina padrao"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "",
+              "",
+              "function compararIds(a,b){return a.length!==b.length?a.length-b.length:(a===b?0:(a<b?-1:1));}",
+              "function item(p){pm.expect(Object.keys(p)).to.have.members(['id','artigoId','nomeArtigo','unidade','quantidadePretendida','prazoSubmissao','estado']);['id','artigoId'].forEach(k=>pm.expect(p[k]).to.be.a('string').and.match(/^[1-9][0-9]*$/));pm.expect(p.nomeArtigo).to.be.a('string').and.not.empty;pm.expect(p.unidade).to.be.a('string').and.not.empty;pm.expect(p.quantidadePretendida).to.be.a('string').and.match(/^[0-9]+(?:\\.[0-9]{1,3})?$/);pm.expect(p.quantidadePretendida).not.to.match(/^0(?:\\.0+)?$/);pm.expect(p.prazoSubmissao).to.match(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{7}Z$/);pm.expect(Number.isNaN(Date.parse(p.prazoSubmissao))).to.eql(false);pm.expect(p.estado).to.eql('Aberto');}",
+              "function pagina(p,n,t){pm.expect(Object.keys(p)).to.have.members(['itens','numeroPagina','tamanhoPagina','total']);pm.expect(p.total).to.be.a('string').and.match(/^(0|[1-9][0-9]*)$/);pm.expect(p.numeroPagina).to.eql(n);pm.expect(p.tamanhoPagina).to.eql(t);pm.expect(p.itens).to.be.an('array');pm.expect(p.itens.length).to.be.at.most(t);p.itens.forEach(item);for(let i=1;i<p.itens.length;i++)pm.expect(compararIds(p.itens[i-1].id,p.itens[i].id)).to.be.below(0);}",
+              "function inicial(){const s=pm.collectionVariables.get('paginaInicial');if(!s)throw new Error('Executar por ordem.');return JSON.parse(s);}",
+              "const r=pm.response.json();testar('Contrato e ordem',()=>{pagina(r,1,30);pm.expect(r.itens.length).to.be.at.least(1);});if(ok)pm.collectionVariables.set('paginaInicial',JSON.stringify(r));",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Consultar detalhe aberto",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes-abertas/{{licitacaoAbertaId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenLicitador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "TC-PM-I035-007. Consultar detalhe aberto"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "",
+              "",
+              "function compararIds(a,b){return a.length!==b.length?a.length-b.length:(a===b?0:(a<b?-1:1));}",
+              "function item(p){pm.expect(Object.keys(p)).to.have.members(['id','artigoId','nomeArtigo','unidade','quantidadePretendida','prazoSubmissao','estado']);['id','artigoId'].forEach(k=>pm.expect(p[k]).to.be.a('string').and.match(/^[1-9][0-9]*$/));pm.expect(p.nomeArtigo).to.be.a('string').and.not.empty;pm.expect(p.unidade).to.be.a('string').and.not.empty;pm.expect(p.quantidadePretendida).to.be.a('string').and.match(/^[0-9]+(?:\\.[0-9]{1,3})?$/);pm.expect(p.quantidadePretendida).not.to.match(/^0(?:\\.0+)?$/);pm.expect(p.prazoSubmissao).to.match(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{7}Z$/);pm.expect(Number.isNaN(Date.parse(p.prazoSubmissao))).to.eql(false);pm.expect(p.estado).to.eql('Aberto');}",
+              "function pagina(p,n,t){pm.expect(Object.keys(p)).to.have.members(['itens','numeroPagina','tamanhoPagina','total']);pm.expect(p.total).to.be.a('string').and.match(/^(0|[1-9][0-9]*)$/);pm.expect(p.numeroPagina).to.eql(n);pm.expect(p.tamanhoPagina).to.eql(t);pm.expect(p.itens).to.be.an('array');pm.expect(p.itens.length).to.be.at.most(t);p.itens.forEach(item);for(let i=1;i<p.itens.length;i++)pm.expect(compararIds(p.itens[i-1].id,p.itens[i].id)).to.be.below(0);}",
+              "function inicial(){const s=pm.collectionVariables.get('paginaInicial');if(!s)throw new Error('Executar por ordem.');return JSON.parse(s);}",
+              "const r=pm.response.json();testar('Contrato publico e ID pedido',()=>{item(r);pm.expect(r.id).to.eql(pm.variables.get('licitacaoAbertaId'));});if(ok)pm.collectionVariables.set('detalheInicial',JSON.stringify(r));",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Pagina 1 com tamanho um",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes-abertas?numeroPagina=1&tamanhoPagina=1",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenLicitador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "TC-PM-I035-008. Pagina 1 com tamanho um"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "",
+              "",
+              "function compararIds(a,b){return a.length!==b.length?a.length-b.length:(a===b?0:(a<b?-1:1));}",
+              "function item(p){pm.expect(Object.keys(p)).to.have.members(['id','artigoId','nomeArtigo','unidade','quantidadePretendida','prazoSubmissao','estado']);['id','artigoId'].forEach(k=>pm.expect(p[k]).to.be.a('string').and.match(/^[1-9][0-9]*$/));pm.expect(p.nomeArtigo).to.be.a('string').and.not.empty;pm.expect(p.unidade).to.be.a('string').and.not.empty;pm.expect(p.quantidadePretendida).to.be.a('string').and.match(/^[0-9]+(?:\\.[0-9]{1,3})?$/);pm.expect(p.quantidadePretendida).not.to.match(/^0(?:\\.0+)?$/);pm.expect(p.prazoSubmissao).to.match(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{7}Z$/);pm.expect(Number.isNaN(Date.parse(p.prazoSubmissao))).to.eql(false);pm.expect(p.estado).to.eql('Aberto');}",
+              "function pagina(p,n,t){pm.expect(Object.keys(p)).to.have.members(['itens','numeroPagina','tamanhoPagina','total']);pm.expect(p.total).to.be.a('string').and.match(/^(0|[1-9][0-9]*)$/);pm.expect(p.numeroPagina).to.eql(n);pm.expect(p.tamanhoPagina).to.eql(t);pm.expect(p.itens).to.be.an('array');pm.expect(p.itens.length).to.be.at.most(t);p.itens.forEach(item);for(let i=1;i<p.itens.length;i++)pm.expect(compararIds(p.itens[i-1].id,p.itens[i].id)).to.be.below(0);}",
+              "function inicial(){const s=pm.collectionVariables.get('paginaInicial');if(!s)throw new Error('Executar por ordem.');return JSON.parse(s);}",
+              "testar('Total preservado e item esperado',()=>{const r=pm.response.json(),p=inicial();pagina(r,1,1);pm.expect(r.total).to.eql(p.total);pm.expect(r.itens).to.deep.eql(p.itens.slice(0,1));});",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Pagina 2 com tamanho um",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes-abertas?numeroPagina=2&tamanhoPagina=1",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenLicitador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "TC-PM-I035-009. Pagina 2 com tamanho um"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "",
+              "",
+              "function compararIds(a,b){return a.length!==b.length?a.length-b.length:(a===b?0:(a<b?-1:1));}",
+              "function item(p){pm.expect(Object.keys(p)).to.have.members(['id','artigoId','nomeArtigo','unidade','quantidadePretendida','prazoSubmissao','estado']);['id','artigoId'].forEach(k=>pm.expect(p[k]).to.be.a('string').and.match(/^[1-9][0-9]*$/));pm.expect(p.nomeArtigo).to.be.a('string').and.not.empty;pm.expect(p.unidade).to.be.a('string').and.not.empty;pm.expect(p.quantidadePretendida).to.be.a('string').and.match(/^[0-9]+(?:\\.[0-9]{1,3})?$/);pm.expect(p.quantidadePretendida).not.to.match(/^0(?:\\.0+)?$/);pm.expect(p.prazoSubmissao).to.match(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{7}Z$/);pm.expect(Number.isNaN(Date.parse(p.prazoSubmissao))).to.eql(false);pm.expect(p.estado).to.eql('Aberto');}",
+              "function pagina(p,n,t){pm.expect(Object.keys(p)).to.have.members(['itens','numeroPagina','tamanhoPagina','total']);pm.expect(p.total).to.be.a('string').and.match(/^(0|[1-9][0-9]*)$/);pm.expect(p.numeroPagina).to.eql(n);pm.expect(p.tamanhoPagina).to.eql(t);pm.expect(p.itens).to.be.an('array');pm.expect(p.itens.length).to.be.at.most(t);p.itens.forEach(item);for(let i=1;i<p.itens.length;i++)pm.expect(compararIds(p.itens[i-1].id,p.itens[i].id)).to.be.below(0);}",
+              "function inicial(){const s=pm.collectionVariables.get('paginaInicial');if(!s)throw new Error('Executar por ordem.');return JSON.parse(s);}",
+              "testar('Total preservado e item esperado',()=>{const r=pm.response.json(),p=inicial();pagina(r,2,1);pm.expect(r.total).to.eql(p.total);pm.expect(r.itens).to.deep.eql(p.itens.slice(1,2));});",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Pagina distante com deslocamento superior a int.MaxValue",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes-abertas?numeroPagina=2147483647&tamanhoPagina=100",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenLicitador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "TC-PM-I035-010. Pagina distante com deslocamento superior a int.MaxValue"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "",
+              "",
+              "function compararIds(a,b){return a.length!==b.length?a.length-b.length:(a===b?0:(a<b?-1:1));}",
+              "function item(p){pm.expect(Object.keys(p)).to.have.members(['id','artigoId','nomeArtigo','unidade','quantidadePretendida','prazoSubmissao','estado']);['id','artigoId'].forEach(k=>pm.expect(p[k]).to.be.a('string').and.match(/^[1-9][0-9]*$/));pm.expect(p.nomeArtigo).to.be.a('string').and.not.empty;pm.expect(p.unidade).to.be.a('string').and.not.empty;pm.expect(p.quantidadePretendida).to.be.a('string').and.match(/^[0-9]+(?:\\.[0-9]{1,3})?$/);pm.expect(p.quantidadePretendida).not.to.match(/^0(?:\\.0+)?$/);pm.expect(p.prazoSubmissao).to.match(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{7}Z$/);pm.expect(Number.isNaN(Date.parse(p.prazoSubmissao))).to.eql(false);pm.expect(p.estado).to.eql('Aberto');}",
+              "function pagina(p,n,t){pm.expect(Object.keys(p)).to.have.members(['itens','numeroPagina','tamanhoPagina','total']);pm.expect(p.total).to.be.a('string').and.match(/^(0|[1-9][0-9]*)$/);pm.expect(p.numeroPagina).to.eql(n);pm.expect(p.tamanhoPagina).to.eql(t);pm.expect(p.itens).to.be.an('array');pm.expect(p.itens.length).to.be.at.most(t);p.itens.forEach(item);for(let i=1;i<p.itens.length;i++)pm.expect(compararIds(p.itens[i-1].id,p.itens[i].id)).to.be.below(0);}",
+              "function inicial(){const s=pm.collectionVariables.get('paginaInicial');if(!s)throw new Error('Executar por ordem.');return JSON.parse(s);}",
+              "testar('Pagina vazia com total correto',()=>{const r=pm.response.json();pagina(r,2147483647,100);pm.expect(r.itens).to.be.empty;pm.expect(r.total).to.eql(inicial().total);});",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Licitacao encerrada nao tem detalhe publico",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes-abertas/{{licitacaoEncerradaId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenLicitador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "TC-PM-I035-011. Licitacao encerrada nao tem detalhe publico"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 404',()=>pm.response.to.have.status(404));",
+              "if(pm.response.code!==404){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "testar('Envelope de erro',()=>{const e=pm.response.json();pm.expect(e.codigo).to.eql('NAO_ENCONTRADO');pm.expect(e.mensagem).to.be.a('string').and.not.empty;pm.expect(e.traceId).to.be.a('string').and.not.empty;});",
+              "",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Licitacao inexistente",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes-abertas/{{licitacaoInexistenteId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenLicitador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "TC-PM-I035-012. Licitacao inexistente"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 404',()=>pm.response.to.have.status(404));",
+              "if(pm.response.code!==404){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "testar('Envelope de erro',()=>{const e=pm.response.json();pm.expect(e.codigo).to.eql('NAO_ENCONTRADO');pm.expect(e.mensagem).to.be.a('string').and.not.empty;pm.expect(e.traceId).to.be.a('string').and.not.empty;});",
+              "",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Pagina zero",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes-abertas?numeroPagina=0",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenLicitador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "TC-PM-I035-013. Pagina zero"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 400',()=>pm.response.to.have.status(400));",
+              "if(pm.response.code!==400){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "testar('Envelope de erro',()=>{const e=pm.response.json();pm.expect(e.codigo).to.eql('PEDIDO_INVALIDO');pm.expect(e.mensagem).to.be.a('string').and.not.empty;pm.expect(e.traceId).to.be.a('string').and.not.empty;});",
+              "",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Pagina negativa",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes-abertas?numeroPagina=-1",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenLicitador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "TC-PM-I035-014. Pagina negativa"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 400',()=>pm.response.to.have.status(400));",
+              "if(pm.response.code!==400){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "testar('Envelope de erro',()=>{const e=pm.response.json();pm.expect(e.codigo).to.eql('PEDIDO_INVALIDO');pm.expect(e.mensagem).to.be.a('string').and.not.empty;pm.expect(e.traceId).to.be.a('string').and.not.empty;});",
+              "",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Tamanho zero",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes-abertas?tamanhoPagina=0",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenLicitador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "TC-PM-I035-015. Tamanho zero"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 400',()=>pm.response.to.have.status(400));",
+              "if(pm.response.code!==400){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "testar('Envelope de erro',()=>{const e=pm.response.json();pm.expect(e.codigo).to.eql('PEDIDO_INVALIDO');pm.expect(e.mensagem).to.be.a('string').and.not.empty;pm.expect(e.traceId).to.be.a('string').and.not.empty;});",
+              "",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 Tamanho superior a cem",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes-abertas?tamanhoPagina=101",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenLicitador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "TC-PM-I035-016. Tamanho superior a cem"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 400',()=>pm.response.to.have.status(400));",
+              "if(pm.response.code!==400){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "testar('Envelope de erro',()=>{const e=pm.response.json();pm.expect(e.codigo).to.eql('PEDIDO_INVALIDO');pm.expect(e.mensagem).to.be.a('string').and.not.empty;pm.expect(e.traceId).to.be.a('string').and.not.empty;});",
+              "",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 Pagina nao numerica",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes-abertas?numeroPagina=abc",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenLicitador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "TC-PM-I035-017. Pagina nao numerica"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 400',()=>pm.response.to.have.status(400));",
+              "if(pm.response.code!==400){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "testar('Envelope de erro',()=>{const e=pm.response.json();pm.expect(e.codigo).to.eql('PEDIDO_INVALIDO');pm.expect(e.mensagem).to.be.a('string').and.not.empty;pm.expect(e.traceId).to.be.a('string').and.not.empty;});",
+              "",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 ID zero",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes-abertas/0",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenLicitador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "TC-PM-I035-018. ID zero"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 400',()=>pm.response.to.have.status(400));",
+              "if(pm.response.code!==400){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "testar('Envelope de erro',()=>{const e=pm.response.json();pm.expect(e.codigo).to.eql('PEDIDO_INVALIDO');pm.expect(e.mensagem).to.be.a('string').and.not.empty;pm.expect(e.traceId).to.be.a('string').and.not.empty;});",
+              "",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 ID nao numerico",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes-abertas/abc",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenLicitador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "TC-PM-I035-019. ID nao numerico"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 400',()=>pm.response.to.have.status(400));",
+              "if(pm.response.code!==400){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "testar('Envelope de erro',()=>{const e=pm.response.json();pm.expect(e.codigo).to.eql('PEDIDO_INVALIDO');pm.expect(e.mensagem).to.be.a('string').and.not.empty;pm.expect(e.traceId).to.be.a('string').and.not.empty;});",
+              "",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 Lista sem autenticacao",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes-abertas",
+        "auth": {
+          "type": "noauth"
+        },
+        "description": "TC-PM-I035-020. Lista sem autenticacao"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 401',()=>pm.response.to.have.status(401));",
+              "if(pm.response.code!==401){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "testar('Envelope de erro',()=>{const e=pm.response.json();pm.expect(e.codigo).to.eql('NAO_AUTENTICADO');pm.expect(e.mensagem).to.be.a('string').and.not.empty;pm.expect(e.traceId).to.be.a('string').and.not.empty;});",
+              "",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21 Detalhe sem autenticacao",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes-abertas/{{licitacaoAbertaId}}",
+        "auth": {
+          "type": "noauth"
+        },
+        "description": "TC-PM-I035-021. Detalhe sem autenticacao"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 401',()=>pm.response.to.have.status(401));",
+              "if(pm.response.code!==401){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "testar('Envelope de erro',()=>{const e=pm.response.json();pm.expect(e.codigo).to.eql('NAO_AUTENTICADO');pm.expect(e.mensagem).to.be.a('string').and.not.empty;pm.expect(e.traceId).to.be.a('string').and.not.empty;});",
+              "",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22 Token invalido",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes-abertas",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenInvalido}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "TC-PM-I035-022. Token invalido"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 401',()=>pm.response.to.have.status(401));",
+              "if(pm.response.code!==401){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "testar('Envelope de erro',()=>{const e=pm.response.json();pm.expect(e.codigo).to.eql('NAO_AUTENTICADO');pm.expect(e.mensagem).to.be.a('string').and.not.empty;pm.expect(e.traceId).to.be.a('string').and.not.empty;});",
+              "",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23 Gestor Mobile sem acesso a lista",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes-abertas",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenMobile}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "TC-PM-I035-023. Gestor Mobile sem acesso a lista"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 403',()=>pm.response.to.have.status(403));",
+              "if(pm.response.code!==403){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "testar('Envelope de erro',()=>{const e=pm.response.json();pm.expect(e.codigo).to.eql('ACESSO_NEGADO');pm.expect(e.mensagem).to.be.a('string').and.not.empty;pm.expect(e.traceId).to.be.a('string').and.not.empty;});",
+              "",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "24 Gestor Web sem acesso a lista",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes-abertas",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenGestor}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "TC-PM-I035-024. Gestor Web sem acesso a lista"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 403',()=>pm.response.to.have.status(403));",
+              "if(pm.response.code!==403){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "testar('Envelope de erro',()=>{const e=pm.response.json();pm.expect(e.codigo).to.eql('ACESSO_NEGADO');pm.expect(e.mensagem).to.be.a('string').and.not.empty;pm.expect(e.traceId).to.be.a('string').and.not.empty;});",
+              "",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "25 Administrador Web sem acesso a lista",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes-abertas",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenAdmin}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "TC-PM-I035-025. Administrador Web sem acesso a lista"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 403',()=>pm.response.to.have.status(403));",
+              "if(pm.response.code!==403){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "testar('Envelope de erro',()=>{const e=pm.response.json();pm.expect(e.codigo).to.eql('ACESSO_NEGADO');pm.expect(e.mensagem).to.be.a('string').and.not.empty;pm.expect(e.traceId).to.be.a('string').and.not.empty;});",
+              "",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "26 Operador Mobile sem acesso a lista",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes-abertas",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenOperador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "TC-PM-I035-026. Operador Mobile sem acesso a lista"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 403',()=>pm.response.to.have.status(403));",
+              "if(pm.response.code!==403){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "testar('Envelope de erro',()=>{const e=pm.response.json();pm.expect(e.codigo).to.eql('ACESSO_NEGADO');pm.expect(e.mensagem).to.be.a('string').and.not.empty;pm.expect(e.traceId).to.be.a('string').and.not.empty;});",
+              "",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "27 Gestor sem acesso ao detalhe",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes-abertas/{{licitacaoAbertaId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenGestor}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "TC-PM-I035-027. Gestor sem acesso ao detalhe"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 403',()=>pm.response.to.have.status(403));",
+              "if(pm.response.code!==403){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "testar('Envelope de erro',()=>{const e=pm.response.json();pm.expect(e.codigo).to.eql('ACESSO_NEGADO');pm.expect(e.mensagem).to.be.a('string').and.not.empty;pm.expect(e.traceId).to.be.a('string').and.not.empty;});",
+              "",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "28 Consultas preservam o detalhe",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes-abertas/{{licitacaoAbertaId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenLicitador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "TC-PM-I035-028. Consultas preservam o detalhe"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let ok=true;function testar(nome,fn){pm.test(nome,()=>{try{fn();}catch(e){ok=false;throw e;}});}",
+              "testar('HTTP 200',()=>pm.response.to.have.status(200));",
+              "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw new Error('Resposta inesperada: consultar o corpo.');}",
+              "",
+              "testar('Detalhe inalterado',()=>pm.expect(pm.response.json()).to.deep.eql(JSON.parse(pm.collectionVariables.get('detalheInicial'))));",
+              "if(!ok)pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

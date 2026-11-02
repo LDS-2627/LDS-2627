@@ -9,6 +9,21 @@ namespace DockIn.Application.Mappers;
 
 public static class LicitacaoMapper
 {
+    public static LicitacaoPublica ParaPublica(this Licitacao licitacao, string nomeArtigo, UnidadeMedida unidade)
+    {
+        ArgumentNullException.ThrowIfNull(licitacao);
+
+        return new LicitacaoPublica(
+            licitacao.Id.ToString(CultureInfo.InvariantCulture),
+            licitacao.ArtigoId.ToString(CultureInfo.InvariantCulture),
+            nomeArtigo,
+            unidade.ToString(),
+            licitacao.QuantidadePretendida.ToString("0.###", CultureInfo.InvariantCulture),
+            licitacao.PrazoSubmissao.UtcDateTime.ToString(
+                "yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'", CultureInfo.InvariantCulture),
+            licitacao.Estado.ToString());
+    }
+
     public static DadosCriacaoLicitacao ParaDadosCriacao(
         CriarLicitacaoDto pedido)
     {
