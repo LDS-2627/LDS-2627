@@ -21,4 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\DockIn.Api\DockIn.Api.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="../DockIn.Infrastructure.IntegrationTests/Fixtures/DadosPesquisaInventario.sql" Link="Fixtures/DadosPesquisaInventario.sql" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

@@ -25,33 +25,15 @@ public static class DependencyInjection
                 .RequireAssertion(context =>
                     (context.User.IsInRole("GestorStock") && context.User.FindFirstValue("plataforma") == "Web") ||
                     (context.User.IsInRole("Operador") && context.User.FindFirstValue("plataforma") == "Mobile")));
+
             options.AddPolicy("CriarLicitacao", policy => policy.RequireAuthenticatedUser()
                 .RequireRole("GestorStock").RequireClaim("plataforma", "Web"));
-
-            options.AddPolicy("Administrador", policy => policy
-                .RequireAuthenticatedUser()
-                .RequireRole("Administrador")
-                .RequireClaim("plataforma", "Web"));
-
-            options.AddPolicy("GestorWeb", policy => policy
-                .RequireAuthenticatedUser()
-                .RequireRole("GestorStock")
-                .RequireClaim("plataforma", "Web"));
-
-            options.AddPolicy("GestorStock", policy => policy
-                .RequireAuthenticatedUser()
-                .RequireRole("GestorStock")
-                .RequireClaim("plataforma", "Web", "Mobile"));
-
-            options.AddPolicy("OperadorMobile", policy => policy
-                .RequireAuthenticatedUser()
-                .RequireRole("Operador")
-                .RequireClaim("plataforma", "Mobile"));
-
-            options.AddPolicy("LicitadorWeb", policy => policy
-                .RequireAuthenticatedUser()
-                .RequireRole("Licitador")
-                .RequireClaim("plataforma", "Web"));
+            options.AddPolicy("Administrador", policy => policy.RequireAuthenticatedUser()
+                .RequireRole("Administrador").RequireClaim("plataforma", "Web"));
+            options.AddPolicy("GestorStock", policy => policy.RequireAuthenticatedUser()
+                .RequireRole("GestorStock").RequireClaim("plataforma", "Web", "Mobile"));
+            options.AddPolicy("OperadorMobile", policy => policy.RequireAuthenticatedUser()
+                .RequireRole("Operador").RequireClaim("plataforma", "Mobile"));
         });
         services.AddScoped<ValidarSessaoEvents>();
 
