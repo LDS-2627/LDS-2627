@@ -48,33 +48,16 @@ public sealed class LicitacoesController : ControllerBase
     }
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<LicitacaoDto>> ObterAsync(string id)
+    public async Task<ActionResult<LicitacaoDto>> ObterAsync(long id)
     {
-        return Ok(await _service.ObterAsync(ConverterId(id)));
+        return Ok(await _service.ObterAsync(id));
     }
 
     [HttpPost("{id}/encerramento")]
     public async Task<ActionResult<LicitacaoDto>> EncerrarAsync(
-        string id,
+        long id,
         [FromBody] EncerrarLicitacaoDto pedido)
     {
-        return Ok(await _service.EncerrarAsync(ConverterId(id), pedido));
-    }
-
-    private static long ConverterId(string id)
-    {
-        if (!long.TryParse(
-                id,
-                NumberStyles.None,
-                CultureInfo.InvariantCulture,
-                out long licitacaoId) ||
-            licitacaoId <= 0)
-        {
-            throw new ArgumentException(
-                "O identificador da licitação deve ser um inteiro positivo.",
-                nameof(id));
-        }
-
-        return licitacaoId;
+        return Ok(await _service.EncerrarAsync(id, pedido));
     }
 }
