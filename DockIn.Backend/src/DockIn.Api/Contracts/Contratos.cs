@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using DockIn.Application.Dtos.Adjacencias;
 using DockIn.Application.Dtos.Existencias;
 using DockIn.Application.Dtos.Ligacao;
@@ -80,6 +81,15 @@ public static class Contratos
             movimento.Data.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'", CultureInfo.InvariantCulture));
 
     private static string Texto(long value) => value.ToString(CultureInfo.InvariantCulture);
+
+    public static decimal Quantidade(string? valor)
+    {
+        if (valor is null || !Regex.IsMatch(valor, "^-?[0-9]+(?:\\.[0-9]+)?$") ||
+            !decimal.TryParse(valor, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture, out var quantidade))
+            throw new ArgumentException("A quantidade deve ser uma string decimal sem separadores de milhares.");
+        return quantidade;
+    }
 
     public static long Id(string? valor)
     {

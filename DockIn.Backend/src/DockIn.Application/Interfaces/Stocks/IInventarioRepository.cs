@@ -17,6 +17,9 @@ public interface IInventarioRepository
     /// </summary>
     Task<StockLocalizacao?> ObterStockAsync(Localizacao localizacao, Lote lote);
 
+    /// <summary>Devolve a existência identificada, ou null se não existir.</summary>
+    Task<StockLocalizacao?> ObterStockPorIdAsync(long stockLocalizacaoId);
+
     /// <summary>
     /// Cria a existência com quantidade zero se ainda não existir; devolve a existência.
     /// </summary>

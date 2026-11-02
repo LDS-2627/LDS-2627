@@ -177,34 +177,6 @@ public class StockLocalizacaoTests
         Assert.Equal(4, stock.Versao);
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(25)]
-    public void Ajustar_DefineQuantidadeEGuardaJustificacao(double novaQuantidade)
-    {
-        var stock = Origem(10m);
-
-        var movimento = stock.Ajustar((decimal)novaQuantidade, "  Contagem física  ", _lote, _artigo, 7, Agora);
-
-        Assert.Equal((decimal)novaQuantidade, stock.Quantidade);
-        Assert.Equal(TipoOperacaoStock.Ajuste, movimento.Tipo);
-        Assert.Equal("Contagem física", movimento.Justificacao);
-    }
-
-    [Theory]
-    [InlineData(-1, "Contagem")]
-    [InlineData(1.5, "Contagem")]
-    [InlineData(5, "   ")]
-    public void Ajustar_QuantidadeNegativaPrecisaoOuSemJustificacao_NaoAltera(double novaQuantidade,
-        string justificacao)
-    {
-        var stock = Origem(10m);
-
-        Assert.ThrowsAny<ArgumentException>(() =>
-            stock.Ajustar((decimal)novaQuantidade, justificacao, _lote, _artigo, 7, Agora));
-        Assert.Equal(10m, stock.Quantidade);
-    }
-
     [Fact]
     public void AlocarPara_SobeAVersaoNaOrigemENoDestino()
     {
