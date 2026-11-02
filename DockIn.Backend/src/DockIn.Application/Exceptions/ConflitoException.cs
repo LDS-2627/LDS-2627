@@ -1,4 +1,4 @@
 namespace DockIn.Application.Exceptions;
 
-public sealed class ConflitoException(string mensagem, Exception? innerException = null)
+public class ConflitoException(string mensagem, Exception? innerException = null)
     : Exception(mensagem, innerException);

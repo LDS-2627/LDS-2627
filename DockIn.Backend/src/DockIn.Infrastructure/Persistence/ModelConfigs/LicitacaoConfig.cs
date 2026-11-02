@@ -29,7 +29,8 @@ public sealed class LicitacaoConfig : IEntityTypeConfiguration<Licitacao>
 
         builder.Property(licitacao => licitacao.Id)
             .HasColumnName("id")
-            .ValueGeneratedOnAdd();
+            .ValueGeneratedOnAdd()
+            .UseIdentityByDefaultColumn();
 
         builder.Property(licitacao => licitacao.ArtigoId)
             .HasColumnName("artigo_id")
@@ -67,6 +68,35 @@ public sealed class LicitacaoConfig : IEntityTypeConfiguration<Licitacao>
         builder.HasOne<Utilizador>()
             .WithMany()
             .HasForeignKey(licitacao => licitacao.CriadaPorId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Property(licitacao => licitacao.EncerradaPorId)
+            .HasColumnName("encerrada_por_id")
+            .IsRequired(false);
+
+        builder.Property(licitacao => licitacao.DataEncerramento)
+            .HasColumnName("data_encerramento")
+            .HasColumnType("timestamp with time zone")
+            .IsRequired(false);
+
+        builder.Property(licitacao => licitacao.JustificacaoEncerramento)
+            .HasColumnName("justificacao_encerramento")
+            .IsRequired(false);
+
+        builder.Property(licitacao => licitacao.PropostaSelecionadaId)
+            .HasColumnName("proposta_selecionada_id")
+            .IsRequired(false);
+
+        builder.HasOne<Utilizador>()
+            .WithMany()
+            .HasForeignKey(licitacao => licitacao.EncerradaPorId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // A FK composta impede selecionar uma proposta de outra licitação.
+        builder.HasOne<Proposta>()
+            .WithMany()
+            .HasForeignKey(licitacao => new { licitacao.PropostaSelecionadaId, licitacao.Id })
+            .HasPrincipalKey(proposta => new { proposta.Id, proposta.LicitacaoId })
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

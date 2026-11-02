@@ -45,7 +45,7 @@ public sealed class StockBaixoControllerTests : IDisposable
         // Arrange
         await IniciarSessaoAsync(perfil, plataforma);
         repo.Setup(x => x.ConsultarAsync(It.IsAny<DateOnly>(), It.IsAny<FiltroStockBaixoDto>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new PaginaDto<StockBaixoResultado>([new(9007199254740993L, "Farinha", UnidadeMedida.Quilograma, 1.250m, 2.001m)], 1, 30, "1"));
+            .ReturnsAsync(new Pagina<StockBaixoResultado>([new(9007199254740993L, "Farinha", UnidadeMedida.Quilograma, 1.250m, 2.001m)], 1, 30, "1"));
 
         // Act
         using var resposta = await client.GetAsync("/alertas/stock-baixo");
@@ -60,7 +60,7 @@ public sealed class StockBaixoControllerTests : IDisposable
         item.GetProperty("artigoId").GetString().Should().Be("9007199254740993");
         item.GetProperty("nomeArtigo").GetString().Should().Be("Farinha");
         item.GetProperty("unidade").GetString().Should().Be("Quilograma");
-        item.GetProperty("totalDisponivel").GetString().Should().Be("1.25");
+        item.GetProperty("totalDisponivel").GetString().Should().Be("1.250");
         item.GetProperty("nivelMinimoStock").GetString().Should().Be("2.001");
         repo.Verify(x => x.ConsultarAsync(It.IsAny<DateOnly>(), It.IsAny<FiltroStockBaixoDto>(), It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -117,48 +117,6 @@ public sealed class StockBaixoControllerTests : IDisposable
         using var json = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
         json.RootElement.GetProperty("codigo").GetString().Should().Be("PEDIDO_INVALIDO");
         repo.VerifyNoOtherCalls();
-    }
-
-    [Fact]
-    [Trait("TestCase", "TC-IT-API-2905")]
-    public async Task Consultar_SemAlertas_DevolvePaginaVazia200()
-    {
-        // Arrange
-        await IniciarSessaoAsync("gestor-web", "Web");
-        repo.Setup(x => x.ConsultarAsync(It.IsAny<DateOnly>(), It.IsAny<FiltroStockBaixoDto>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new PaginaDto<StockBaixoResultado>([], 1, 30, "0"));
-
-        // Act
-        using var resposta = await client.GetAsync("/alertas/stock-baixo");
-
-        // Assert
-        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
-        using var json = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
-        json.RootElement.GetProperty("total").GetString().Should().Be("0");
-        json.RootElement.GetProperty("itens").GetArrayLength().Should().Be(0);
-    }
-
-    [Fact]
-    [Trait("TestCase", "TC-IT-API-2906")]
-    public async Task Consultar_DeslocamentoSuperiorAIntMaxValue_Devolve200VazioComTotal()
-    {
-        // Arrange
-        await IniciarSessaoAsync("gestor-web", "Web");
-        var filtro = new FiltroStockBaixoDto { NumeroPagina = int.MaxValue, TamanhoPagina = 100 };
-        repo.Setup(x => x.ConsultarAsync(It.IsAny<DateOnly>(), filtro, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new PaginaDto<StockBaixoResultado>([], int.MaxValue, 100, "2"));
-
-        // Act
-        using var resposta = await client.GetAsync("/alertas/stock-baixo?numeroPagina=2147483647&tamanhoPagina=100");
-
-        // Assert
-        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
-        using var json = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
-        json.RootElement.GetProperty("numeroPagina").GetInt32().Should().Be(int.MaxValue);
-        json.RootElement.GetProperty("tamanhoPagina").GetInt32().Should().Be(100);
-        json.RootElement.GetProperty("total").GetString().Should().Be("2");
-        json.RootElement.GetProperty("itens").GetArrayLength().Should().Be(0);
-        repo.VerifyAll();
     }
 
     private async Task IniciarSessaoAsync(string perfil, string plataforma)

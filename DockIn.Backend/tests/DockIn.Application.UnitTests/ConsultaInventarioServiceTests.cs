@@ -16,7 +16,7 @@ namespace DockIn.Application.UnitTests;
 [Trait("Area", "STK")]
 public sealed class ConsultaInventarioServiceTests
 {
-    private readonly Mock<IConsultaInventarioRepository> _inventario = new(MockBehavior.Strict);
+    private readonly Mock<IConsultaInventario> _inventario = new(MockBehavior.Strict);
     private readonly Mock<IArtigoRepository> _artigos = new(MockBehavior.Strict);
     private readonly Mock<IAutorizacao> _autorizacao = new(MockBehavior.Strict);
     private readonly ConsultaInventarioService _service;

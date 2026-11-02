@@ -1,5 +1,6 @@
 using System.Globalization;
 using DockIn.Domain.Enums;
+using DockIn.Domain.Exceptions;
 using DockIn.Domain.Models;
 using Xunit;
 
@@ -173,5 +174,155 @@ public class LicitacaoTests
             licitacao.PrazoSubmissao);
         Assert.Equal(TimeSpan.Zero, licitacao.DataCriacao.Offset);
         Assert.Equal(TimeSpan.Zero, licitacao.PrazoSubmissao.Offset);
+    }
+
+
+    private static Licitacao CriarValida(long id = 1L)
+    {
+        var licitacao = Licitacao.Criar(
+            5,
+            UnidadeMedida.Quilograma,
+            12.500m,
+            7,
+            DataCriacao,
+            DataCriacao.AddDays(1));
+        typeof(Licitacao).GetProperty(nameof(Licitacao.Id))!.SetValue(licitacao, id);
+        return licitacao;
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-UT-LIC-3701")]
+    public void Encerrar_LicitacaoAbertaComProposta_TransitaParaEncerrado()
+    {
+        // Arrange
+        var licitacao = CriarValida();
+        var proposta = licitacao.ReceberProposta(10, 150.50m, 5, DataCriacao.AddMinutes(10));
+        var agora = DataCriacao.AddMinutes(20);
+
+        // Act
+        licitacao.Encerrar(proposta, "Melhor proposta apresentada", 1, agora);
+
+        // Assert
+        Assert.Equal(EstadoLicitacao.Encerrado, licitacao.Estado);
+        Assert.Equal(1, licitacao.EncerradaPorId);
+        Assert.Equal("Melhor proposta apresentada", licitacao.JustificacaoEncerramento);
+        Assert.Equal(proposta.Id, licitacao.PropostaSelecionadaId);
+        Assert.Equal(agora.ToUniversalTime(), licitacao.DataEncerramento);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-UT-LIC-3702")]
+    public void Encerrar_LicitacaoAbertaSemProposta_TransitaParaEncerrado()
+    {
+        // Arrange
+        var licitacao = CriarValida();
+        var agora = DataCriacao.AddMinutes(20);
+
+        // Act
+        licitacao.Encerrar(null, "Concurso deserto", 1, agora);
+
+        // Assert
+        Assert.Equal(EstadoLicitacao.Encerrado, licitacao.Estado);
+        Assert.Equal(1, licitacao.EncerradaPorId);
+        Assert.Equal("Concurso deserto", licitacao.JustificacaoEncerramento);
+        Assert.Null(licitacao.PropostaSelecionadaId);
+        Assert.Equal(agora.ToUniversalTime(), licitacao.DataEncerramento);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-UT-LIC-3703")]
+    public void Encerrar_LicitacaoJaEncerrada_LancaDomainException()
+    {
+        // Arrange
+        var licitacao = CriarValida();
+        licitacao.Encerrar(null, "Primeiro encerramento", 1, DataCriacao.AddMinutes(10));
+
+        // Act & Assert
+        var ex = Assert.Throws<DomainException>(() =>
+            licitacao.Encerrar(null, "Segundo encerramento", 1, DataCriacao.AddMinutes(15)));
+
+        Assert.Equal("Apenas licitações abertas podem ser encerradas", ex.Message);
+    }
+
+    [Theory]
+    [Trait("TestCase", "TC-UT-LIC-3704")]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Encerrar_JustificacaoInvalida_LancaDomainException(string? justificacao)
+    {
+        // Arrange
+        var licitacao = CriarValida();
+
+        // Act & Assert
+        var ex = Assert.Throws<DomainException>(() =>
+            licitacao.Encerrar(null, justificacao!, 1, DataCriacao.AddMinutes(10)));
+
+        Assert.Equal("Justificação inválida", ex.Message);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-UT-LIC-3705")]
+    public void Encerrar_PropostaDeOutraLicitacao_LancaDomainException()
+    {
+        // Arrange
+        var licitacao1 = CriarValida();
+        typeof(Licitacao).GetProperty(nameof(Licitacao.Id))!.SetValue(licitacao1, 100L);
+
+        var licitacao2 = CriarValida();
+        typeof(Licitacao).GetProperty(nameof(Licitacao.Id))!.SetValue(licitacao2, 200L);
+
+        var propostaOutra = licitacao2.ReceberProposta(10, 100m, 3, DataCriacao.AddMinutes(5));
+
+        // Act & Assert
+        var ex = Assert.Throws<DomainException>(() =>
+            licitacao1.Encerrar(propostaOutra, "Justificacao valida", 1, DataCriacao.AddMinutes(10)));
+
+        Assert.Equal("A proposta não pertence a esta licitação", ex.Message);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-UT-LIC-3706")]
+    public void Encerrar_DataEncerramentoAnteriorACriacao_LancaDomainException()
+    {
+        // Arrange
+        var licitacao = CriarValida();
+        var dataAnterior = DataCriacao.AddMinutes(-5);
+
+        // Act & Assert
+        var ex = Assert.Throws<DomainException>(() =>
+            licitacao.Encerrar(null, "Justificacao", 1, dataAnterior));
+
+        Assert.Equal("A data de encerramento não pode ser anterior à data de criação", ex.Message);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-UT-LIC-3707")]
+    public void Encerrar_DataEncerramentoIgualACriacao_TransitaParaEncerrado()
+    {
+        // Arrange
+        var licitacao = CriarValida();
+
+        // Act
+        licitacao.Encerrar(null, "Encerrada no instante da criação", 1, DataCriacao);
+
+        // Assert
+        Assert.Equal(EstadoLicitacao.Encerrado, licitacao.Estado);
+        Assert.Equal(DataCriacao, licitacao.DataEncerramento);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-UT-LIC-3708")]
+    public void ReceberProposta_LicitacaoEncerrada_LancaLicitacaoEncerradaException()
+    {
+        // Arrange
+        var licitacao = CriarValida();
+        licitacao.Encerrar(null, "Encerrada antes do prazo", 1, DataCriacao.AddMinutes(10));
+
+        // Act
+        var receber = () => licitacao.ReceberProposta(10, 100m, 3, DataCriacao.AddMinutes(20));
+
+        // Assert
+        Assert.Throws<LicitacaoEncerradaException>(receber);
     }
 }

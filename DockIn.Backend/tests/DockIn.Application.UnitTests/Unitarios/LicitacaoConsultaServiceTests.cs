@@ -1,6 +1,8 @@
 using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Licitacoes;
 using DockIn.Application.Interfaces;
+using DockIn.Application.Interfaces.Auth;
+using DockIn.Domain.Enums;
 using DockIn.Application.Service;
 using FluentAssertions;
 using Moq;
@@ -21,7 +23,7 @@ public sealed class LicitacaoConsultaServiceTests
         // Arrange
         ILicitacaoRepository repository = null!;
         // Act
-        Action executar = () => _ = new LicitacaoService(repository);
+        Action executar = () => _ = new LicitacaoService(repository, new Mock<IAutorizacao>().Object);
         // Assert
         executar.Should().Throw<ArgumentNullException>();
     }
@@ -38,11 +40,11 @@ public sealed class LicitacaoConsultaServiceTests
         int numeroPagina, int tamanhoPagina)
     {
         // Arrange
-        var esperado = new PaginaDto<LicitacaoPublica>([CriarResultado()], numeroPagina, tamanhoPagina, "1");
+        var esperado = new Pagina<LicitacaoPublica>([CriarResultado()], numeroPagina, tamanhoPagina, "1");
 
         _repository.Setup(r => r.ConsultarAbertasAsync(numeroPagina, tamanhoPagina)).ReturnsAsync(esperado);
 
-        var service = new LicitacaoService(_repository.Object);
+        var service = new LicitacaoService(_repository.Object, new Mock<IAutorizacao>().Object);
 
         // Act
 
@@ -65,7 +67,7 @@ public sealed class LicitacaoConsultaServiceTests
     public async Task ConsultarAbertasAsync_ComPaginaInferiorAUm_DeveRecusarSemConsultarRepository(int pagina)
     {
         // Arrange
-        var service = new LicitacaoService(_repository.Object);
+        var service = new LicitacaoService(_repository.Object, new Mock<IAutorizacao>().Object);
 
         // Act
         Func<Task> executar = () => service.ConsultarAbertasAsync(pagina, 30);
@@ -87,7 +89,7 @@ public sealed class LicitacaoConsultaServiceTests
     public async Task ConsultarAbertasAsync_ComTamanhoForaDosLimites_DeveRecusarSemConsultarRepository(int tamanho)
     {
         // Arrange
-        var service = new LicitacaoService(_repository.Object);
+        var service = new LicitacaoService(_repository.Object, new Mock<IAutorizacao>().Object);
 
         // Act
         Func<Task> executar = () => service.ConsultarAbertasAsync(1, tamanho);
@@ -105,9 +107,9 @@ public sealed class LicitacaoConsultaServiceTests
     {
         // Arrange
         _repository.Setup(r => r.ConsultarAbertasAsync(1, 30))
-            .ReturnsAsync(new PaginaDto<LicitacaoPublica>([], 1, 30, "0"));
+            .ReturnsAsync(new Pagina<LicitacaoPublica>([], 1, 30, "0"));
 
-        var service = new LicitacaoService(_repository.Object);
+        var service = new LicitacaoService(_repository.Object, new Mock<IAutorizacao>().Object);
         // Act
 
         var resultado = await service.ConsultarAbertasAsync();
@@ -134,12 +136,12 @@ public sealed class LicitacaoConsultaServiceTests
         // Arrange
         var esperado = CriarResultado() with
         {
-            Id = id.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            Id = id
         };
 
         _repository.Setup(r => r.ObterAbertaAsync(id)).ReturnsAsync(esperado);
 
-        var service = new LicitacaoService(_repository.Object);
+        var service = new LicitacaoService(_repository.Object, new Mock<IAutorizacao>().Object);
         // Act
 
         var resultado = await service.ObterAbertaAsync(id);
@@ -160,7 +162,7 @@ public sealed class LicitacaoConsultaServiceTests
     public async Task ObterAbertaAsync_ComIdNaoPositivo_DeveRecusarSemConsultarRepository(long id)
     {
         // Arrange
-        var service = new LicitacaoService(_repository.Object);
+        var service = new LicitacaoService(_repository.Object, new Mock<IAutorizacao>().Object);
         // Act
 
         Func<Task> executar = () => service.ObterAbertaAsync(id);
@@ -179,7 +181,7 @@ public sealed class LicitacaoConsultaServiceTests
         // Arrange
         _repository.Setup(r => r.ObterAbertaAsync(42)).ReturnsAsync((LicitacaoPublica?)null);
 
-        var service = new LicitacaoService(_repository.Object);
+        var service = new LicitacaoService(_repository.Object, new Mock<IAutorizacao>().Object);
 
         // Act
         Func<Task> executar = () => service.ObterAbertaAsync(42);
@@ -201,7 +203,7 @@ public sealed class LicitacaoConsultaServiceTests
 
         _repository.Setup(r => r.ConsultarAbertasAsync(1, 30)).ThrowsAsync(erro);
 
-        var service = new LicitacaoService(_repository.Object);
+        var service = new LicitacaoService(_repository.Object, new Mock<IAutorizacao>().Object);
 
         // Act
         Func<Task> executar = () => service.ConsultarAbertasAsync();
@@ -215,5 +217,6 @@ public sealed class LicitacaoConsultaServiceTests
     }
 
     private static LicitacaoPublica CriarResultado() => new(
-        "42", "5", "Arroz", "Quilograma", "12.5", "2090-01-02T12:00:00Z", "Aberto");
+        42, 5, "Arroz", UnidadeMedida.Quilograma, 12.5m,
+        new DateTimeOffset(2090, 1, 2, 12, 0, 0, TimeSpan.Zero), EstadoLicitacao.Aberto);
 }
