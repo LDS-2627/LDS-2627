@@ -1,4 +1,4 @@
-﻿namespace DockIn.Application.Dtos.Licitacoes;
+namespace DockIn.Application.Dtos.Licitacoes;
 
 public sealed record LicitacaoPublica(
     string Id,
