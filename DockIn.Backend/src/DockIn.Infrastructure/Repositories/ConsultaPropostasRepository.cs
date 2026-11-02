@@ -29,20 +29,12 @@ public sealed class ConsultaPropostasRepository(ApplicationDbContext context) : 
     }
 
     public Task<PaginaPropostas> ObterPaginaDoLicitadorAsync(long licitadorId, int numeroPagina, int tamanhoPagina) =>
-        PaginarAsync(Propostas.Where(p => p.LicitadorId == licitadorId), numeroPagina, tamanhoPagina,
-            offset => context.Propostas
-                .FromSqlInterpolated(
-                    $"SELECT * FROM public.proposta WHERE licitador_id = {licitadorId} ORDER BY data_submissao DESC, id DESC LIMIT {tamanhoPagina} OFFSET {offset}")
-                .AsNoTracking());
+        PaginarAsync(Propostas.Where(p => p.LicitadorId == licitadorId), numeroPagina, tamanhoPagina);
 
     public async Task<PaginaPropostas> ObterPaginaRecebidasAsync(long licitacaoId, int numeroPagina, int tamanhoPagina)
     {
         await ExigirLicitacaoAsync(licitacaoId);
-        return await PaginarAsync(Propostas.Where(p => p.LicitacaoId == licitacaoId), numeroPagina, tamanhoPagina,
-            offset => context.Propostas
-                .FromSqlInterpolated(
-                    $"SELECT * FROM public.proposta WHERE licitacao_id = {licitacaoId} ORDER BY data_submissao DESC, id DESC LIMIT {tamanhoPagina} OFFSET {offset}")
-                .AsNoTracking());
+        return await PaginarAsync(Propostas.Where(p => p.LicitacaoId == licitacaoId), numeroPagina, tamanhoPagina);
     }
 
     private async Task ExigirLicitacaoAsync(long id)
@@ -56,9 +48,21 @@ public sealed class ConsultaPropostasRepository(ApplicationDbContext context) : 
         Func<long, IQueryable<Proposta>> obterPagina)
     {
         var total = await query.LongCountAsync();
-        // OFFSET bigint preserva o contrato mesmo para páginas que ultrapassam Skip(int).
-        var offset = (long)(numeroPagina - 1) * tamanhoPagina;
-        var itens = await Projetar(obterPagina(offset)).ToListAsync();
+        var offset = ((long)numeroPagina - 1) * tamanhoPagina;
+        if (offset >= total)
+            return new PaginaPropostas([], numeroPagina, tamanhoPagina, total);
+
+        // Skip aceita int. Subconsultas preservam deslocamentos maiores sem
+        // somar offsets int no SQL nem materializar resultados intermédios.
+        while (offset > int.MaxValue)
+        {
+            var restantes = query.OrderByDescending(p => p.DataSubmissao).ThenByDescending(p => p.Id)
+                .Skip(int.MaxValue).Select(p => p.Id);
+            query = query.Where(p => restantes.Contains(p.Id));
+            offset -= int.MaxValue;
+        }
+
+        var itens = await Projetar(query).Skip((int)offset).Take(tamanhoPagina).ToListAsync();
         return new PaginaPropostas(itens, numeroPagina, tamanhoPagina, total);
     }
 }
