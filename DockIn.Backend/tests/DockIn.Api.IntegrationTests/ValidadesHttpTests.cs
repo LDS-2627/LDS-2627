@@ -76,7 +76,7 @@ public sealed class ValidadesHttpTests : IDisposable
         Assert.True(item.GetProperty("expirado").GetBoolean());
         Assert.Equal("LOC-101", item.GetProperty("codigoLocalizacao")
             .GetString());
-                repo.VerifyAll();
+        repo.VerifyAll();
     }
 
     [Theory]

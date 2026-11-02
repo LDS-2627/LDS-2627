@@ -1,14 +1,14 @@
-using DockIn.Domain.Enums;
-using System.Text.Json.Serialization;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using DockIn.Application.Dtos.Licitacoes;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
+using DockIn.Domain.Enums;
 using DockIn.Domain.Exceptions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
