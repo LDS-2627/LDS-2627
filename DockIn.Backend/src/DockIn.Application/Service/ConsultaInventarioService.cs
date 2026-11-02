@@ -12,9 +12,9 @@ namespace DockIn.Application.Service;
 public sealed class ConsultaInventarioService(
     IConsultaInventarioRepository inventario,
     IArtigoRepository artigos,
-    IAutorizacao autorizacao) : IConsultaInventario
+    IAutorizacao autorizacao) : IPesquisaInventario
 {
-    public async Task<PaginaDto<ArtigoDto>> PesquisarArtigosAsync(FiltroArtigosDto filtro)
+    public async Task<DockIn.Application.Dtos.Pagina<ArtigoDto>> PesquisarArtigosAsync(FiltroArtigosDto filtro)
     {
         autorizacao.ExigirPesquisaInventario();
         ArgumentNullException.ThrowIfNull(filtro);
@@ -26,7 +26,7 @@ public sealed class ConsultaInventarioService(
             total.ToString(CultureInfo.InvariantCulture));
     }
 
-    public Task<Pagina<ExistenciaResultado>> ConsultarExistenciasAsync(FiltroInventario filtro)
+    public Task<PaginaPesquisa<PesquisaExistenciaResultado>> ConsultarExistenciasAsync(FiltroInventario filtro)
     {
         autorizacao.ExigirPesquisaInventario();
         ArgumentNullException.ThrowIfNull(filtro);

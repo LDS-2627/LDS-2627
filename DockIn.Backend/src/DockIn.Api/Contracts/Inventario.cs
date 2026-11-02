@@ -37,7 +37,7 @@ public sealed record InventarioExistenciaResposta(
 
 public static class ContratosInventario
 {
-    public static PaginaResposta<InventarioExistenciaResposta> ToResposta(this Pagina<ExistenciaResultado> pagina)
+    public static PaginaResposta<InventarioExistenciaResposta> ToResposta(this PaginaPesquisa<PesquisaExistenciaResultado> pagina)
         => new(pagina.Itens.Select(e => new InventarioExistenciaResposta(
             Texto(e.StockLocalizacaoId), Texto(e.ArmazemId), Texto(e.LocalizacaoId), e.CodigoLocalizacao,
             e.LocalizacaoAtiva, Texto(e.ArtigoId), e.NomeArtigo, Texto(e.LoteId), e.ReferenciaLote,

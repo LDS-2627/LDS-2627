@@ -12,12 +12,12 @@ namespace DockIn.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("inventario")]
-public sealed class InventarioController(IConsultaInventario consulta, IAlocacaoStock alocacao) : ControllerBase
+public sealed class InventarioController(IPesquisaInventario consulta, IAlocacaoStock alocacao) : ControllerBase
 {
     [HttpGet("artigos")]
     [Authorize(Policy = "PesquisaInventario")]
-    [ProducesResponseType(typeof(PaginaDto<ArtigoDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<PaginaDto<ArtigoDto>>> PesquisarArtigos([FromQuery] FiltroArtigosDto filtro)
+    [ProducesResponseType(typeof(DockIn.Application.Dtos.Pagina<ArtigoDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<DockIn.Application.Dtos.Pagina<ArtigoDto>>> PesquisarArtigos([FromQuery] FiltroArtigosDto filtro)
         => Ok(await consulta.PesquisarArtigosAsync(filtro));
 
     [HttpGet("existencias")]

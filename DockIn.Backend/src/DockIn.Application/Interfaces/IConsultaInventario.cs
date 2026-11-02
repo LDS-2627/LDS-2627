@@ -1,11 +1,17 @@
-using DockIn.Application.Dtos;
-using DockIn.Application.Dtos.Artigos;
+using DockIn.Application.Dtos.Existencias;
+using DockIn.Application.Models;
 using DockIn.Application.Models.Consultas;
 
 namespace DockIn.Application.Interfaces;
 
+// Consultas só de leitura: devolvem projeções, nunca entidades para alterar.
 public interface IConsultaInventario
 {
-    Task<PaginaDto<ArtigoDto>> PesquisarArtigosAsync(FiltroArtigosDto filtro);
-    Task<Pagina<ExistenciaResultado>> ConsultarExistenciasAsync(FiltroInventario filtro);
+    Task<IdentificacaoConsultaDto?> ObterLocalizacaoAsync(long id);
+
+    Task<IReadOnlyList<ExistenciaResultado>> ObterExistenciasAsync(long localizacaoId, DateOnly hoje);
+
+    Task<IReadOnlyList<long>> ObterAdjacentesAsync(long localizacaoId, long armazemId);
+
+    Task<PaginaValidades> ConsultarValidadesAsync(PoliticaValidade politica, FiltroInventario filtro);
 }

@@ -22,30 +22,27 @@ public sealed class MovimentosController : ControllerBase
     }
 
     [HttpPost("entradas")]
-    [ProducesResponseType(typeof(MovimentoResposta), StatusCodes.Status201Created)]
-    public async Task<ActionResult<MovimentoResposta>> Registar(
-        [FromBody] RegistarEntradaStockDto pedido,
-        CancellationToken ct)
+    public async Task<ActionResult<MovimentoResposta>> RegistarEntrada([FromBody] RegistarEntradaStockDto pedido)
     {
-        var movimento = await _entradaService.RegistarAsync(pedido, ct);
+        var movimento = await _entradaService.RegistarAsync(pedido);
         return CreatedAtAction(nameof(Obter), new
         {
             id = movimento.OperacaoStockId
         }, movimento.ToResposta());
     }
 
-    [HttpGet("{id}")]
+    [HttpGet("{id:long}")]
     [ProducesResponseType(typeof(MovimentoResposta), StatusCodes.Status200OK)]
-    public async Task<ActionResult<MovimentoResposta>> Obter([FromRoute] string id, CancellationToken ct)
+    public async Task<ActionResult<MovimentoResposta>> Obter([FromRoute] long id)
     {
-        return Ok((await _entradaService.ObterAsync(id, ct)).ToResposta());
+        return Ok((await _entradaService.ObterAsync(id)).ToResposta());
     }
 
     [HttpPost("saidas")]
     [ProducesResponseType(typeof(MovimentoResposta), StatusCodes.Status201Created)]
-    public async Task<ActionResult<MovimentoResposta>> RetirarStock([FromBody] RegistarSaidaPedido pedido)
+    public async Task<ActionResult<MovimentoResposta>> RegistarSaida([FromBody] RegistarSaidaDto pedido)
     {
-        var movimento = await _saidaStock.RegistarSaidaAsync(pedido.ToDto());
+        var movimento = await _saidaStock.RegistarSaidaAsync(pedido);
         return CreatedAtAction(nameof(Obter), new
         {
             id = movimento.OperacaoStockId

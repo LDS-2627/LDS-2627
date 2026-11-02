@@ -51,7 +51,7 @@ public sealed class ArtigoService : IArtigoService
         return artigo.ParaDto();
     }
 
-    public async Task<PaginaDto<ArtigoDto>> ListarAsync(
+    public async Task<Pagina<ArtigoDto>> ListarAsync(
         FiltroArtigosDto filtro)
     {
         ArgumentNullException.ThrowIfNull(filtro);
@@ -75,7 +75,7 @@ public sealed class ArtigoService : IArtigoService
             .Select(artigo => artigo.ParaDto())
             .ToArray();
 
-        return new PaginaDto<ArtigoDto>(
+        return new Pagina<ArtigoDto>(
             artigos,
             filtro.NumeroPagina,
             filtro.TamanhoPagina,
@@ -175,7 +175,7 @@ public sealed class ArtigoService : IArtigoService
         return ArtigoMapper.ParaDto(artigo);
     }
 
-    public async Task<PaginaDto<UnidadeMedidaDto>>
+    public async Task<Pagina<UnidadeMedidaDto>>
         ListarUnidadesAsync()
     {
         var unidades =
@@ -187,7 +187,7 @@ public sealed class ArtigoService : IArtigoService
                 PoliticaQuantidade.ObterCasasDecimais(unidade)))
             .ToArray();
 
-        return new PaginaDto<UnidadeMedidaDto>(
+        return new Pagina<UnidadeMedidaDto>(
             itens,
             1,
             30,

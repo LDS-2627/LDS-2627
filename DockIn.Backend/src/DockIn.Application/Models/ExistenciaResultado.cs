@@ -1,18 +1,14 @@
-using DockIn.Domain.Enums;
+namespace DockIn.Application.Models;
 
-namespace DockIn.Application.Models.Consultas;
-
-public sealed record ExistenciaResultado(
+public record ExistenciaResultado(
     long StockLocalizacaoId,
-    long ArmazemId,
-    long LocalizacaoId,
-    string CodigoLocalizacao,
-    bool LocalizacaoAtiva,
     long ArtigoId,
     string NomeArtigo,
+    bool ArtigoAtivo,
     long LoteId,
     string ReferenciaLote,
     DateOnly? Validade,
-    UnidadeMedida Unidade,
     decimal Quantidade,
+    bool Expirado,
+    string Unidade,
     long Versao);

@@ -4,5 +4,5 @@ namespace DockIn.Application.Interfaces;
 
 public interface IConsultaInventarioRepository
 {
-    Task<Pagina<ExistenciaResultado>> ConsultarAsync(FiltroInventario filtro);
+    Task<PaginaPesquisa<PesquisaExistenciaResultado>> ConsultarAsync(FiltroInventario filtro);
 }

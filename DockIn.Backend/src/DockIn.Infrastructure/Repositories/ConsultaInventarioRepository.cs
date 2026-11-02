@@ -7,7 +7,7 @@ namespace DockIn.Infrastructure.Repositories;
 
 public sealed class ConsultaInventarioRepository(ApplicationDbContext context) : IConsultaInventarioRepository
 {
-    public async Task<Pagina<ExistenciaResultado>> ConsultarAsync(FiltroInventario filtro)
+    public async Task<PaginaPesquisa<PesquisaExistenciaResultado>> ConsultarAsync(FiltroInventario filtro)
     {
         var query =
             from stock in context.StocksLocalizacao.AsNoTracking()
@@ -50,7 +50,7 @@ public sealed class ConsultaInventarioRepository(ApplicationDbContext context) :
         var itens = await query.OrderBy(e => e.ArtigoId).ThenBy(e => e.LoteId)
             .ThenBy(e => e.LocalizacaoId).ThenBy(e => e.StockLocalizacaoId)
             .Skip((filtro.NumeroPagina - 1) * filtro.TamanhoPagina).Take(filtro.TamanhoPagina)
-            .Select(e => new ExistenciaResultado(e.StockLocalizacaoId, e.ArmazemId, e.LocalizacaoId,
+            .Select(e => new PesquisaExistenciaResultado(e.StockLocalizacaoId, e.ArmazemId, e.LocalizacaoId,
                 e.CodigoLocalizacao, e.LocalizacaoAtiva, e.ArtigoId, e.NomeArtigo, e.LoteId,
                 e.ReferenciaLote, e.Validade, e.Unidade, e.Quantidade, e.Versao)).ToArrayAsync();
         return new(itens, filtro.NumeroPagina, filtro.TamanhoPagina, total);

@@ -42,7 +42,7 @@ public sealed class ConsultaInventarioServiceTests
             NumeroPagina = 2,
             TamanhoPagina = 10
         };
-        var pagina = new Pagina<ExistenciaResultado>([], 2, 10, 0);
+        var pagina = new PaginaPesquisa<PesquisaExistenciaResultado>([], 2, 10, 0);
         _inventario.Setup(r => r.ConsultarAsync(filtro)).ReturnsAsync(pagina);
 
         // Act
@@ -66,7 +66,7 @@ public sealed class ConsultaInventarioServiceTests
         // Arrange
         var filtro = new FiltroInventario { NumeroPagina = numero, TamanhoPagina = tamanho };
         _inventario.Setup(r => r.ConsultarAsync(filtro))
-            .ReturnsAsync(new Pagina<ExistenciaResultado>([], numero, tamanho, 0));
+            .ReturnsAsync(new PaginaPesquisa<PesquisaExistenciaResultado>([], numero, tamanho, 0));
 
         // Act
         var resultado = await _service.ConsultarExistenciasAsync(filtro);

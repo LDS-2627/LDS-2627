@@ -1,4 +1,3 @@
-
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -10,23 +9,24 @@ using Xunit;
 
 namespace DockIn.Api.IntegrationTests.Controllers;
 
-public class ArtigosControllerTests
+public sealed class ArtigosControllerTests : IClassFixture<DockInApiFactory>
 {
+    private readonly DockInApiFactory _factory;
 
-    public Mock<IArtigoService> ArtigoServiceMock { get; } = new();
+    public ArtigosControllerTests(DockInApiFactory factory)
+    {
+        _factory = factory;
+    }
 
     [Fact]
     public async Task CT_ART_09_CriarArtigo_Devolve201Created()
     {
         // Arrange
-        using var factory = new DockInApiFactory();
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
-            "Bearer", await factory.CriarTokenAsync("administrador-web"));
+        using var client = await CriarAdminAsync(_factory);
 
         var artigo = CriarArtigoResposta();
 
-        factory.ArtigoServiceMock
+        _factory.ArtigoServiceMock
             .Setup(s => s.CriarAsync(
                 It.IsAny<CriarArtigoDto>()))
             .ReturnsAsync(artigo);
@@ -62,17 +62,14 @@ public class ArtigosControllerTests
     public async Task CT_ART_13_ObterArtigo_Devolve200OK()
     {
         // Arrange
-        using var factory = new DockInApiFactory();
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
-            "Bearer", await factory.CriarTokenAsync("administrador-web"));
+        var cliente = await CriarAdminAsync(_factory);
 
-        factory.ArtigoServiceMock
+        _factory.ArtigoServiceMock
             .Setup(s => s.ObterPorIdAsync(1))
             .ReturnsAsync(CriarArtigoResposta());
 
         // Act
-        var response = await client.GetAsync(
+        var response = await cliente.GetAsync(
             "/catalogo/artigos/1");
 
         // Assert
@@ -89,10 +86,7 @@ public class ArtigosControllerTests
     public async Task CT_ART_14_AlterarEstado_Devolve200OK()
     {
         // Arrange
-        using var factory = new DockInApiFactory();
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
-            "Bearer", await factory.CriarTokenAsync("administrador-web"));
+        using var client = await CriarAdminAsync(_factory);
 
         var artigoInativo = new ArtigoDto(
             "1",
@@ -103,7 +97,7 @@ public class ArtigosControllerTests
             "10",
             false);
 
-        factory.ArtigoServiceMock
+        _factory.ArtigoServiceMock
             .Setup(s => s.AlterarEstadoAsync(
                 1,
                 It.IsAny<AlterarEstadoArtigoDto>()))
@@ -128,10 +122,7 @@ public class ArtigosControllerTests
     public async Task ListarUnidades_Devolve200OK()
     {
         // Arrange
-        using var factory = new DockInApiFactory();
-        using var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
-            "Bearer", await factory.CriarTokenAsync("administrador-web"));
+        using var client = await CriarAdminAsync(_factory);
 
         var unidades = new[]
         {
@@ -141,13 +132,13 @@ public class ArtigosControllerTests
             new UnidadeMedidaDto("Litro", 3)
         };
 
-        var pagina = new PaginaDto<UnidadeMedidaDto>(
+        var pagina = new Pagina<UnidadeMedidaDto>(
             unidades,
             1,
             30,
             "4");
 
-        factory.ArtigoServiceMock
+        _factory.ArtigoServiceMock
             .Setup(s => s.ListarUnidadesAsync())
             .ReturnsAsync(pagina);
 
@@ -159,7 +150,7 @@ public class ArtigosControllerTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         var resultado = await response.Content
-            .ReadFromJsonAsync<PaginaDto<UnidadeMedidaDto>>();
+            .ReadFromJsonAsync<Pagina<UnidadeMedidaDto>>();
 
         Assert.NotNull(resultado);
         Assert.Equal(4, resultado.Itens.Count());
@@ -175,5 +166,14 @@ public class ArtigosControllerTests
             true,
             "10",
             true);
+    }
+
+    private static async Task<HttpClient> CriarAdminAsync(DockInApiFactory apiFactory)
+    {
+        var client = apiFactory.CreateClient();
+        var token = await apiFactory.CriarTokenAsync("administrador-web");
+
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client;
     }
 }

@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 namespace DockIn.Infrastructure.Persistence.Migrations;
 
-// SQL explícito: estas tabelas são geridas pelo repositório Npgsql da I031 (EntradaStockRepository).
+// SQL explícito: as tabelas foram criadas aqui e passaram a ser mapeadas pelo EF na MapearStockNoModelo.
 [DbContext(typeof(ApplicationDbContext))]
 [Migration("20261020000716_CriarEntradasStock")]
 public sealed class CriarEntradasStock : Migration
