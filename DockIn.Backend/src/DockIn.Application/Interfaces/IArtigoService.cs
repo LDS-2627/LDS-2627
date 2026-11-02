@@ -9,7 +9,7 @@ public interface IArtigoService
 
     Task<ArtigoDto> ObterPorIdAsync(long id);
 
-    Task<PaginaDto<ArtigoDto>> ListarAsync(FiltroArtigosDto filtro);
+    Task<Pagina<ArtigoDto>> ListarAsync(FiltroArtigosDto filtro);
 
     Task<ArtigoDto> AtualizarAsync(long id, AtualizarArtigoDto dto);
 
@@ -17,5 +17,5 @@ public interface IArtigoService
         long id,
         AlterarEstadoArtigoDto dto);
 
-    Task<PaginaDto<UnidadeMedidaDto>> ListarUnidadesAsync();
+    Task<Pagina<UnidadeMedidaDto>> ListarUnidadesAsync();
 }

@@ -11,7 +11,8 @@ public sealed class ConsultaExistenciasHttpTests(DockInApiFactory factory) : ICl
         var client = factory.CreateClient();
         if (token is not null)
         {
-            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await factory.CriarTokenAsync(token));
+            client.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue("Bearer", await factory.CriarTokenAsync(token));
         }
 
         return client;
@@ -40,7 +41,8 @@ public sealed class ConsultaExistenciasHttpTests(DockInApiFactory factory) : ICl
         using var response = await client.GetAsync($"/localizacoes/101/{rota}");
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal("NAO_AUTENTICADO", json.RootElement.GetProperty("codigo").GetString());
+        Assert.Equal("NAO_AUTENTICADO", json.RootElement.GetProperty("codigo")
+            .GetString());
     }
 
     [Theory]
@@ -58,7 +60,8 @@ public sealed class ConsultaExistenciasHttpTests(DockInApiFactory factory) : ICl
         using var response = await client.GetAsync($"/localizacoes/101/{rota}");
         Assert.Equal(status, (int)response.StatusCode);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal(status == 401 ? "NAO_AUTENTICADO" : "ACESSO_NEGADO", json.RootElement.GetProperty("codigo").GetString());
+        Assert.Equal(status == 401 ? "NAO_AUTENTICADO" : "ACESSO_NEGADO", json.RootElement.GetProperty("codigo")
+            .GetString());
     }
 
     [Fact]
@@ -69,16 +72,25 @@ public sealed class ConsultaExistenciasHttpTests(DockInApiFactory factory) : ICl
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var local = json.RootElement;
-        Assert.Equal("101", local.GetProperty("localizacaoId").GetString());
-        Assert.Equal("10", local.GetProperty("armazemId").GetString());
+        Assert.Equal("101", local.GetProperty("localizacaoId")
+            .GetString());
+        Assert.Equal("10", local.GetProperty("armazemId")
+            .GetString());
         var linhas = local.GetProperty("existencias");
         var primeira = linhas[0];
-        Assert.Equal("9007199254740993", primeira.GetProperty("stockLocalizacaoId").GetString());
-        Assert.Equal("9007199254740993", primeira.GetProperty("versao").GetString());
-        Assert.Equal("100", primeira.GetProperty("artigoId").GetString());
-        Assert.Equal("200", primeira.GetProperty("loteId").GetString());
-        Assert.Equal("3", primeira.GetProperty("quantidade").GetString());
-        Assert.Equal("1.25", linhas[1].GetProperty("quantidade").GetString());
+        Assert.Equal("9007199254740993", primeira.GetProperty("stockLocalizacaoId")
+            .GetString());
+        Assert.Equal("9007199254740993", primeira.GetProperty("versao")
+            .GetString());
+        Assert.Equal("100", primeira.GetProperty("artigoId")
+            .GetString());
+        Assert.Equal("200", primeira.GetProperty("loteId")
+            .GetString());
+        Assert.Equal("3", primeira.GetProperty("quantidade")
+            .GetString());
+        Assert.Equal("1.25", linhas[1]
+            .GetProperty("quantidade")
+            .GetString());
     }
 
     [Theory]
@@ -90,12 +102,17 @@ public sealed class ConsultaExistenciasHttpTests(DockInApiFactory factory) : ICl
         using var response = await client.GetAsync($"/localizacoes/{id}/stock");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal(stock, json.RootElement.GetProperty("temStock").GetBoolean());
-        Assert.Equal(registos, json.RootElement.GetProperty("temRegistos").GetBoolean());
+        Assert.Equal(stock, json.RootElement.GetProperty("temStock")
+            .GetBoolean());
+        Assert.Equal(registos, json.RootElement.GetProperty("temRegistos")
+            .GetBoolean());
         if (id == 102)
         {
-            Assert.False(json.RootElement.GetProperty("ativa").GetBoolean());
-            Assert.Equal("0", json.RootElement.GetProperty("existencias")[0].GetProperty("quantidade").GetString());
+            Assert.False(json.RootElement.GetProperty("ativa")
+                .GetBoolean());
+            Assert.Equal("0", json.RootElement.GetProperty("existencias")[0]
+                .GetProperty("quantidade")
+                .GetString());
         }
     }
 
@@ -106,10 +123,13 @@ public sealed class ConsultaExistenciasHttpTests(DockInApiFactory factory) : ICl
         using var response = await client.GetAsync("/localizacoes/101/adjacentes/stock");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal("101", json.RootElement.GetProperty("localizacaoOrigemId").GetString());
+        Assert.Equal("101", json.RootElement.GetProperty("localizacaoOrigemId")
+            .GetString());
         var locais = json.RootElement.GetProperty("adjacentes");
         Assert.Equal(1, locais.GetArrayLength());
-        Assert.Equal("102", locais[0].GetProperty("localizacaoId").GetString());
+        Assert.Equal("102", locais[0]
+            .GetProperty("localizacaoId")
+            .GetString());
     }
 
     [Theory]
@@ -120,9 +140,14 @@ public sealed class ConsultaExistenciasHttpTests(DockInApiFactory factory) : ICl
     {
         using var client = await Cliente("gestor-web");
         using var response = await client.GetAsync($"/localizacoes/{id}/stock");
+
         Assert.Equal(status, (int)response.StatusCode);
+
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal(codigo, json.RootElement.GetProperty("codigo").GetString());
-        Assert.False(string.IsNullOrWhiteSpace(json.RootElement.GetProperty("traceId").GetString()));
+
+        Assert.Equal(codigo, json.RootElement.GetProperty("codigo")
+            .GetString());
+        Assert.False(string.IsNullOrWhiteSpace(json.RootElement.GetProperty("traceId")
+            .GetString()));
     }
 }

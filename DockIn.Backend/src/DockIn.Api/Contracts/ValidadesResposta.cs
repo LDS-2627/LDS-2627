@@ -1,5 +1,6 @@
 
 using System.Globalization;
+using DockIn.Application.Models;
 using DockIn.Application.Models.Consultas;
 
 namespace DockIn.Api.Contracts;

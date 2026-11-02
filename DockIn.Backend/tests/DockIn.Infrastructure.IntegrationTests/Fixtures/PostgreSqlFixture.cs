@@ -7,7 +7,9 @@ namespace DockIn.Infrastructure.IntegrationTests.Fixtures;
 /// <summary>Base de dados descartável com o esquema criado pelas migrations reais.</summary>
 public class PostgreSqlFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18-alpine").Build();
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18-alpine")
+        .WithEnvironment("TZ", "UTC")
+        .Build();
 
     /// <summary>Ficheiro SQL em Fixtures/ aplicado depois das migrations; null para uma base vazia.</summary>
     protected virtual string? Dados => null;
@@ -50,4 +52,9 @@ public class PostgreSqlFixture : IAsyncLifetime
 public sealed class ConsultaExistenciasFixture : PostgreSqlFixture
 {
     protected override string Dados => "DadosConsulta.sql";
+}
+
+public sealed class PesquisaInventarioFixture : PostgreSqlFixture
+{
+    protected override string Dados => "DadosPesquisaInventario.sql";
 }
