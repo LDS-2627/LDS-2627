@@ -21,6 +21,11 @@ public static class DependencyInjection
 
         services.AddAuthorization(options =>
         {
+            options.AddPolicy("PesquisaInventario", policy => policy.RequireAuthenticatedUser()
+                .RequireAssertion(context =>
+                    (context.User.IsInRole("GestorStock") && context.User.FindFirstValue("plataforma") == "Web") ||
+                    (context.User.IsInRole("Operador") && context.User.FindFirstValue("plataforma") == "Mobile")));
+
             options.AddPolicy("CriarLicitacao", policy => policy.RequireAuthenticatedUser()
                 .RequireRole("GestorStock").RequireClaim("plataforma", "Web"));
             options.AddPolicy("Administrador", policy => policy.RequireAuthenticatedUser()
