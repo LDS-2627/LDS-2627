@@ -133,8 +133,8 @@ public sealed class ConsultaExistenciasHttpTests(DockInApiFactory factory) : ICl
     }
 
     [Theory]
-    [InlineData(0, 404, "NAO_ENCONTRADO")]
-    [InlineData(-1, 404, "NAO_ENCONTRADO")]
+    [InlineData(0, 400, "PEDIDO_INVALIDO")]
+    [InlineData(-1, 400, "PEDIDO_INVALIDO")]
     [InlineData(999999, 404, "NAO_ENCONTRADO")]
     public async Task ErrosSeguemContrato(long id, int status, string codigo)
     {
