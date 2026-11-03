@@ -3,6 +3,7 @@ using DockIn.Infrastructure.IntegrationTests.Fixtures;
 using DockIn.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
+using FluentAssertions;
 
 namespace DockIn.Infrastructure.IntegrationTests.Repositories;
 
@@ -21,8 +22,9 @@ public sealed class ArmazemRepositoryTests(PostgreSqlFixture fixture)
         return Task.CompletedTask;
     }
 
+    [Trait("TestCase", "TC-IT-ARM-47010")]
     [Fact]
-    public async Task AdicionarAsync_DevePersistirDadosEEstadoAtivo()
+    public async Task AdicionarAsync_ComArmazemValido_PersisteDadosEEstadoAtivo()
     {
         // Arrange
         await using var context = _fixture.CreateContext();
@@ -36,7 +38,7 @@ public sealed class ArmazemRepositoryTests(PostgreSqlFixture fixture)
         await repository.AdicionarAsync(armazem);
 
         // Assert
-        Assert.True(armazem.Id > 0);
+        (armazem.Id > 0).Should().BeTrue();
 
         await using var verificacao = _fixture.CreateContext();
 
@@ -44,13 +46,14 @@ public sealed class ArmazemRepositoryTests(PostgreSqlFixture fixture)
             .AsNoTracking()
             .SingleAsync(a => a.Id == armazem.Id);
 
-        Assert.Equal("Armazém Norte", guardado.Nome);
-        Assert.Equal("Material de manutenção", guardado.Descricao);
-        Assert.True(guardado.Ativo);
+        guardado.Nome.Should().Be("Armazém Norte");
+        guardado.Descricao.Should().Be("Material de manutenção");
+        guardado.Ativo.Should().BeTrue();
     }
 
+    [Trait("TestCase", "TC-IT-ARM-47009")]
     [Fact]
-    public async Task AtualizarAsync_DeveAlterarDadosSemReativar()
+    public async Task AtualizarAsync_ComArmazemInativo_AlteraDadosSemReativar()
     {
         // Arrange
         long id;
@@ -74,10 +77,10 @@ public sealed class ArmazemRepositoryTests(PostgreSqlFixture fixture)
         await using (var alteracao = _fixture.CreateContext())
         {
             var repository = new ArmazemRepository(alteracao);
-            var armazem = await repository.ObterPorIdAsync(id);
+            var armazem = (await repository.ObterPorIdAsync(id))!;
 
-            Assert.NotNull(armazem);
-            Assert.False(armazem.Ativo);
+            armazem.Should().NotBeNull();
+            armazem.Ativo.Should().BeFalse();
 
             armazem.AlterarDados("Armazém Sul", null);
 
@@ -91,15 +94,16 @@ public sealed class ArmazemRepositoryTests(PostgreSqlFixture fixture)
             .AsNoTracking()
             .SingleAsync(a => a.Id == id);
 
-        Assert.Equal(id, guardado.Id);
-        Assert.Equal("Armazém Sul", guardado.Nome);
-        Assert.Null(guardado.Descricao);
-        Assert.False(guardado.Ativo);
-        Assert.Equal(1, await verificacao.Armazens.CountAsync());
+        guardado.Id.Should().Be(id);
+        guardado.Nome.Should().Be("Armazém Sul");
+        guardado.Descricao.Should().BeNull();
+        guardado.Ativo.Should().BeFalse();
+        (await verificacao.Armazens.CountAsync()).Should().Be(1);
     }
 
+    [Trait("TestCase", "TC-IT-ARM-47008")]
     [Fact]
-    public async Task AlterarEstado_DevePreservarRegistoEPermitirReativacao()
+    public async Task AtualizarAsync_ComInativacaoEReativacao_PreservaRegisto()
     {
         // Arrange
         long id;
@@ -121,9 +125,9 @@ public sealed class ArmazemRepositoryTests(PostgreSqlFixture fixture)
         await using (var alteracao = _fixture.CreateContext())
         {
             var repository = new ArmazemRepository(alteracao);
-            var armazem = await repository.ObterPorIdAsync(id);
+            var armazem = (await repository.ObterPorIdAsync(id))!;
 
-            Assert.NotNull(armazem);
+            armazem.Should().NotBeNull();
 
             armazem.Inativar();
 
@@ -134,12 +138,12 @@ public sealed class ArmazemRepositoryTests(PostgreSqlFixture fixture)
         await using (var reativacao = _fixture.CreateContext())
         {
             var repository = new ArmazemRepository(reativacao);
-            var armazem = await repository.ObterPorIdAsync(id);
+            var armazem = (await repository.ObterPorIdAsync(id))!;
 
-            Assert.NotNull(armazem);
-            Assert.False(armazem.Ativo);
-            Assert.Equal("Armazém Norte", armazem.Nome);
-            Assert.Equal("Descrição inicial", armazem.Descricao);
+            armazem.Should().NotBeNull();
+            armazem.Ativo.Should().BeFalse();
+            armazem.Nome.Should().Be("Armazém Norte");
+            armazem.Descricao.Should().Be("Descrição inicial");
 
             armazem.Ativar();
 
@@ -153,14 +157,15 @@ public sealed class ArmazemRepositoryTests(PostgreSqlFixture fixture)
             .AsNoTracking()
             .SingleAsync(a => a.Id == id);
 
-        Assert.True(guardado.Ativo);
-        Assert.Equal("Armazém Norte", guardado.Nome);
-        Assert.Equal("Descrição inicial", guardado.Descricao);
-        Assert.Equal(1, await verificacao.Armazens.CountAsync());
+        guardado.Ativo.Should().BeTrue();
+        guardado.Nome.Should().Be("Armazém Norte");
+        guardado.Descricao.Should().Be("Descrição inicial");
+        (await verificacao.Armazens.CountAsync()).Should().Be(1);
     }
 
+    [Trait("TestCase", "TC-IT-ARM-47007")]
     [Fact]
-    public async Task ListarAsync_DevePaginarComDesempatePorId()
+    public async Task ListarAsync_ComNomesRepetidos_PaginaComDesempatePorId()
     {
         // Arrange
         await using var context = _fixture.CreateContext();
@@ -181,27 +186,19 @@ public sealed class ArmazemRepositoryTests(PostgreSqlFixture fixture)
         var pagina2 = await repository.ListarAsync(2, 2, null, null);
 
         // Assert
-        Assert.Equal(3L, pagina1.Total);
-        Assert.Equal(3L, pagina2.Total);
+        pagina1.Total.Should().Be(3L);
+        pagina2.Total.Should().Be(3L);
 
-        Assert.Equal(
-            new[] { primeiro.Id, segundo.Id },
-            pagina1.Itens.Select(a => a.Id).ToArray());
+        pagina1.Itens.Select(a => a.Id).ToArray().Should().Equal(new[] { primeiro.Id, segundo.Id });
 
-        Assert.Equal(
-            ultimo.Id,
-            Assert.Single(pagina2.Itens).Id);
+        pagina2.Itens.Should().ContainSingle().Which.Id.Should().Be(ultimo.Id);
 
-        Assert.Empty(context.ChangeTracker.Entries<Armazem>());
+        context.ChangeTracker.Entries<Armazem>().Should().BeEmpty();
     }
 
-    [Theory]
-    [InlineData(true, 2L)]
-    [InlineData(false, 1L)]
-    [InlineData(null, 3L)]
-    public async Task ListarAsync_DeveFiltrarAntesDeContarEPaginar(
-        bool? ativo,
-        long totalEsperado)
+    [Trait("TestCase", "TC-IT-ARM-47006")]
+    [Fact]
+    public async Task ListarAsync_ComFiltroAtivo_FiltraAntesDeContarEPaginar()
     {
         // Arrange
         await using var context = _fixture.CreateContext();
@@ -226,29 +223,105 @@ public sealed class ArmazemRepositoryTests(PostgreSqlFixture fixture)
             1,
             1,
             "  nOrTe  ",
-            ativo);
+            true);
 
         // Assert
-        Assert.Equal(totalEsperado, total);
+        total.Should().Be(2L);
 
-        var item = Assert.Single(itens);
+        var item = itens.Should().ContainSingle().Which;
 
-        var idEsperado = ativo == false
-            ? norteB.Id
-            : norteA.Id;
+        var idEsperado = norteA.Id;
 
-        Assert.Equal(idEsperado, item.Id);
+        item.Id.Should().Be(idEsperado);
 
-        if (ativo.HasValue)
-        {
-            Assert.Equal(ativo.Value, item.Ativo);
-        }
+        item.Ativo.Should().Be(true);
     }
 
+    [Trait("TestCase", "TC-IT-ARM-47005")]
+    [Fact]
+    public async Task ListarAsync_ComFiltroInativo_FiltraAntesDeContarEPaginar()
+    {
+        // Arrange
+        await using var context = _fixture.CreateContext();
+        var repository = new ArmazemRepository(context);
+
+        var norteA = Armazem.Criar("Norte A", null);
+        var norteB = Armazem.Criar("Norte B", null);
+        var norteC = Armazem.Criar("Norte C", null);
+        var sul = Armazem.Criar("Sul", null);
+
+        norteB.Inativar();
+
+        await repository.AdicionarAsync(norteA);
+        await repository.AdicionarAsync(norteB);
+        await repository.AdicionarAsync(norteC);
+        await repository.AdicionarAsync(sul);
+
+        context.ChangeTracker.Clear();
+
+        // Act
+        var (itens, total) = await repository.ListarAsync(
+            1,
+            1,
+            "  nOrTe  ",
+            false);
+
+        // Assert
+        total.Should().Be(1L);
+
+        var item = itens.Should().ContainSingle().Which;
+
+        var idEsperado = norteB.Id;
+
+        item.Id.Should().Be(idEsperado);
+
+        item.Ativo.Should().Be(false);
+    }
+
+    [Trait("TestCase", "TC-IT-ARM-47004")]
+    [Fact]
+    public async Task ListarAsync_SemFiltroDeEstado_FiltraAntesDeContarEPaginar()
+    {
+        // Arrange
+        await using var context = _fixture.CreateContext();
+        var repository = new ArmazemRepository(context);
+
+        var norteA = Armazem.Criar("Norte A", null);
+        var norteB = Armazem.Criar("Norte B", null);
+        var norteC = Armazem.Criar("Norte C", null);
+        var sul = Armazem.Criar("Sul", null);
+
+        norteB.Inativar();
+
+        await repository.AdicionarAsync(norteA);
+        await repository.AdicionarAsync(norteB);
+        await repository.AdicionarAsync(norteC);
+        await repository.AdicionarAsync(sul);
+
+        context.ChangeTracker.Clear();
+
+        // Act
+        var (itens, total) = await repository.ListarAsync(
+            1,
+            1,
+            "  nOrTe  ",
+            null);
+
+        // Assert
+        total.Should().Be(3L);
+
+        var item = itens.Should().ContainSingle().Which;
+
+        var idEsperado = norteA.Id;
+
+        item.Id.Should().Be(idEsperado);
+    }
+
+    [Trait("TestCase", "TC-IT-ARM-47003")]
     [Theory]
     [InlineData("%", "Zona 100%", "Zona 1000")]
     [InlineData("_", "Zona_A", "ZonaXA")]
-    public async Task ListarAsync_DevePesquisarCaracteresLiterais(
+    public async Task ListarAsync_ComMetacarateresNaPesquisa_ProcuraCaracteresLiterais(
         string pesquisa,
         string nomeCorrespondente,
         string outroNome)
@@ -271,10 +344,11 @@ public sealed class ArmazemRepositoryTests(PostgreSqlFixture fixture)
             null);
 
         // Assert
-        Assert.Equal(1L, total);
-        Assert.Equal(correspondente.Id, Assert.Single(itens).Id);
+        total.Should().Be(1L);
+        itens.Should().ContainSingle().Which.Id.Should().Be(correspondente.Id);
     }
 
+    [Trait("TestCase", "TC-IT-ARM-47002")]
     [Fact]
     public async Task ListarAsync_SemCorrespondencias_DeveDevolverTotalZero()
     {
@@ -293,11 +367,12 @@ public sealed class ArmazemRepositoryTests(PostgreSqlFixture fixture)
             null);
 
         // Assert
-        Assert.Empty(itens);
-        Assert.Equal(0L, total);
-        Assert.Equal(1, await context.Armazens.CountAsync());
+        itens.Should().BeEmpty();
+        total.Should().Be(0L);
+        (await context.Armazens.CountAsync()).Should().Be(1);
     }
 
+    [Trait("TestCase", "TC-IT-ARM-47001")]
     [Fact]
     public async Task ListarAsync_ComPaginaMuitoElevada_DevePreservarTotal()
     {
@@ -316,7 +391,7 @@ public sealed class ArmazemRepositoryTests(PostgreSqlFixture fixture)
             null);
 
         // Assert
-        Assert.Empty(itens);
-        Assert.Equal(1L, total);
+        itens.Should().BeEmpty();
+        total.Should().Be(1L);
     }
 }
