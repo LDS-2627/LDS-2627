@@ -2,13 +2,15 @@ using System.Text.Json;
 using DockIn.Api.Middleware;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using FluentAssertions;
 
 namespace DockIn.Api.IntegrationTests;
 
 public class LogTests
 {
+    [Trait("TestCase", "TC-IT-API-47029")]
     [Fact]
-    public async Task FalhaInesperada_Devolve500GenericoETraceIdDoLog()
+    public async Task InvokeAsync_ComFalhaInesperada_Devolve500GenericoETraceIdDoLog()
     {
         var contexto = CriarContexto();
         var logger = new LoggerCaptura<ExcecoesMiddleware>();
@@ -24,24 +26,24 @@ public class LogTests
 
         var resposta = json.RootElement;
 
-        Assert.Equal(500, contexto.Response.StatusCode);
-        Assert.Equal("ERRO_INTERNO", resposta.GetProperty("codigo").GetString());
-        Assert.Equal("Ocorreu um erro interno.", resposta.GetProperty("mensagem").GetString());
+        contexto.Response.StatusCode.Should().Be(500);
+        resposta.GetProperty("codigo").GetString().Should().Be("ERRO_INTERNO");
+        resposta.GetProperty("mensagem").GetString().Should().Be("Ocorreu um erro interno.");
 
         var corpo = resposta.GetRawText();
 
-        Assert.DoesNotContain("Detalhe técnico", corpo);
-        Assert.DoesNotContain("InvalidOperationException", corpo);
+        corpo.Should().NotContain("Detalhe técnico");
+        corpo.Should().NotContain("InvalidOperationException");
 
-        var registo = Assert.Single(logger.Registos);
+        var registo = logger.Registos.Should().ContainSingle().Which;
 
-        Assert.Equal(LogLevel.Error, registo.Nivel);
-        Assert.Equal(resposta.GetProperty("traceId").GetString(),
-            Assert.IsType<string>(registo.Propriedades["TraceId"]));
+        registo.Nivel.Should().Be(LogLevel.Error);
+        registo.Propriedades["TraceId"].Should().BeOfType<string>().Which.Should().Be(resposta.GetProperty("traceId").GetString());
     }
 
+    [Trait("TestCase", "TC-IT-API-47028")]
     [Fact]
-    public async Task PedidoValido_RegistaContextoEDuracaoSemCredenciais()
+    public async Task InvokeAsync_ComPedidoValido_RegistaContextoEDuracaoSemCredenciais()
     {
         var contexto = CriarContexto();
 
@@ -61,21 +63,21 @@ public class LogTests
 
         await middleware.InvokeAsync(contexto);
 
-        var registo = Assert.Single(logger.Registos);
+        var registo = logger.Registos.Should().ContainSingle().Which;
 
-        Assert.Equal(LogLevel.Information, registo.Nivel);
-        Assert.Equal("POST", registo.Propriedades["Metodo"]);
-        Assert.Equal("/teste-i041", Assert.IsType<PathString>(registo.Propriedades["Caminho"]).Value);
+        registo.Nivel.Should().Be(LogLevel.Information);
+        registo.Propriedades["Metodo"].Should().Be("POST");
+        registo.Propriedades["Caminho"].Should().BeOfType<PathString>().Which.Value.Should().Be("/teste-i041");
 
-        Assert.Equal(StatusCodes.Status204NoContent, Assert.IsType<int>(registo.Propriedades["StatusCode"]));
+        registo.Propriedades["StatusCode"].Should().BeOfType<int>().Which.Should().Be(StatusCodes.Status204NoContent);
 
-        Assert.True(Assert.IsType<double>(registo.Propriedades["DuracaoMs"]) >= 0);
-        Assert.Equal(contexto.TraceIdentifier, registo.Propriedades["TraceId"]);
+        registo.Propriedades["DuracaoMs"].Should().BeOfType<double>().Which.Should().BeGreaterOrEqualTo(0);
+        registo.Propriedades["TraceId"].Should().Be(contexto.TraceIdentifier);
 
         var conteudo = string.Join(" ", registo.Propriedades.Select(item => $"{item.Key}={item.Value}"));
 
-        Assert.DoesNotContain("TOKEN_PRIVADO_TESTE", conteudo);
-        Assert.DoesNotContain("SEGREDO_PRIVADO_TESTE", conteudo);
+        conteudo.Should().NotContain("TOKEN_PRIVADO_TESTE");
+        conteudo.Should().NotContain("SEGREDO_PRIVADO_TESTE");
     }
 
     private static DefaultHttpContext CriarContexto()
