@@ -1,10 +1,12 @@
 using DockIn.Domain.Models;
 using Xunit;
+using FluentAssertions;
 
 namespace DockIn.Domain.UnitTests.Models;
 
 public sealed class ArmazemTests
 {
+    [Trait("TestCase", "TC-UT-ARM-46011")]
     [Fact]
     public void Criar_ComDadosValidos_DeveNormalizarTextosEIniciarAtivo()
     {
@@ -12,20 +14,22 @@ public sealed class ArmazemTests
             "  Armazém Norte  ",
             "  Material de manutenção  ");
 
-        Assert.Equal("Armazém Norte", armazem.Nome);
-        Assert.Equal("Material de manutenção", armazem.Descricao);
-        Assert.True(armazem.Ativo);
+        armazem.Nome.Should().Be("Armazém Norte");
+        armazem.Descricao.Should().Be("Material de manutenção");
+        armazem.Ativo.Should().BeTrue();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46010")]
     [Fact]
     public void Criar_SemDescricao_DeveAceitar()
     {
         var armazem = Armazem.Criar("Armazém Norte", null);
 
-        Assert.Null(armazem.Descricao);
-        Assert.True(armazem.Ativo);
+        armazem.Descricao.Should().BeNull();
+        armazem.Ativo.Should().BeTrue();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46009")]
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -33,24 +37,24 @@ public sealed class ArmazemTests
     [InlineData("\t\r\n")]
     public void Criar_ComNomeInvalido_DeveRecusar(string? nome)
     {
-        var erro = Assert.Throws<ArgumentException>(
-            () => Armazem.Criar(nome, null));
+        var erro = FluentActions.Invoking(() => Armazem.Criar(nome, null)).Should().ThrowExactly<ArgumentException>().Which;
 
-        Assert.Equal("nome", erro.ParamName);
+        erro.ParamName.Should().Be("nome");
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46008")]
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("\t\r\n")]
     public void Criar_ComDescricaoVazia_DeveRecusar(string descricao)
     {
-        var erro = Assert.Throws<ArgumentException>(
-            () => Armazem.Criar("Armazém Norte", descricao));
+        var erro = FluentActions.Invoking(() => Armazem.Criar("Armazém Norte", descricao)).Should().ThrowExactly<ArgumentException>().Which;
 
-        Assert.Equal("descricao", erro.ParamName);
+        erro.ParamName.Should().Be("descricao");
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46007")]
     [Fact]
     public void Criar_ComTextosLongos_DevePreservarConteudo()
     {
@@ -59,10 +63,11 @@ public sealed class ArmazemTests
 
         var armazem = Armazem.Criar(nome, descricao);
 
-        Assert.Equal(nome, armazem.Nome);
-        Assert.Equal(descricao, armazem.Descricao);
+        armazem.Nome.Should().Be(nome);
+        armazem.Descricao.Should().Be(descricao);
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46006")]
     [Fact]
     public void AlterarDados_ComDadosValidos_DeveAtualizarTextos()
     {
@@ -74,11 +79,12 @@ public sealed class ArmazemTests
             "  Armazém Sul  ",
             "  Descrição atualizada  ");
 
-        Assert.Equal("Armazém Sul", armazem.Nome);
-        Assert.Equal("Descrição atualizada", armazem.Descricao);
-        Assert.True(armazem.Ativo);
+        armazem.Nome.Should().Be("Armazém Sul");
+        armazem.Descricao.Should().Be("Descrição atualizada");
+        armazem.Ativo.Should().BeTrue();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46005")]
     [Fact]
     public void AlterarDados_ComDescricaoNula_DeveRemoverDescricao()
     {
@@ -88,9 +94,10 @@ public sealed class ArmazemTests
 
         armazem.AlterarDados("Armazém Norte", null);
 
-        Assert.Null(armazem.Descricao);
+        armazem.Descricao.Should().BeNull();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46004")]
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -102,15 +109,15 @@ public sealed class ArmazemTests
             "Armazém Norte",
             "Descrição inicial");
 
-        var erro = Assert.Throws<ArgumentException>(
-            () => armazem.AlterarDados(nome, "Nova descrição"));
+        var erro = FluentActions.Invoking(() => armazem.AlterarDados(nome, "Nova descrição")).Should().ThrowExactly<ArgumentException>().Which;
 
-        Assert.Equal("nome", erro.ParamName);
-        Assert.Equal("Armazém Norte", armazem.Nome);
-        Assert.Equal("Descrição inicial", armazem.Descricao);
-        Assert.True(armazem.Ativo);
+        erro.ParamName.Should().Be("nome");
+        armazem.Nome.Should().Be("Armazém Norte");
+        armazem.Descricao.Should().Be("Descrição inicial");
+        armazem.Ativo.Should().BeTrue();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46003")]
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
@@ -121,17 +128,17 @@ public sealed class ArmazemTests
             "Armazém Norte",
             "Descrição inicial");
 
-        var erro = Assert.Throws<ArgumentException>(
-            () => armazem.AlterarDados("Novo nome", descricao));
+        var erro = FluentActions.Invoking(() => armazem.AlterarDados("Novo nome", descricao)).Should().ThrowExactly<ArgumentException>().Which;
 
-        Assert.Equal("descricao", erro.ParamName);
-        Assert.Equal("Armazém Norte", armazem.Nome);
-        Assert.Equal("Descrição inicial", armazem.Descricao);
-        Assert.True(armazem.Ativo);
+        erro.ParamName.Should().Be("descricao");
+        armazem.Nome.Should().Be("Armazém Norte");
+        armazem.Descricao.Should().Be("Descrição inicial");
+        armazem.Ativo.Should().BeTrue();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46002")]
     [Fact]
-    public void Inativar_DevePreservarDadosEPermitirReativacao()
+    public void Inativar_ComDadosRegistados_PreservaDadosEPermiteReativacao()
     {
         var armazem = Armazem.Criar(
             "Armazém Norte",
@@ -139,17 +146,18 @@ public sealed class ArmazemTests
 
         armazem.Inativar();
 
-        Assert.False(armazem.Ativo);
-        Assert.Equal("Armazém Norte", armazem.Nome);
-        Assert.Equal("Descrição inicial", armazem.Descricao);
+        armazem.Ativo.Should().BeFalse();
+        armazem.Nome.Should().Be("Armazém Norte");
+        armazem.Descricao.Should().Be("Descrição inicial");
 
         armazem.Ativar();
 
-        Assert.True(armazem.Ativo);
-        Assert.Equal("Armazém Norte", armazem.Nome);
-        Assert.Equal("Descrição inicial", armazem.Descricao);
+        armazem.Ativo.Should().BeTrue();
+        armazem.Nome.Should().Be("Armazém Norte");
+        armazem.Descricao.Should().Be("Descrição inicial");
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46001")]
     [Fact]
     public void AlterarDados_QuandoInativo_DeveManterEstadoInativo()
     {
@@ -158,8 +166,8 @@ public sealed class ArmazemTests
 
         armazem.AlterarDados("Armazém Sul", "Dados atualizados");
 
-        Assert.Equal("Armazém Sul", armazem.Nome);
-        Assert.Equal("Dados atualizados", armazem.Descricao);
-        Assert.False(armazem.Ativo);
+        armazem.Nome.Should().Be("Armazém Sul");
+        armazem.Descricao.Should().Be("Dados atualizados");
+        armazem.Ativo.Should().BeFalse();
     }
 }

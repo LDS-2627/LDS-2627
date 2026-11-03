@@ -2,11 +2,13 @@ using DockIn.Application.Dtos.Armazem;
 using DockIn.Application.Mappers;
 using DockIn.Domain.Models;
 using Xunit;
+using FluentAssertions;
 
 namespace DockIn.Application.UnitTests.Mapper;
 
 public sealed class ArmazemMapperTests
 {
+    [Trait("TestCase", "TC-UT-ARM-46018")]
     [Theory]
     [InlineData(null, null)]
     [InlineData("  Material de manutenção  ", "Material de manutenção")]
@@ -20,11 +22,12 @@ public sealed class ArmazemMapperTests
 
         var armazem = ArmazemMapper.ParaModelo(dto);
 
-        Assert.Equal("Armazém Norte", armazem.Nome);
-        Assert.Equal(descricaoEsperada, armazem.Descricao);
-        Assert.True(armazem.Ativo);
+        armazem.Nome.Should().Be("Armazém Norte");
+        armazem.Descricao.Should().Be(descricaoEsperada);
+        armazem.Ativo.Should().BeTrue();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46017")]
     [Theory]
     [InlineData(null, null, "nome")]
     [InlineData("   ", null, "nome")]
@@ -36,14 +39,14 @@ public sealed class ArmazemMapperTests
     {
         var dto = new CriarArmazemDto(nome, descricao);
 
-        var erro = Assert.Throws<ArgumentException>(
-            () => ArmazemMapper.ParaModelo(dto));
+        var erro = FluentActions.Invoking(() => ArmazemMapper.ParaModelo(dto)).Should().ThrowExactly<ArgumentException>().Which;
 
-        Assert.Equal(campoEsperado, erro.ParamName);
+        erro.ParamName.Should().Be(campoEsperado);
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46016")]
     [Fact]
-    public void ParaModelo_DeveCriarEntidadesIndependentes()
+    public void ParaModelo_ComMesmoDto_CriaEntidadesIndependentes()
     {
         var dto = new CriarArmazemDto("Armazém Norte", null);
 
@@ -53,41 +56,55 @@ public sealed class ArmazemMapperTests
         primeiro.AlterarDados("Armazém Sul", "Dados alterados");
         primeiro.Inativar();
 
-        Assert.NotSame(primeiro, segundo);
-        Assert.Equal("Armazém Norte", segundo.Nome);
-        Assert.Null(segundo.Descricao);
-        Assert.True(segundo.Ativo);
-        Assert.Equal("Armazém Norte", dto.Nome);
-        Assert.Null(dto.Descricao);
+        segundo.Should().NotBeSameAs(primeiro);
+        segundo.Nome.Should().Be("Armazém Norte");
+        segundo.Descricao.Should().BeNull();
+        segundo.Ativo.Should().BeTrue();
+        dto.Nome.Should().Be("Armazém Norte");
+        dto.Descricao.Should().BeNull();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46015")]
     [Theory]
-    [InlineData(null, true)]
-    [InlineData(null, false)]
-    [InlineData("Material de manutenção", true)]
-    [InlineData("Material de manutenção", false)]
-    public void ParaDto_DevePreservarDadosEEstado(
-        string? descricao,
-        bool ativo)
+    [InlineData(null)]
+    [InlineData("Material de manutenção")]
+    public void ParaDto_ComArmazemAtivo_PreservaDadosEEstado(string? descricao)
     {
         var armazem = Armazem.Criar("Armazém Norte", descricao);
 
-        if (!ativo)
-        {
-            armazem.Inativar();
-        }
+        var dto = armazem.ParaDto();
+
+        dto.Nome.Should().Be("Armazém Norte");
+        dto.Descricao.Should().Be(descricao);
+        dto.Ativo.Should().Be(true);
+
+        armazem.Nome.Should().Be("Armazém Norte");
+        armazem.Descricao.Should().Be(descricao);
+        armazem.Ativo.Should().Be(true);
+    }
+
+    [Trait("TestCase", "TC-UT-ARM-46014")]
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Material de manutenção")]
+    public void ParaDto_ComArmazemInativo_PreservaDadosEEstado(string? descricao)
+    {
+        var armazem = Armazem.Criar("Armazém Norte", descricao);
+
+        armazem.Inativar();
 
         var dto = armazem.ParaDto();
 
-        Assert.Equal("Armazém Norte", dto.Nome);
-        Assert.Equal(descricao, dto.Descricao);
-        Assert.Equal(ativo, dto.Ativo);
+        dto.Nome.Should().Be("Armazém Norte");
+        dto.Descricao.Should().Be(descricao);
+        dto.Ativo.Should().Be(false);
 
-        Assert.Equal("Armazém Norte", armazem.Nome);
-        Assert.Equal(descricao, armazem.Descricao);
-        Assert.Equal(ativo, armazem.Ativo);
+        armazem.Nome.Should().Be("Armazém Norte");
+        armazem.Descricao.Should().Be(descricao);
+        armazem.Ativo.Should().Be(false);
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46013")]
     [Fact]
     public void ParaDto_ComIdMaximo_DevePreservarTodosOsDigitos()
     {
@@ -102,11 +119,12 @@ public sealed class ArmazemMapperTests
 
         var dto = armazem.ParaDto();
 
-        Assert.Equal("9223372036854775807", dto.Id);
+        dto.Id.Should().Be("9223372036854775807");
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46012")]
     [Fact]
-    public void ParaDto_DeveProduzirRespostaIndependenteDaEntidade()
+    public void ParaDto_ComAlteracaoPosteriorDaEntidade_PreservaResposta()
     {
         var armazem = Armazem.Criar(
             "Armazém Norte",
@@ -119,8 +137,8 @@ public sealed class ArmazemMapperTests
             "Descrição atualizada");
         armazem.Inativar();
 
-        Assert.Equal("Armazém Norte", dto.Nome);
-        Assert.Equal("Descrição inicial", dto.Descricao);
-        Assert.True(dto.Ativo);
+        dto.Nome.Should().Be("Armazém Norte");
+        dto.Descricao.Should().Be("Descrição inicial");
+        dto.Ativo.Should().BeTrue();
     }
 }
