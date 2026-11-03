@@ -7,6 +7,7 @@ using DockIn.Application.Service;
 using DockIn.Domain.Enums;
 using DockIn.Domain.Models;
 using Moq;
+using FluentAssertions;
 
 namespace DockIn.Application.UnitTests.Services;
 
@@ -54,6 +55,7 @@ public sealed class LicitacaoServiceTests
             new RelogioFixo(Agora));
     }
 
+    [Trait("TestCase", "TC-UT-LIC-46018")]
     [Fact]
     public async Task CriarAsync_ComPedidoValido_GuardaConfirmaEDevolveDados()
     {
@@ -89,9 +91,7 @@ public sealed class LicitacaoServiceTests
 
         var resposta = await _service.CriarAsync(pedido, 7);
 
-        Assert.Equal(
-            new[] { "guardar", "confirmar", "terminar" },
-            operacoes);
+        operacoes.Should().Equal(new[] { "guardar", "confirmar", "terminar" });
 
         _transacao.Verify(transacao => transacao.GuardarAsync(
             It.Is<Licitacao>(licitacao =>
@@ -103,15 +103,16 @@ public sealed class LicitacaoServiceTests
                 licitacao.Estado == EstadoLicitacao.Aberto)),
             Times.Once);
 
-        Assert.Equal(42L, resposta.Id);
-        Assert.Equal(5L, resposta.ArtigoId);
-        Assert.Equal(12.500m, resposta.QuantidadePretendida);
-        Assert.Equal(7L, resposta.CriadaPorId);
-        Assert.Equal(Agora, resposta.DataCriacao);
-        Assert.Equal(Agora.AddDays(1), resposta.PrazoSubmissao);
-        Assert.Equal(EstadoLicitacao.Aberto, resposta.Estado);
+        resposta.Id.Should().Be(42L);
+        resposta.ArtigoId.Should().Be(5L);
+        resposta.QuantidadePretendida.Should().Be(12.500m);
+        resposta.CriadaPorId.Should().Be(7L);
+        resposta.DataCriacao.Should().Be(Agora);
+        resposta.PrazoSubmissao.Should().Be(Agora.AddDays(1));
+        resposta.Estado.Should().Be(EstadoLicitacao.Aberto);
     }
 
+    [Trait("TestCase", "TC-UT-LIC-46017")]
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
@@ -120,14 +121,15 @@ public sealed class LicitacaoServiceTests
     {
         var pedido = new CriarLicitacaoDto(5, 1m, DateTimeOffset.Parse("2026-10-21T12:00:00Z", CultureInfo.InvariantCulture));
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
-            _service.CriarAsync(pedido, criadaPorId));
+        await FluentActions.Awaiting(() =>
+            _service.CriarAsync(pedido, criadaPorId)).Should().ThrowExactlyAsync<UnauthorizedAccessException>();
 
         _repository.Verify(
             repository => repository.IniciarAsync(),
             Times.Never);
     }
 
+    [Trait("TestCase", "TC-UT-LIC-46016")]
     [Fact]
     public async Task CriarAsync_ComArtigoInexistente_NaoGravaNemConfirma()
     {
@@ -137,12 +139,13 @@ public sealed class LicitacaoServiceTests
 
         var pedido = new CriarLicitacaoDto(5, 1m, DateTimeOffset.Parse("2026-10-21T12:00:00Z", CultureInfo.InvariantCulture));
 
-        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
-            _service.CriarAsync(pedido, 7));
+        await FluentActions.Awaiting(() =>
+            _service.CriarAsync(pedido, 7)).Should().ThrowExactlyAsync<KeyNotFoundException>();
 
         VerificarRejeicaoSemGravacao();
     }
 
+    [Trait("TestCase", "TC-UT-LIC-46015")]
     [Fact]
     public async Task CriarAsync_ComArtigoInativo_NaoGravaNemConfirma()
     {
@@ -161,12 +164,13 @@ public sealed class LicitacaoServiceTests
 
         var pedido = new CriarLicitacaoDto(5, 1m, DateTimeOffset.Parse("2026-10-21T12:00:00Z", CultureInfo.InvariantCulture));
 
-        await Assert.ThrowsAsync<PedidoInvalidoException>(() =>
-            _service.CriarAsync(pedido, 7));
+        await FluentActions.Awaiting(() =>
+            _service.CriarAsync(pedido, 7)).Should().ThrowExactlyAsync<PedidoInvalidoException>();
 
         VerificarRejeicaoSemGravacao();
     }
 
+    [Trait("TestCase", "TC-UT-LIC-46014")]
     [Theory]
     [InlineData(UnidadeMedida.Quilograma, "0")]
     [InlineData(UnidadeMedida.Quilograma, "1000000000000000")]
@@ -188,12 +192,13 @@ public sealed class LicitacaoServiceTests
         var pedido = new CriarLicitacaoDto(
             5, decimal.Parse(quantidade, CultureInfo.InvariantCulture), DateTimeOffset.Parse("2026-10-21T12:00:00Z", CultureInfo.InvariantCulture));
 
-        await Assert.ThrowsAsync<PedidoInvalidoException>(() =>
-            _service.CriarAsync(pedido, 7));
+        await FluentActions.Awaiting(() =>
+            _service.CriarAsync(pedido, 7)).Should().ThrowExactlyAsync<PedidoInvalidoException>();
 
         VerificarRejeicaoSemGravacao();
     }
 
+    [Trait("TestCase", "TC-UT-LIC-46013")]
     [Theory]
     [InlineData("2026-10-20T11:59:59Z")]
     [InlineData("2026-10-20T12:00:00Z")]
@@ -202,12 +207,13 @@ public sealed class LicitacaoServiceTests
     {
         var pedido = new CriarLicitacaoDto(5, 1m, DateTimeOffset.Parse(prazo, CultureInfo.InvariantCulture));
 
-        await Assert.ThrowsAsync<PedidoInvalidoException>(() =>
-            _service.CriarAsync(pedido, 7));
+        await FluentActions.Awaiting(() =>
+            _service.CriarAsync(pedido, 7)).Should().ThrowExactlyAsync<PedidoInvalidoException>();
 
         VerificarRejeicaoSemGravacao();
     }
 
+    [Trait("TestCase", "TC-UT-LIC-46012")]
     [Fact]
     public async Task CriarAsync_ComPrazoUmSegundoDepois_Confirma()
     {
@@ -215,14 +221,15 @@ public sealed class LicitacaoServiceTests
 
         var resposta = await _service.CriarAsync(pedido, 7);
 
-        Assert.Equal(0.001m, resposta.QuantidadePretendida);
-        Assert.Equal(Agora.AddSeconds(1), resposta.PrazoSubmissao);
+        resposta.QuantidadePretendida.Should().Be(0.001m);
+        resposta.PrazoSubmissao.Should().Be(Agora.AddSeconds(1));
 
         _transacao.Verify(
             transacao => transacao.ConfirmarAsync(),
             Times.Once);
     }
 
+    [Trait("TestCase", "TC-UT-LIC-46011")]
     [Fact]
     public async Task CriarAsync_ComFalhaNaConsulta_PropagaErroETerminaTransacao()
     {
@@ -235,14 +242,14 @@ public sealed class LicitacaoServiceTests
 
         var pedido = new CriarLicitacaoDto(5, 1m, DateTimeOffset.Parse("2026-10-21T12:00:00Z", CultureInfo.InvariantCulture));
 
-        var erro = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => _service.CriarAsync(pedido, 7));
+        var erro = (await FluentActions.Awaiting(() => _service.CriarAsync(pedido, 7)).Should().ThrowExactlyAsync<InvalidOperationException>()).Which;
 
-        Assert.Same(falha, erro);
+        erro.Should().BeSameAs(falha);
 
         VerificarRejeicaoSemGravacao();
     }
 
+    [Trait("TestCase", "TC-UT-LIC-46010")]
     [Fact]
     public async Task CriarAsync_ComFalhaNaGravacao_NaoConfirma()
     {
@@ -256,10 +263,9 @@ public sealed class LicitacaoServiceTests
 
         var pedido = new CriarLicitacaoDto(5, 1m, DateTimeOffset.Parse("2026-10-21T12:00:00Z", CultureInfo.InvariantCulture));
 
-        var erro = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => _service.CriarAsync(pedido, 7));
+        var erro = (await FluentActions.Awaiting(() => _service.CriarAsync(pedido, 7)).Should().ThrowExactlyAsync<InvalidOperationException>()).Which;
 
-        Assert.Same(falha, erro);
+        erro.Should().BeSameAs(falha);
 
         _transacao.Verify(
             transacao => transacao.ConfirmarAsync(),
@@ -270,6 +276,7 @@ public sealed class LicitacaoServiceTests
             Times.Once);
     }
 
+    [Trait("TestCase", "TC-UT-LIC-46009")]
     [Fact]
     public async Task CriarAsync_ComFalhaNaConfirmacao_NaoDevolveSucesso()
     {
@@ -282,10 +289,9 @@ public sealed class LicitacaoServiceTests
 
         var pedido = new CriarLicitacaoDto(5, 1m, DateTimeOffset.Parse("2026-10-21T12:00:00Z", CultureInfo.InvariantCulture));
 
-        var erro = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => _service.CriarAsync(pedido, 7));
+        var erro = (await FluentActions.Awaiting(() => _service.CriarAsync(pedido, 7)).Should().ThrowExactlyAsync<InvalidOperationException>()).Which;
 
-        Assert.Same(falha, erro);
+        erro.Should().BeSameAs(falha);
 
         _transacao.Verify(
             transacao => transacao.GuardarAsync(It.IsAny<Licitacao>()),
