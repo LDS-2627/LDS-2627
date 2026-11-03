@@ -10,26 +10,29 @@ using DockIn.Infrastructure.Authentication;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
+using FluentAssertions;
 
 namespace DockIn.Infrastructure.IntegrationTests.Authentication;
 
 public class AutenticacaoTests
 {
+    [Trait("TestCase", "TC-IT-ACC-47002")]
     [Fact]
-    public void HashMicrosoft_VerificaPasswordExataSemGuardarTextoSimples()
+    public void GerarHash_ComPasswordComEspacos_VerificaValorExatoSemGuardarTextoSimples()
     {
         var user = Utilizador.Criar("Ana", "ana@dockin.local", Perfil.Operador);
         var service = new PalavraPasseService();
         var hash = service.GerarHash(user, " segredo ");
 
-        Assert.NotEqual(" segredo ", hash);
-        Assert.Equal(ResultadoVerificacaoPalavraPasse.Valida, service.VerificarHash(user, hash, " segredo "));
-        Assert.Equal(ResultadoVerificacaoPalavraPasse.Invalida, service.VerificarHash(user, hash, "segredo"));
-        Assert.NotEqual(hash, service.GerarHash(user, " segredo "));
+        hash.Should().NotBe(" segredo ");
+        service.VerificarHash(user, hash, " segredo ").Should().Be(ResultadoVerificacaoPalavraPasse.Valida);
+        service.VerificarHash(user, hash, "segredo").Should().Be(ResultadoVerificacaoPalavraPasse.Invalida);
+        service.GerarHash(user, " segredo ").Should().NotBe(hash);
     }
 
+    [Trait("TestCase", "TC-IT-ACC-47001")]
     [Fact]
-    public void JwtESessao_ValidamAssinaturaExpiracaoERevogacao()
+    public void ValidateToken_ComSessaoEChavesDeTeste_ValidaAssinaturaExpiracaoERevogacao()
     {
         const string chave = "chave-exclusiva-dos-testes-com-32-bytes-ou-mais";
 
@@ -64,16 +67,16 @@ public class AutenticacaoTests
 
         var identity = handler.ValidateToken(token.Valor, parameters, out _);
 
-        Assert.Equal("1", identity.FindFirst(ClaimTypes.NameIdentifier)!.Value);
-        Assert.Equal("Administrador", identity.FindFirst(ClaimTypes.Role)!.Value);
-        Assert.InRange(token.ExpiraEm, DateTimeOffset.UtcNow.AddMinutes(29), DateTimeOffset.UtcNow.AddMinutes(31));
+        identity.FindFirst(ClaimTypes.NameIdentifier)!.Value.Should().Be("1");
+        identity.FindFirst(ClaimTypes.Role)!.Value.Should().Be("Administrador");
+        token.ExpiraEm.Should().BeOnOrAfter(DateTimeOffset.UtcNow.AddMinutes(29)).And.BeOnOrBefore(DateTimeOffset.UtcNow.AddMinutes(31));
 
         var wrong = parameters.Clone();
 
         wrong.IssuerSigningKey =
             new SymmetricSecurityKey(Encoding.UTF8.GetBytes("outra-chave-invalida-com-pelo-menos-32-bytes"));
 
-        Assert.ThrowsAny<SecurityTokenException>(() => handler.ValidateToken(token.Valor, wrong, out _));
+        FluentActions.Invoking(() => handler.ValidateToken(token.Valor, wrong, out _)).Should().Throw<SecurityTokenException>();
 
         var expirado = handler.CreateEncodedJwt(new SecurityTokenDescriptor
         {
@@ -84,7 +87,7 @@ public class AutenticacaoTests
             SigningCredentials = new SigningCredentials(parameters.IssuerSigningKey, SecurityAlgorithms.HmacSha256)
         });
 
-        Assert.Throws<SecurityTokenExpiredException>(() => handler.ValidateToken(expirado, parameters, out _));
+        FluentActions.Invoking(() => handler.ValidateToken(expirado, parameters, out _)).Should().ThrowExactly<SecurityTokenExpiredException>();
 
         using var cache = new MemoryCache(new MemoryCacheOptions());
         var store = new SessoesStore(cache);
@@ -92,14 +95,14 @@ public class AutenticacaoTests
 
         store.Criar(token.Id, sessao, token.ExpiraEm);
 
-        Assert.Equal(1, store.Obter(token.Id)!.UtilizadorId);
+        store.Obter(token.Id)!.UtilizadorId.Should().Be(1);
 
         store.Remover(token.Id);
 
-        Assert.Null(store.Obter(token.Id));
+        store.Obter(token.Id).Should().BeNull();
 
         store.Criar("expirada", sessao, DateTimeOffset.UtcNow.AddMinutes(-1));
 
-        Assert.Null(store.Obter("expirada"));
+        store.Obter("expirada").Should().BeNull();
     }
 }

@@ -1,65 +1,86 @@
 using DockIn.Domain.Entidades;
 using DockIn.Domain.Enums;
+using FluentAssertions;
 
 namespace DockIn.Domain.UnitTests;
 
 public class UtilizadorTests
 {
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void Criar_NormalizaDadosEAtivaConta(bool comHash)
+    [Trait("TestCase", "TC-UT-ACC-46011")]
+    [Fact]
+    public void Criar_ComHashEDadosValidos_NormalizaEAtivaConta()
     {
-        var user = comHash
-            ? Utilizador.Criar(" Ana ", " ANA@DockIn.Local ", "hash", Perfil.Operador)
-            : Utilizador.Criar(" Ana ", " ANA@DockIn.Local ", Perfil.Operador);
+        var user = Utilizador.Criar(" Ana ", " ANA@DockIn.Local ", "hash", Perfil.Operador);
 
-        Assert.Equal("Ana", user.Nome);
-        Assert.Equal("ana@dockin.local", user.EmailNormalizado);
-        Assert.True(user.Ativo);
-        Assert.Equal(Perfil.Operador, user.Perfil);
-        Assert.Equal(comHash ? "hash" : "", user.PasswordHash);
+        user.Nome.Should().Be("Ana");
+        user.EmailNormalizado.Should().Be("ana@dockin.local");
+        user.Ativo.Should().BeTrue();
+        user.Perfil.Should().Be(Perfil.Operador);
+        user.PasswordHash.Should().Be("hash");
     }
 
-    [Theory]
-    [InlineData(true, "", "ana@dockin.local")]
-    [InlineData(true, "Ana", " ")]
-    [InlineData(false, " ", "ana@dockin.local")]
-    [InlineData(false, "Ana", "")]
-    public void Criar_DadosVazios_Recusa(bool comHash, string nome, string email)
+    [Trait("TestCase", "TC-UT-ACC-46010")]
+    [Fact]
+    public void Criar_SemHashComDadosValidos_NormalizaEAtivaConta()
     {
-        Assert.Throws<ArgumentException>(() => comHash
-            ? Utilizador.Criar(nome, email, "hash", Perfil.Operador)
-            : Utilizador.Criar(nome, email, Perfil.Operador));
+        var user = Utilizador.Criar(" Ana ", " ANA@DockIn.Local ", Perfil.Operador);
+
+        user.Nome.Should().Be("Ana");
+        user.EmailNormalizado.Should().Be("ana@dockin.local");
+        user.Ativo.Should().BeTrue();
+        user.Perfil.Should().Be(Perfil.Operador);
+        user.PasswordHash.Should().Be("");
     }
 
+    [Trait("TestCase", "TC-UT-ACC-46009")]
+    [Theory]
+    [InlineData("", "ana@dockin.local")]
+    [InlineData("Ana", " ")]
+    public void Criar_ComHashEDadosVazios_Recusa(string nome, string email)
+    {
+        FluentActions.Invoking(() => Utilizador.Criar(nome, email, "hash", Perfil.Operador)).Should().ThrowExactly<ArgumentException>();
+    }
+
+    [Trait("TestCase", "TC-UT-ACC-46008")]
+    [Theory]
+    [InlineData(" ", "ana@dockin.local")]
+    [InlineData("Ana", "")]
+    public void Criar_SemHashComDadosVazios_Recusa(string nome, string email)
+    {
+        FluentActions.Invoking(() => Utilizador.Criar(nome, email, Perfil.Operador)).Should().ThrowExactly<ArgumentException>();
+    }
+
+    [Trait("TestCase", "TC-UT-ACC-46007")]
     [Fact]
     public void Criar_HashVazia_Recusa()
     {
-        Assert.Throws<ArgumentException>(() => Utilizador.Criar("Ana", "ana@dockin.local", " ", Perfil.Operador));
+        FluentActions.Invoking(() => Utilizador.Criar("Ana", "ana@dockin.local", " ", Perfil.Operador)).Should().ThrowExactly<ArgumentException>();
     }
 
+    [Trait("TestCase", "TC-UT-ACC-46006")]
     [Fact]
     public void Criar_PerfilInvalido_Recusa()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => Utilizador.Criar("Ana", "ana@dockin.local", (Perfil)999));
+        FluentActions.Invoking(() => Utilizador.Criar("Ana", "ana@dockin.local", (Perfil)999)).Should().ThrowExactly<ArgumentOutOfRangeException>();
     }
 
+    [Trait("TestCase", "TC-UT-ACC-46005")]
     [Fact]
-    public void AlterarDados_NormalizaEPreservaHashPerfilEEstado()
+    public void AlterarDados_ComDadosValidos_NormalizaEPreservaHashPerfilEEstado()
     {
         var user = Conta();
 
         user.Desativar();
         user.AlterarDados(" Maria ", " MARIA@dockin.local ");
 
-        Assert.Equal("Maria", user.Nome);
-        Assert.Equal("maria@dockin.local", user.EmailNormalizado);
-        Assert.Equal("hash", user.PasswordHash);
-        Assert.Equal(Perfil.Operador, user.Perfil);
-        Assert.False(user.Ativo);
+        user.Nome.Should().Be("Maria");
+        user.EmailNormalizado.Should().Be("maria@dockin.local");
+        user.PasswordHash.Should().Be("hash");
+        user.Perfil.Should().Be(Perfil.Operador);
+        user.Ativo.Should().BeFalse();
     }
 
+    [Trait("TestCase", "TC-UT-ACC-46004")]
     [Theory]
     [InlineData("", "nova@dockin.local")]
     [InlineData("Nova", " ")]
@@ -67,47 +88,50 @@ public class UtilizadorTests
     {
         var user = Conta();
 
-        Assert.Throws<ArgumentException>(() => user.AlterarDados(nome, email));
-        Assert.Equal("Ana", user.Nome);
-        Assert.Equal("ana@dockin.local", user.EmailNormalizado);
+        FluentActions.Invoking(() => user.AlterarDados(nome, email)).Should().ThrowExactly<ArgumentException>();
+        user.Nome.Should().Be("Ana");
+        user.EmailNormalizado.Should().Be("ana@dockin.local");
     }
 
+    [Trait("TestCase", "TC-UT-ACC-46003")]
     [Fact]
-    public void Perfil_AtualizaERecusaValorInvalidoSemAlterar()
+    public void AtribuirPerfil_ComValorValidoEInvalido_AtualizaERecusaSemAlterar()
     {
         var user = Conta();
 
         user.AtribuirPerfil(Perfil.GestorStock);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => user.AtribuirPerfil((Perfil)999));
-        Assert.Equal(Perfil.GestorStock, user.Perfil);
+        FluentActions.Invoking(() => user.AtribuirPerfil((Perfil)999)).Should().ThrowExactly<ArgumentOutOfRangeException>();
+        user.Perfil.Should().Be(Perfil.GestorStock);
     }
 
+    [Trait("TestCase", "TC-UT-ACC-46002")]
     [Fact]
-    public void Hash_AtualizaERecusaVaziaSemApagarAnterior()
+    public void SetPasswordHash_ComValorValidoEVazio_AtualizaERecusaSemApagarAnterior()
     {
         var user = Conta();
 
         user.SetPasswordHash("nova-hash");
 
-        Assert.Throws<ArgumentException>(() => user.SetPasswordHash(" "));
-        Assert.Equal("nova-hash", user.PasswordHash);
+        FluentActions.Invoking(() => user.SetPasswordHash(" ")).Should().ThrowExactly<ArgumentException>();
+        user.PasswordHash.Should().Be("nova-hash");
     }
 
+    [Trait("TestCase", "TC-UT-ACC-46001")]
     [Fact]
-    public void DesativarEReativar_PreservaDados()
+    public void Desativar_ComReativacaoPosterior_PreservaDados()
     {
         var user = Conta();
 
         user.Desativar();
 
-        Assert.False(user.Ativo);
+        user.Ativo.Should().BeFalse();
 
         user.Ativar();
 
-        Assert.True(user.Ativo);
-        Assert.Equal("Ana", user.Nome);
-        Assert.Equal("hash", user.PasswordHash);
+        user.Ativo.Should().BeTrue();
+        user.Nome.Should().Be("Ana");
+        user.PasswordHash.Should().Be("hash");
     }
 
     private static Utilizador Conta()
