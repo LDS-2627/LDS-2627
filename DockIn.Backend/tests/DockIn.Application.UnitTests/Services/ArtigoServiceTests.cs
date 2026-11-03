@@ -7,6 +7,7 @@ using DockIn.Domain.Exceptions;
 using DockIn.Domain.Models;
 using Moq;
 using Xunit;
+using FluentAssertions;
 
 namespace DockIn.Application.UnitTests.Services;
 
@@ -21,6 +22,7 @@ public class ArtigoServiceTests
         _service = new ArtigoService(_repository.Object);
     }
 
+    [Trait("TestCase", "TC-UT-ART-46018")]
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -33,19 +35,20 @@ public class ArtigoServiceTests
         var resultado = await _service.CriarAsync(dto);
 
         // Assert
-        Assert.Equal("Parafuso", resultado.Nome);
-        Assert.True(resultado.Ativo);
-        Assert.Equal(requerValidade, resultado.RequerValidade);
+        resultado.Nome.Should().Be("Parafuso");
+        resultado.Ativo.Should().BeTrue();
+        resultado.RequerValidade.Should().Be(requerValidade);
 
         _repository.Verify(
             r => r.AdicionarAsync(It.Is<Artigo>(a => a.RequerValidade == requerValidade)),
             Times.Once);
     }
 
+    [Trait("TestCase", "TC-UT-ART-46017")]
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task AtualizarAsync_PropagaRequerValidade(bool requerValidade)
+    public async Task AtualizarAsync_SemLotes_PropagaRequerValidade(bool requerValidade)
     {
         var artigo = CriarEntidade();
         artigo.AlterarExigenciaValidade(!requerValidade);
@@ -54,7 +57,7 @@ public class ArtigoServiceTests
 
         var resultado = await _service.AtualizarAsync(1, dto);
 
-        Assert.Equal(requerValidade, resultado.RequerValidade);
+        resultado.RequerValidade.Should().Be(requerValidade);
         _repository.Verify(r => r.AtualizarAsync(
             It.Is<Artigo>(a => a.RequerValidade == requerValidade)), Times.Once);
     }
@@ -74,11 +77,11 @@ public class ArtigoServiceTests
         var dto = new AtualizarArtigoDto("Parafuso", null, "Unidade", requerValidade, "10");
 
         // Act
-        var excecao = await Assert.ThrowsAsync<ErroArtigoException>(() => _service.AtualizarAsync(1, dto));
+        var excecao = (await FluentActions.Awaiting(() => _service.AtualizarAsync(1, dto)).Should().ThrowExactlyAsync<ErroArtigoException>()).Which;
 
         // Assert
-        Assert.Equal("VALIDADE_EM_USO", excecao.Codigo);
-        Assert.Equal(!requerValidade, artigo.RequerValidade);
+        excecao.Codigo.Should().Be("VALIDADE_EM_USO");
+        artigo.RequerValidade.Should().Be(!requerValidade);
         _repository.Verify(r => r.AtualizarAsync(It.IsAny<Artigo>()), Times.Never);
     }
 
@@ -97,10 +100,11 @@ public class ArtigoServiceTests
         var resultado = await _service.AtualizarAsync(1, dto);
 
         // Assert
-        Assert.Equal("Outro nome", resultado.Nome);
+        resultado.Nome.Should().Be("Outro nome");
         _repository.Verify(r => r.AtualizarAsync(artigo), Times.Once);
     }
 
+    [Trait("TestCase", "TC-UT-ART-46016")]
     [Fact]
     public async Task ObterPorIdAsync_ArtigoExistente_DevolveArtigo()
     {
@@ -115,12 +119,13 @@ public class ArtigoServiceTests
         var resultado = await _service.ObterPorIdAsync(1);
 
         // Assert
-        Assert.Equal("Parafuso", resultado.Nome);
-        Assert.Equal("Unidade", resultado.Unidade);
+        resultado.Nome.Should().Be("Parafuso");
+        resultado.Unidade.Should().Be("Unidade");
     }
 
+    [Trait("TestCase", "TC-UT-ART-46015")]
     [Fact]
-    public async Task CT_ART_11_ArtigoInexistente_LancaExcecao()
+    public async Task ObterPorIdAsync_ComArtigoInexistente_LancaErroArtigoException()
     {
         // Arrange
         _repository
@@ -128,15 +133,15 @@ public class ArtigoServiceTests
             .ReturnsAsync((Artigo?)null);
 
         // Act
-        var excecao = await Assert.ThrowsAsync<ErroArtigoException>(
-            () => _service.ObterPorIdAsync(999));
+        var excecao = (await FluentActions.Awaiting(() => _service.ObterPorIdAsync(999)).Should().ThrowExactlyAsync<ErroArtigoException>()).Which;
 
         // Assert
-        Assert.Equal("ARTIGO_NAO_ENCONTRADO", excecao.Codigo);
+        excecao.Codigo.Should().Be("ARTIGO_NAO_ENCONTRADO");
     }
 
+    [Trait("TestCase", "TC-UT-ART-46014")]
     [Fact]
-    public async Task CT_ART_06_AlterarUnidadeComReferencias_LancaConflito()
+    public async Task AtualizarAsync_ComAlteracaoDeUnidadeEReferencias_LancaConflito()
     {
         // Arrange
         var artigo = CriarEntidade();
@@ -157,20 +162,20 @@ public class ArtigoServiceTests
             "10");
 
         // Act
-        var excecao = await Assert.ThrowsAsync<ErroArtigoException>(
-            () => _service.AtualizarAsync(1, dto));
+        var excecao = (await FluentActions.Awaiting(() => _service.AtualizarAsync(1, dto)).Should().ThrowExactlyAsync<ErroArtigoException>()).Which;
 
         // Assert
-        Assert.Equal("UNIDADE_EM_USO", excecao.Codigo);
-        Assert.Equal(UnidadeMedida.Unidade, artigo.Unidade);
+        excecao.Codigo.Should().Be("UNIDADE_EM_USO");
+        artigo.Unidade.Should().Be(UnidadeMedida.Unidade);
 
         _repository.Verify(
             r => r.AtualizarAsync(It.IsAny<Artigo>()),
             Times.Never);
     }
 
+    [Trait("TestCase", "TC-UT-ART-46013")]
     [Fact]
-    public async Task CT_ART_07_DesativarArtigo_AlteraEstado()
+    public async Task AlterarEstadoAsync_ComArtigoAtivo_DesativaArtigo()
     {
         // Arrange
         var artigo = CriarEntidade();
@@ -185,16 +190,17 @@ public class ArtigoServiceTests
         var resultado = await _service.AlterarEstadoAsync(1, dto);
 
         // Assert
-        Assert.False(resultado.Ativo);
-        Assert.False(artigo.Ativo);
+        resultado.Ativo.Should().BeFalse();
+        artigo.Ativo.Should().BeFalse();
 
         _repository.Verify(
             r => r.AtualizarAsync(It.IsAny<Artigo>()),
             Times.Once);
     }
 
+    [Trait("TestCase", "TC-UT-ART-46012")]
     [Fact]
-    public async Task CT_ART_07_ReativarArtigo_AlteraEstado()
+    public async Task AlterarEstadoAsync_ComArtigoInativo_AtivaArtigo()
     {
         // Arrange
         var artigo = CriarEntidade();
@@ -210,12 +216,13 @@ public class ArtigoServiceTests
         var resultado = await _service.AlterarEstadoAsync(1, dto);
 
         // Assert
-        Assert.True(resultado.Ativo);
-        Assert.True(artigo.Ativo);
+        resultado.Ativo.Should().BeTrue();
+        artigo.Ativo.Should().BeTrue();
     }
 
+    [Trait("TestCase", "TC-UT-ART-46011")]
     [Fact]
-    public async Task CT_ART_12_ListarUnidades_DevolvePrecisaoCorreta()
+    public async Task ListarUnidadesAsync_ComQuatroUnidades_DevolvePrecisaoCorreta()
     {
         // Arrange
         _repository
@@ -232,19 +239,15 @@ public class ArtigoServiceTests
         var resultado = await _service.ListarUnidadesAsync();
 
         // Assert
-        Assert.Equal(4, resultado.Itens.Count());
+        resultado.Itens.Count().Should().Be(4);
 
-        Assert.Contains(resultado.Itens,
-            u => u.Codigo == "Unidade" && u.CasasDecimais == 0);
+        resultado.Itens.Should().Contain(u => u.Codigo == "Unidade" && u.CasasDecimais == 0);
 
-        Assert.Contains(resultado.Itens,
-            u => u.Codigo == "Caixa" && u.CasasDecimais == 0);
+        resultado.Itens.Should().Contain(u => u.Codigo == "Caixa" && u.CasasDecimais == 0);
 
-        Assert.Contains(resultado.Itens,
-            u => u.Codigo == "Quilograma" && u.CasasDecimais == 3);
+        resultado.Itens.Should().Contain(u => u.Codigo == "Quilograma" && u.CasasDecimais == 3);
 
-        Assert.Contains(resultado.Itens,
-            u => u.Codigo == "Litro" && u.CasasDecimais == 3);
+        resultado.Itens.Should().Contain(u => u.Codigo == "Litro" && u.CasasDecimais == 3);
     }
 
     private static CriarArtigoDto CriarDto()

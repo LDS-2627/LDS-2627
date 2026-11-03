@@ -2,11 +2,13 @@
 using DockIn.Domain.Enums;
 using DockIn.Domain.Models;
 using Xunit;
+using FluentAssertions;
 
 namespace DockIn.Domain.UnitTests.Models;
 
 public class ArtigoTests
 {
+    [Trait("TestCase", "TC-UT-ART-46010")]
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -19,41 +21,44 @@ public class ArtigoTests
             requerValidade,
             10m);
 
-        Assert.Equal("Parafuso", artigo.Nome);
-        Assert.Equal("Parafuso de aço", artigo.Descricao);
-        Assert.Equal(UnidadeMedida.Unidade, artigo.Unidade);
-        Assert.Equal(requerValidade, artigo.RequerValidade);
-        Assert.Equal(10m, artigo.NivelMinimoStock);
-        Assert.True(artigo.Ativo);
+        artigo.Nome.Should().Be("Parafuso");
+        artigo.Descricao.Should().Be("Parafuso de aço");
+        artigo.Unidade.Should().Be(UnidadeMedida.Unidade);
+        artigo.RequerValidade.Should().Be(requerValidade);
+        artigo.NivelMinimoStock.Should().Be(10m);
+        artigo.Ativo.Should().BeTrue();
     }
 
+    [Trait("TestCase", "TC-UT-ART-46009")]
     [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
     public void Criar_ComNomeInvalido_LancaExcecao(string? nome)
     {
-        Assert.ThrowsAny<ArgumentException>(() =>
+        FluentActions.Invoking(() =>
             Artigo.Criar(
                 nome!,
                 null,
                 UnidadeMedida.Unidade,
                 false,
-                10m));
+                10m)).Should().Throw<ArgumentException>();
     }
 
+    [Trait("TestCase", "TC-UT-ART-46008")]
     [Fact]
     public void Criar_ComMinimoNegativo_LancaExcecao()
     {
-        Assert.ThrowsAny<ArgumentException>(() =>
+        FluentActions.Invoking(() =>
             Artigo.Criar(
                 "Parafuso",
                 null,
                 UnidadeMedida.Unidade,
                 false,
-                -1m));
+                -1m)).Should().Throw<ArgumentException>();
     }
 
+    [Trait("TestCase", "TC-UT-ART-46007")]
     [Fact]
     public void AlterarDados_ComNomeValido_AtualizaDados()
     {
@@ -63,10 +68,11 @@ public class ArtigoTests
             "Porca",
             "Porca metálica");
 
-        Assert.Equal("Porca", artigo.Nome);
-        Assert.Equal("Porca metálica", artigo.Descricao);
+        artigo.Nome.Should().Be("Porca");
+        artigo.Descricao.Should().Be("Porca metálica");
     }
 
+    [Trait("TestCase", "TC-UT-ART-46006")]
     [Fact]
     public void DefinirMinimo_ComQuantidadeValida_AtualizaMinimo()
     {
@@ -74,20 +80,22 @@ public class ArtigoTests
 
         artigo.DefinirMinimo(25m);
 
-        Assert.Equal(25m, artigo.NivelMinimoStock);
+        artigo.NivelMinimoStock.Should().Be(25m);
     }
 
+    [Trait("TestCase", "TC-UT-ART-46005")]
     [Fact]
     public void DefinirMinimo_ComQuantidadeInvalida_NaoAlteraMinimo()
     {
         var artigo = CriarArtigo();
 
-        Assert.ThrowsAny<ArgumentException>(() =>
-            artigo.DefinirMinimo(-1m));
+        FluentActions.Invoking(() =>
+            artigo.DefinirMinimo(-1m)).Should().Throw<ArgumentException>();
 
-        Assert.Equal(10m, artigo.NivelMinimoStock);
+        artigo.NivelMinimoStock.Should().Be(10m);
     }
 
+    [Trait("TestCase", "TC-UT-ART-46004")]
     [Fact]
     public void AlterarUnidade_ComMinimoCompativel_AlteraUnidade()
     {
@@ -95,21 +103,23 @@ public class ArtigoTests
 
         artigo.AlterarUnidade(UnidadeMedida.Caixa);
 
-        Assert.Equal(UnidadeMedida.Caixa, artigo.Unidade);
+        artigo.Unidade.Should().Be(UnidadeMedida.Caixa);
     }
 
+    [Trait("TestCase", "TC-UT-ART-46003")]
     [Fact]
-    public void AlterarExigenciaValidade_AtualizaIndicador()
+    public void AlterarExigenciaValidade_ComValoresOpostos_AtualizaIndicador()
     {
         var artigo = CriarArtigo();
 
         artigo.AlterarExigenciaValidade(true);
-        Assert.True(artigo.RequerValidade);
+        artigo.RequerValidade.Should().BeTrue();
 
         artigo.AlterarExigenciaValidade(false);
-        Assert.False(artigo.RequerValidade);
+        artigo.RequerValidade.Should().BeFalse();
     }
 
+    [Trait("TestCase", "TC-UT-ART-46002")]
     [Fact]
     public void Desativar_ArtigoAtivo_FicaInativo()
     {
@@ -117,9 +127,10 @@ public class ArtigoTests
 
         artigo.Desativar();
 
-        Assert.False(artigo.Ativo);
+        artigo.Ativo.Should().BeFalse();
     }
 
+    [Trait("TestCase", "TC-UT-ART-46001")]
     [Fact]
     public void Ativar_ArtigoInativo_FicaAtivo()
     {
@@ -128,7 +139,7 @@ public class ArtigoTests
         artigo.Desativar();
         artigo.Ativar();
 
-        Assert.True(artigo.Ativo);
+        artigo.Ativo.Should().BeTrue();
     }
 
     private static Artigo CriarArtigo()
