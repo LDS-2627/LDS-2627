@@ -5,6 +5,7 @@ using DockIn.Infrastructure.IntegrationTests.Fixtures;
 using DockIn.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
+using FluentAssertions;
 
 namespace DockIn.Infrastructure.IntegrationTests.Repositories;
 
@@ -18,8 +19,9 @@ public sealed class LicitacaoRepositoryTests
         _fixture = fixture;
     }
 
+    [Trait("TestCase", "TC-IT-LIC-47002")]
     [Fact]
-    public async Task ConfirmarAsync_PersisteLicitacaoCompleta()
+    public async Task ConfirmarAsync_ComLicitacaoValida_PersisteDadosCompletos()
     {
         var (artigoId, gestorId) = await CriarDadosAsync();
 
@@ -35,10 +37,10 @@ public sealed class LicitacaoRepositoryTests
 
             await using var transacao = await repository.IniciarAsync();
 
-            var artigo = await transacao.ObterArtigoAsync(
-                artigoId);
+            var artigo = (await transacao.ObterArtigoAsync(
+                artigoId))!;
 
-            Assert.NotNull(artigo);
+            artigo.Should().NotBeNull();
 
             var licitacao = Licitacao.Criar(
                 artigo.Id,
@@ -53,7 +55,7 @@ public sealed class LicitacaoRepositoryTests
 
             licitacaoId = licitacao.Id;
 
-            Assert.True(licitacaoId > 0);
+            (licitacaoId > 0).Should().BeTrue();
         }
 
         await using var consulta = _fixture.CreateContext();
@@ -62,14 +64,15 @@ public sealed class LicitacaoRepositoryTests
             .AsNoTracking()
             .SingleAsync(licitacao => licitacao.Id == licitacaoId);
 
-        Assert.Equal(artigoId, guardada.ArtigoId);
-        Assert.Equal(12.500m, guardada.QuantidadePretendida);
-        Assert.Equal(gestorId, guardada.CriadaPorId);
-        Assert.Equal(dataCriacao, guardada.DataCriacao);
-        Assert.Equal(prazoSubmissao, guardada.PrazoSubmissao);
-        Assert.Equal(EstadoLicitacao.Aberto, guardada.Estado);
+        guardada.ArtigoId.Should().Be(artigoId);
+        guardada.QuantidadePretendida.Should().Be(12.500m);
+        guardada.CriadaPorId.Should().Be(gestorId);
+        guardada.DataCriacao.Should().Be(dataCriacao);
+        guardada.PrazoSubmissao.Should().Be(prazoSubmissao);
+        guardada.Estado.Should().Be(EstadoLicitacao.Aberto);
     }
 
+    [Trait("TestCase", "TC-IT-LIC-47001")]
     [Fact]
     public async Task DisposeAsync_SemConfirmacao_ReverteGravacao()
     {
@@ -86,10 +89,10 @@ public sealed class LicitacaoRepositoryTests
 
             await using (var transacao = await repository.IniciarAsync())
             {
-                var artigo = await transacao.ObterArtigoAsync(
-                    artigoId);
+                var artigo = (await transacao.ObterArtigoAsync(
+                    artigoId))!;
 
-                Assert.NotNull(artigo);
+                artigo.Should().NotBeNull();
 
                 var licitacao = Licitacao.Criar(
                     artigo.Id,
@@ -103,11 +106,10 @@ public sealed class LicitacaoRepositoryTests
 
                 licitacaoId = licitacao.Id;
 
-                Assert.True(licitacaoId > 0);
+                (licitacaoId > 0).Should().BeTrue();
             }
 
-            Assert.Empty(
-                context.ChangeTracker.Entries<Licitacao>());
+            context.ChangeTracker.Entries<Licitacao>().Should().BeEmpty();
         }
 
         await using var consulta = _fixture.CreateContext();
@@ -115,7 +117,7 @@ public sealed class LicitacaoRepositoryTests
         bool existe = await consulta.Licitacoes
             .AnyAsync(licitacao => licitacao.Id == licitacaoId);
 
-        Assert.False(existe);
+        existe.Should().BeFalse();
     }
 
     private async Task<(long ArtigoId, long GestorId)> CriarDadosAsync()

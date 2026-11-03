@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
 using Xunit;
+using FluentAssertions;
 
 namespace DockIn.Api.IntegrationTests.Controllers;
 
@@ -47,6 +48,7 @@ public sealed class LicitacoesControllerTests : IDisposable
         });
     }
 
+    [Trait("TestCase", "TC-IT-API-47020")]
     [Fact]
     public async Task Criar_ComGestorWeb_Devolve201EAutorDaSessao()
     {
@@ -75,13 +77,13 @@ public sealed class LicitacoesControllerTests : IDisposable
             "/licitacoes",
             PedidoValido());
 
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
 
-        var resultado = await response.Content
-            .ReadFromJsonAsync<LicitacaoDto>(Json);
+        var resultado = (await response.Content
+            .ReadFromJsonAsync<LicitacaoDto>(Json))!;
 
-        Assert.NotNull(resultado);
-        Assert.Equal(esperado, resultado);
+        resultado.Should().NotBeNull();
+        resultado.Should().Be(esperado);
 
         _service.Verify(service => service.CriarAsync(
             It.Is<CriarLicitacaoDto>(pedido =>
@@ -92,6 +94,7 @@ public sealed class LicitacoesControllerTests : IDisposable
             Times.Once);
     }
 
+    [Trait("TestCase", "TC-IT-API-47019")]
     [Fact]
     public async Task Criar_SemAutenticacao_Devolve401()
     {
@@ -101,14 +104,13 @@ public sealed class LicitacoesControllerTests : IDisposable
             "/licitacoes",
             PedidoValido());
 
-        Assert.Equal(
-            HttpStatusCode.Unauthorized,
-            response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
         await VerificarCodigoAsync(response, "NAO_AUTENTICADO");
         VerificarServicoNaoChamado();
     }
 
+    [Trait("TestCase", "TC-IT-API-47018")]
     [Theory]
     [InlineData("gestor-mobile", "Mobile")]
     [InlineData("administrador-web", "Web")]
@@ -126,14 +128,13 @@ public sealed class LicitacoesControllerTests : IDisposable
             "/licitacoes",
             PedidoValido());
 
-        Assert.Equal(
-            HttpStatusCode.Forbidden,
-            response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         await VerificarCodigoAsync(response, "ACESSO_NEGADO");
         VerificarServicoNaoChamado();
     }
 
+    [Trait("TestCase", "TC-IT-API-47017")]
     [Fact]
     public async Task Criar_ComSessaoRevogada_Devolve401()
     {
@@ -148,14 +149,13 @@ public sealed class LicitacoesControllerTests : IDisposable
             "/licitacoes",
             PedidoValido());
 
-        Assert.Equal(
-            HttpStatusCode.Unauthorized,
-            response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
         await VerificarCodigoAsync(response, "NAO_AUTENTICADO");
         VerificarServicoNaoChamado();
     }
 
+    [Trait("TestCase", "TC-IT-API-47016")]
     [Theory]
     [InlineData(400, "PEDIDO_INVALIDO")]
     [InlineData(404, "NAO_ENCONTRADO")]
@@ -190,11 +190,12 @@ public sealed class LicitacoesControllerTests : IDisposable
             "/licitacoes",
             PedidoValido());
 
-        Assert.Equal((HttpStatusCode)estado, response.StatusCode);
+        response.StatusCode.Should().Be((HttpStatusCode)estado);
 
         await VerificarCodigoAsync(response, codigo);
     }
 
+    [Trait("TestCase", "TC-IT-API-47015")]
     [Theory]
     [InlineData(
         "{\"artigoId\":\"5\",\"quantidadePretendida\":\"1\"," +
@@ -219,9 +220,7 @@ public sealed class LicitacoesControllerTests : IDisposable
             "/licitacoes",
             content);
 
-        Assert.Equal(
-            HttpStatusCode.BadRequest,
-            response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         VerificarServicoNaoChamado();
     }
@@ -249,13 +248,13 @@ public sealed class LicitacoesControllerTests : IDisposable
             new EncerrarLicitacaoDto("Adjudicado com sucesso.", 101L));
 
         // Assert
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var resultado = await response.Content
-            .ReadFromJsonAsync<LicitacaoDto>(Json);
+        var resultado = (await response.Content
+            .ReadFromJsonAsync<LicitacaoDto>(Json))!;
 
-        Assert.NotNull(resultado);
-        Assert.Equal(esperado, resultado);
+        resultado.Should().NotBeNull();
+        resultado.Should().Be(esperado);
 
         _service.Verify(service => service.EncerrarAsync(
             42L,
@@ -278,9 +277,7 @@ public sealed class LicitacoesControllerTests : IDisposable
             new EncerrarLicitacaoDto("Justificacao"));
 
         // Assert
-        Assert.Equal(
-            HttpStatusCode.Unauthorized,
-            response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
         await VerificarCodigoAsync(response, "NAO_AUTENTICADO");
     }
@@ -306,9 +303,7 @@ public sealed class LicitacoesControllerTests : IDisposable
             new EncerrarLicitacaoDto("Justificacao"));
 
         // Assert
-        Assert.Equal(
-            HttpStatusCode.Forbidden,
-            response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         await VerificarCodigoAsync(response, "ACESSO_NEGADO");
     }
@@ -331,9 +326,7 @@ public sealed class LicitacoesControllerTests : IDisposable
             new EncerrarLicitacaoDto("Justificacao"));
 
         // Assert
-        Assert.Equal(
-            HttpStatusCode.Unauthorized,
-            response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
         await VerificarCodigoAsync(response, "NAO_AUTENTICADO");
     }
@@ -353,9 +346,7 @@ public sealed class LicitacoesControllerTests : IDisposable
             new EncerrarLicitacaoDto("Justificacao"));
 
         // Assert
-        Assert.Equal(
-            HttpStatusCode.BadRequest,
-            response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         await VerificarCodigoAsync(response, "PEDIDO_INVALIDO");
     }
@@ -379,9 +370,7 @@ public sealed class LicitacoesControllerTests : IDisposable
             new EncerrarLicitacaoDto("Justificacao"));
 
         // Assert
-        Assert.Equal(
-            HttpStatusCode.Conflict,
-            response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
 
         await VerificarCodigoAsync(response, "LICITACAO_ENCERRADA");
     }
@@ -405,9 +394,7 @@ public sealed class LicitacoesControllerTests : IDisposable
             new EncerrarLicitacaoDto("Justificacao"));
 
         // Assert
-        Assert.Equal(
-            HttpStatusCode.NotFound,
-            response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
         await VerificarCodigoAsync(response, "NAO_ENCONTRADO");
     }
@@ -431,9 +418,7 @@ public sealed class LicitacoesControllerTests : IDisposable
             new EncerrarLicitacaoDto(""));
 
         // Assert
-        Assert.Equal(
-            HttpStatusCode.UnprocessableEntity,
-            response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
 
         await VerificarCodigoAsync(response, "ENTIDADE_IMPROCESSAVEL");
     }
@@ -454,8 +439,8 @@ public sealed class LicitacoesControllerTests : IDisposable
         using var response = await client.GetAsync("/licitacoes/42");
 
         // Assert
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(esperado, await response.Content.ReadFromJsonAsync<LicitacaoDto>(Json));
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await response.Content.ReadFromJsonAsync<LicitacaoDto>(Json)).Should().Be(esperado);
     }
 
     private static LicitacaoDto LicitacaoEncerrada() => new(
@@ -528,9 +513,7 @@ public sealed class LicitacoesControllerTests : IDisposable
         using var json = JsonDocument.Parse(
             await response.Content.ReadAsStringAsync());
 
-        Assert.Equal(
-            esperado,
-            json.RootElement.GetProperty("codigo").GetString());
+        json.RootElement.GetProperty("codigo").GetString().Should().Be(esperado);
     }
 
     private static object PedidoValido() => new
