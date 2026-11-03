@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
+using FluentAssertions;
 
 namespace DockIn.Api.IntegrationTests;
 
@@ -36,88 +37,92 @@ public sealed class ValidadesHttpTests : IDisposable
         client = app.CreateClient();
     }
 
+    [Trait("TestCase", "TC-IT-API-47036")]
     [Theory]
     [InlineData("gestor-web")]
     [InlineData("gestor-mobile")]
-    public async Task GestorPodeConsultarValidades(string perfil)
+    public async Task ConsultarValidades_ComPerfilGestor_Devolve200EContratoEsperado(string perfil)
     {
         await IniciarSessaoAsync(perfil);
 
         using var response = await client.GetAsync("/alertas/validade");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var root = json.RootElement;
-        Assert.Equal(30, root.GetProperty("antecedenciaDias")
-            .GetInt32());
-        Assert.True(root.GetProperty("incluirExpirados")
-            .GetBoolean());
-        Assert.False(root.GetProperty("incluirQuantidadeZero")
-            .GetBoolean());
-        Assert.Equal("1", root.GetProperty("total")
-            .GetString());
+        (root.GetProperty("antecedenciaDias")
+            .GetInt32()).Should().Be(30);
+        (root.GetProperty("incluirExpirados")
+            .GetBoolean()).Should().BeTrue();
+        (root.GetProperty("incluirQuantidadeZero")
+            .GetBoolean()).Should().BeFalse();
+        (root.GetProperty("total")
+            .GetString()).Should().Be("1");
         var item = root.GetProperty("itens")[0];
-        Assert.Equal("9007199254740993", item.GetProperty("loteId")
-            .GetString());
-        Assert.Equal("1.250", item.GetProperty("quantidade")
-            .GetString());
-        Assert.Equal("101", item.GetProperty("localizacaoId")
-            .GetString());
-        Assert.Equal("10", item.GetProperty("armazemId")
-            .GetString());
-        Assert.Equal("100", item.GetProperty("artigoId")
-            .GetString());
-        Assert.Equal("Farinha", item.GetProperty("nomeArtigo")
-            .GetString());
-        Assert.Equal("L1", item.GetProperty("referenciaLote")
-            .GetString());
-        Assert.Equal("Quilograma", item.GetProperty("unidade")
-            .GetString());
-        Assert.True(item.GetProperty("expirado").GetBoolean());
-        Assert.Equal("LOC-101", item.GetProperty("codigoLocalizacao")
-            .GetString());
+        (item.GetProperty("loteId")
+            .GetString()).Should().Be("9007199254740993");
+        (item.GetProperty("quantidade")
+            .GetString()).Should().Be("1.250");
+        (item.GetProperty("localizacaoId")
+            .GetString()).Should().Be("101");
+        (item.GetProperty("armazemId")
+            .GetString()).Should().Be("10");
+        (item.GetProperty("artigoId")
+            .GetString()).Should().Be("100");
+        (item.GetProperty("nomeArtigo")
+            .GetString()).Should().Be("Farinha");
+        (item.GetProperty("referenciaLote")
+            .GetString()).Should().Be("L1");
+        (item.GetProperty("unidade")
+            .GetString()).Should().Be("Quilograma");
+        item.GetProperty("expirado").GetBoolean().Should().BeTrue();
+        (item.GetProperty("codigoLocalizacao")
+            .GetString()).Should().Be("LOC-101");
         repo.VerifyAll();
     }
 
+    [Trait("TestCase", "TC-IT-API-47035")]
     [Theory]
     [InlineData("operador-mobile")]
     [InlineData("administrador-web")]
     [InlineData("licitador-web")]
-    public async Task OutrosPerfisNaoPodemConsultar(string perfil)
+    public async Task ConsultarValidades_ComPerfilNaoAutorizado_Devolve403(string perfil)
     {
         await IniciarSessaoAsync(perfil);
 
         using var response = await client.GetAsync("/alertas/validade");
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         repo.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-IT-API-47034")]
     [Theory]
     [InlineData(null)]
     [InlineData("expirado")]
     [InlineData("revogado")]
-    public async Task SemSessaoValidaDevolve401(string? perfil)
+    public async Task ConsultarValidades_SemSessaoValida_Devolve401(string? perfil)
     {
         await IniciarSessaoAsync(perfil);
 
         using var response = await client.GetAsync("/alertas/validade");
 
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         repo.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-IT-API-47033")]
     [Theory]
     [InlineData("numeroPagina=0")]
     [InlineData("tamanhoPagina=101")]
     [InlineData("artigoId=-1")]
-    public async Task FiltroInvalidoDevolve400(string filtro)
+    public async Task ConsultarValidades_ComFiltroInvalido_Devolve400(string filtro)
     {
         await IniciarSessaoAsync("gestor-web");
 
         using var response = await client.GetAsync("/alertas/validade?" + filtro);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         repo.VerifyNoOtherCalls();
     }
 

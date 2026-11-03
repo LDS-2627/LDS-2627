@@ -6,6 +6,7 @@ using DockIn.Application.DTOs;
 using DockIn.Application.Exceptions;
 using DockIn.Domain.Enums;
 using Moq;
+using FluentAssertions;
 
 namespace DockIn.Api.IntegrationTests;
 
@@ -22,8 +23,9 @@ public sealed class MovimentosSaidaHttpTests(DockInApiFactory factory) : IClassF
 
     private static StringContent Json(string corpo) => new(corpo, Encoding.UTF8, "application/json");
 
+    [Trait("TestCase", "TC-IT-API-47032")]
     [Fact]
-    public async Task PedidoComStrings_DevolveMovimentoComIdsEQuantidadeEmString()
+    public async Task RegistarSaida_ComPedidoEmStrings_DevolveMovimentoComIdsEQuantidadeEmString()
     {
         factory.SaidaStockMock.Setup(s => s.RegistarSaidaAsync(new RegistarSaidaDto(2.5m, 5, 10)))
             .ReturnsAsync(new MovimentoStockDto(9007199254740993, 77, 3, TipoOperacaoStock.Saida, 10m, null,
@@ -33,20 +35,21 @@ public sealed class MovimentosSaidaHttpTests(DockInApiFactory factory) : IClassF
         using var response = await client.PostAsync("/movimentos/saidas",
             Json("""{"localizacaoId":"10","loteId":"5","quantidade":"2.500"}"""));
 
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        Assert.EndsWith("/movimentos/9007199254740993", response.Headers.Location!.ToString());
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        response.Headers.Location!.ToString().Should().EndWith("/movimentos/9007199254740993");
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var movimento = json.RootElement;
-        Assert.Equal("9007199254740993", movimento.GetProperty("operacaoStockId").GetString());
-        Assert.Equal("77", movimento.GetProperty("stockLocalizacaoId").GetString());
-        Assert.Equal("3", movimento.GetProperty("utilizadorId").GetString());
-        Assert.Equal("Saida", movimento.GetProperty("tipo").GetString());
-        Assert.Equal("10", movimento.GetProperty("quantidadeResultante").GetString());
-        Assert.Equal("2026-10-24T10:00:00Z", movimento.GetProperty("data").GetString());
+        movimento.GetProperty("operacaoStockId").GetString().Should().Be("9007199254740993");
+        movimento.GetProperty("stockLocalizacaoId").GetString().Should().Be("77");
+        movimento.GetProperty("utilizadorId").GetString().Should().Be("3");
+        movimento.GetProperty("tipo").GetString().Should().Be("Saida");
+        movimento.GetProperty("quantidadeResultante").GetString().Should().Be("10");
+        movimento.GetProperty("data").GetString().Should().Be("2026-10-24T10:00:00Z");
     }
 
+    [Trait("TestCase", "TC-IT-API-47031")]
     [Fact]
-    public async Task StockInsuficiente_Devolve409()
+    public async Task RegistarSaida_ComStockInsuficiente_Devolve409()
     {
         factory.SaidaStockMock.Setup(s => s.RegistarSaidaAsync(new RegistarSaidaDto(101m, 5, 10)))
             .ThrowsAsync(new ConflitoException("A quantidade é superior à disponível nesta localização."));
@@ -55,22 +58,23 @@ public sealed class MovimentosSaidaHttpTests(DockInApiFactory factory) : IClassF
         using var response = await client.PostAsync("/movimentos/saidas",
             Json("""{"localizacaoId":"10","loteId":"5","quantidade":"101"}"""));
 
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal("CONFLITO", json.RootElement.GetProperty("codigo").GetString());
+        json.RootElement.GetProperty("codigo").GetString().Should().Be("CONFLITO");
     }
 
+    [Trait("TestCase", "TC-IT-API-47030")]
     [Theory]
     [InlineData("""{"localizacaoId":"10","loteId":"5","quantidade":"1,5"}""")]
     [InlineData("""{"localizacaoId":"abc","loteId":"5","quantidade":"1"}""")]
-    public async Task IdsOuQuantidadeComFormatoInvalido_Devolve400SemRegistar(string corpo)
+    public async Task RegistarSaida_ComIdsOuQuantidadeDeFormatoInvalido_Devolve400SemRegistar(string corpo)
     {
         factory.SaidaStockMock.Invocations.Clear();
         using var client = await Operador();
 
         using var response = await client.PostAsync("/movimentos/saidas", Json(corpo));
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         factory.SaidaStockMock.Verify(s => s.RegistarSaidaAsync(It.IsAny<RegistarSaidaDto>()), Times.Never);
     }
 }
