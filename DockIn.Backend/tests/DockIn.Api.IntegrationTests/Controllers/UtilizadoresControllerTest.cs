@@ -1,61 +1,97 @@
-using DockIn.Api.Controllers;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using DockIn.Application.DTOs;
 using DockIn.Application.Interfaces;
 using DockIn.Domain.Enums;
-using Microsoft.AspNetCore.Mvc;
+using FluentAssertions;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
 
 namespace DockIn.Api.IntegrationTests;
 
-[Trait("Categoria", "Unitario")]
+[Trait("Categoria", "Integracao")]
 public class UtilizadoresControllerTests
 {
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    [Trait("TestCase", "TC-IT-API-47022")]
     [Fact]
-    public async Task Criar_Devolve201ComDtoERotaParaConsultarUtilizador()
+    public async Task Criar_ComDadosValidos_Devolve201ComDtoERotaParaConsultarUtilizador()
     {
         var dto = new CriarUtilizadorDTO
         { Nome = "Ana", Email = "ana@dockin.local", PalavraPasse = "segredo", Perfil = Perfil.Operador };
-
         var resposta = new UtilizadorRespostaDTO
         { Id = "7", Nome = "Ana", Email = dto.Email, Perfil = Perfil.Operador, Ativo = true };
-
         var service = new Mock<IUtilizadorServico>(MockBehavior.Strict);
+        service.Setup(x => x.CriarUtilizador(It.Is<CriarUtilizadorDTO>(d =>
+            d.Nome == dto.Nome && d.Email == dto.Email && d.PalavraPasse == dto.PalavraPasse && d.Perfil == dto.Perfil)))
+            .ReturnsAsync(resposta);
+        using var factory = new DockInApiFactory();
+        using var app = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IUtilizadorServico>();
+            services.AddSingleton(service.Object);
+        }));
+        using var client = await ClienteAdministradorAsync(app);
 
-        service.Setup(x => x.CriarUtilizador(dto)).ReturnsAsync(resposta);
+        using var response = await client.PostAsJsonAsync("/utilizadores", dto, Json);
 
-        var controller = new UtilizadoresController(service.Object);
-
-        var resultado = await controller.Criar(dto);
-
-        var created = Assert.IsType<CreatedAtActionResult>(resultado.Result);
-
-        Assert.Equal(201, created.StatusCode);
-        Assert.Equal(nameof(UtilizadoresController.Obter), created.ActionName);
-        Assert.Equal("7", created.RouteValues!["id"]);
-        Assert.Same(resposta, created.Value);
-        service.Verify(x => x.CriarUtilizador(dto), Times.Once);
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        response.Headers.Location!.ToString().Should().EndWith("/utilizadores/7");
+        var resultado = await response.Content.ReadFromJsonAsync<UtilizadorRespostaDTO>(Json);
+        resultado.Should().BeEquivalentTo(resposta);
+        service.Verify(x => x.CriarUtilizador(It.Is<CriarUtilizadorDTO>(d =>
+            d.Nome == dto.Nome && d.Email == dto.Email && d.PalavraPasse == dto.PalavraPasse && d.Perfil == dto.Perfil)), Times.Once);
         service.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-IT-API-47021")]
     [Fact]
-    public async Task Listar_EncaminhaPaginacaoEFiltrosEDevolve200()
+    public async Task Listar_ComPaginacaoEFiltros_Devolve200EPaginaDoServico()
     {
         var pagina = new PaginaUtilizadorDTO
         { NumeroPagina = 2, TamanhoPagina = 5, Total = "6", Itens = [new() { Id = "8", Nome = "Ana" }] };
-
         var service = new Mock<IUtilizadorServico>(MockBehavior.Strict);
-
         service.Setup(x => x.ListarUtilizadores(2, 5, "Ana", false)).ReturnsAsync(pagina);
+        using var factory = new DockInApiFactory();
+        using var app = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IUtilizadorServico>();
+            services.AddSingleton(service.Object);
+        }));
+        using var client = await ClienteAdministradorAsync(app);
 
-        var controller = new UtilizadoresController(service.Object);
+        using var response = await client.GetAsync("/utilizadores?numeroPagina=2&tamanhoPagina=5&pesquisa=Ana&ativo=false");
 
-        var resultado = await controller.Listar(2, 5, "Ana", false);
-
-        var ok = Assert.IsType<OkObjectResult>(resultado.Result);
-
-        Assert.Equal(200, ok.StatusCode);
-        Assert.Same(pagina, ok.Value);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var resultado = await response.Content.ReadFromJsonAsync<PaginaUtilizadorDTO>(Json);
+        resultado.Should().BeEquivalentTo(pagina);
         service.Verify(x => x.ListarUtilizadores(2, 5, "Ana", false), Times.Once);
         service.VerifyNoOtherCalls();
+    }
+
+    private static async Task<HttpClient> ClienteAdministradorAsync(WebApplicationFactory<Program> app)
+    {
+        var client = app.CreateClient();
+        using var login = await client.PostAsJsonAsync("/auth/sessoes", new LoginDTO
+        {
+            Email = "administrador-web@dockin.test",
+            PalavraPasse = "SegredoTeste!2026",
+            Plataforma = "Web"
+        });
+        login.EnsureSuccessStatusCode();
+        var sessao = await login.Content.ReadFromJsonAsync<SessaoRespostaDTO>()
+            ?? throw new InvalidOperationException("Login de teste sem sessão.");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", sessao.AccessToken);
+        return client;
     }
 }
