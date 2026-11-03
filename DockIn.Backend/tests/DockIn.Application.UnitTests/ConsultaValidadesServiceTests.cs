@@ -6,13 +6,15 @@ using DockIn.Application.Models;
 using DockIn.Application.Models.Consultas;
 using DockIn.Application.Service;
 using Moq;
+using FluentAssertions;
 
 namespace DockIn.Application.UnitTests;
 
 public sealed class ConsultaValidadesServiceTests
 {
+    [Trait("TestCase", "TC-UT-STK-46050")]
     [Fact]
-    public async Task UsaDataUtcDoServidorEPropagaFiltroECancelamento()
+    public async Task ConsultarAsync_ComRelogioNoutroOffset_UsaDataUtcEPropagaFiltro()
     {
         var auth = new Mock<IAutorizacao>(MockBehavior.Strict);
         auth.Setup(x => x.ExigirConsultaExistencias());
@@ -38,18 +40,19 @@ public sealed class ConsultaValidadesServiceTests
         var resultado =
             await new ConsultaValidadesService(repo.Object, auth.Object, clock.Object)
                 .ConsultarAsync(filtro);
-        Assert.Empty(resultado.Itens);
-        Assert.Equal(esperado.Total, resultado.Total);
-        Assert.Equal(esperado.DataReferencia, resultado.DataReferencia);
-        Assert.Equal(esperado.AntecedenciaDias, resultado.AntecedenciaDias);
-        Assert.True(resultado.IncluirExpirados);
-        Assert.False(resultado.IncluirQuantidadeZero);
+        resultado.Itens.Should().BeEmpty();
+        resultado.Total.Should().Be(esperado.Total);
+        resultado.DataReferencia.Should().Be(esperado.DataReferencia);
+        resultado.AntecedenciaDias.Should().Be(esperado.AntecedenciaDias);
+        resultado.IncluirExpirados.Should().BeTrue();
+        resultado.IncluirQuantidadeZero.Should().BeFalse();
         auth.Verify(x => x.ExigirConsultaExistencias(), Times.Once);
         repo.VerifyAll();
     }
 
+    [Trait("TestCase", "TC-UT-STK-46049")]
     [Fact]
-    public async Task SemSessaoNaoConsultaRepositorio()
+    public async Task ConsultarAsync_SemSessao_NaoConsultaRepositorio()
     {
         var auth = new Mock<IAutorizacao>();
         auth.Setup(x => x.ExigirConsultaExistencias())
@@ -57,13 +60,14 @@ public sealed class ConsultaValidadesServiceTests
         var repo = new Mock<IConsultaInventario>(MockBehavior.Strict);
         var service = new ConsultaValidadesService(repo.Object, auth.Object, TimeProvider.System);
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.ConsultarAsync(new FiltroValidadesDto()));
+        await FluentActions.Awaiting(() => service.ConsultarAsync(new FiltroValidadesDto())).Should().ThrowExactlyAsync<UnauthorizedAccessException>();
 
         repo.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-STK-46048")]
     [Fact]
-    public async Task SemPermissaoNaoConsultaRepositorio()
+    public async Task ConsultarAsync_SemPermissao_NaoConsultaRepositorio()
     {
         var auth = new Mock<IAutorizacao>();
         auth.Setup(x => x.ExigirConsultaExistencias())
@@ -71,11 +75,12 @@ public sealed class ConsultaValidadesServiceTests
         var repo = new Mock<IConsultaInventario>(MockBehavior.Strict);
         var service = new ConsultaValidadesService(repo.Object, auth.Object, TimeProvider.System);
 
-        await Assert.ThrowsAsync<AcessoNegadoException>(() => service.ConsultarAsync(new FiltroValidadesDto()));
+        await FluentActions.Awaiting(() => service.ConsultarAsync(new FiltroValidadesDto())).Should().ThrowExactlyAsync<AcessoNegadoException>();
 
         repo.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-STK-46047")]
     [Theory]
     [InlineData(0, 30, null)]
     [InlineData(1, 0, null)]
@@ -83,16 +88,16 @@ public sealed class ConsultaValidadesServiceTests
     [InlineData(int.MaxValue, 100, null)]
     [InlineData(1, 30, 0L)]
     [InlineData(1, 30, -1L)]
-    public async Task RecusaFiltrosInvalidos(int pagina, int tamanho, long? id)
+    public async Task ConsultarAsync_ComFiltrosInvalidos_Recusa(int pagina, int tamanho, long? id)
     {
         var repo = new Mock<IConsultaInventario>(MockBehavior.Strict);
         var service = new ConsultaValidadesService(repo.Object, Mock.Of<IAutorizacao>(), TimeProvider.System);
-        await Assert.ThrowsAsync<ArgumentException>(() => service.ConsultarAsync(new FiltroValidadesDto
+        await FluentActions.Awaiting(() => service.ConsultarAsync(new FiltroValidadesDto
         {
             NumeroPagina = pagina,
             TamanhoPagina = tamanho,
             ArtigoId = id
-        }));
+        })).Should().ThrowExactlyAsync<ArgumentException>();
         repo.VerifyNoOtherCalls();
     }
 }

@@ -6,6 +6,7 @@ using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Models;
 using DockIn.Application.Service;
 using Moq;
+using FluentAssertions;
 
 namespace DockIn.Application.UnitTests.Unitarios;
 
@@ -58,9 +59,9 @@ public sealed class ConsultaExistenciasServiceTests
         LocalizacaoExistenciasDto resultado = await _service.ConsultarAsync(LocalizacaoA);
 
         // Assert
-        Assert.False(resultado.TemStock);
-        Assert.False(resultado.TemRegistos);
-        Assert.Empty(resultado.Existencias);
+        resultado.TemStock.Should().BeFalse();
+        resultado.TemRegistos.Should().BeFalse();
+        resultado.Existencias.Should().BeEmpty();
     }
 
     [Fact]
@@ -75,10 +76,10 @@ public sealed class ConsultaExistenciasServiceTests
         LocalizacaoExistenciasDto resultado = await _service.ConsultarAsync(LocalizacaoA);
 
         // Assert
-        Assert.False(resultado.TemStock);
-        Assert.True(resultado.TemRegistos);
-        Assert.Equal(0m, Assert.Single(resultado.Existencias)
-            .Quantidade);
+        resultado.TemStock.Should().BeFalse();
+        resultado.TemRegistos.Should().BeTrue();
+        (resultado.Existencias.Should().ContainSingle().Which
+            .Quantidade).Should().Be(0m);
     }
 
     [Fact]
@@ -96,14 +97,10 @@ public sealed class ConsultaExistenciasServiceTests
         LocalizacaoExistenciasDto resultado = await _service.ConsultarAsync(LocalizacaoA);
 
         // Assert
-        Assert.True(resultado.TemStock);
-        Assert.Collection(resultado.Existencias,
-            linha => Assert.Equal((Parafuso, 200L, 3m, "Unidade"),
-                (linha.ArtigoId, linha.LoteId, linha.Quantidade, linha.Unidade)),
-            linha => Assert.Equal((Parafuso, 201L, 5m, "Unidade"),
-                (linha.ArtigoId, linha.LoteId, linha.Quantidade, linha.Unidade)),
-            linha => Assert.Equal((Farinha, 202L, 1.250m, "Quilograma"),
-                (linha.ArtigoId, linha.LoteId, linha.Quantidade, linha.Unidade)));
+        resultado.TemStock.Should().BeTrue();
+        resultado.Existencias.Should().SatisfyRespectively(linha => (linha.ArtigoId, linha.LoteId, linha.Quantidade, linha.Unidade).Should().Be((Parafuso, 200L, 3m, "Unidade")),
+            linha => (linha.ArtigoId, linha.LoteId, linha.Quantidade, linha.Unidade).Should().Be((Parafuso, 201L, 5m, "Unidade")),
+            linha => (linha.ArtigoId, linha.LoteId, linha.Quantidade, linha.Unidade).Should().Be((Farinha, 202L, 1.250m, "Quilograma")));
     }
 
     [Fact]
@@ -117,7 +114,7 @@ public sealed class ConsultaExistenciasServiceTests
         LocalizacaoExistenciasDto resultado = await _service.ConsultarAsync(LocalizacaoB);
 
         // Assert
-        Assert.False(resultado.Ativa);
+        resultado.Ativa.Should().BeFalse();
     }
 
     [Fact]
@@ -164,7 +161,7 @@ public sealed class ConsultaExistenciasServiceTests
         Func<Task> consultar = () => _service.ConsultarAsync(id);
 
         // Assert
-        await Assert.ThrowsAsync<ConsultaExistenciasInvalidaException>(consultar);
+        await FluentActions.Awaiting(consultar).Should().ThrowExactlyAsync<ConsultaExistenciasInvalidaException>();
     }
 
     [Fact]
@@ -178,7 +175,7 @@ public sealed class ConsultaExistenciasServiceTests
         Func<Task> consultar = () => _service.ConsultarAsync(LocalizacaoInexistente);
 
         // Assert
-        await Assert.ThrowsAsync<LocalizacaoConsultaNaoEncontradaException>(consultar);
+        await FluentActions.Awaiting(consultar).Should().ThrowExactlyAsync<LocalizacaoConsultaNaoEncontradaException>();
     }
 
     [Fact]
@@ -193,7 +190,7 @@ public sealed class ConsultaExistenciasServiceTests
         Func<Task> consultar = () => _service.ConsultarAsync(LocalizacaoA);
 
         // Assert
-        await Assert.ThrowsAsync<DadosConsultaInconsistentesException>(consultar);
+        await FluentActions.Awaiting(consultar).Should().ThrowExactlyAsync<DadosConsultaInconsistentesException>();
     }
 
     [Fact]
@@ -209,7 +206,7 @@ public sealed class ConsultaExistenciasServiceTests
         Func<Task> consultar = () => _service.ConsultarAsync(LocalizacaoA);
 
         // Assert
-        await Assert.ThrowsAsync<DadosConsultaInconsistentesException>(consultar);
+        await FluentActions.Awaiting(consultar).Should().ThrowExactlyAsync<DadosConsultaInconsistentesException>();
     }
 
     [Fact]
@@ -226,7 +223,7 @@ public sealed class ConsultaExistenciasServiceTests
         Func<Task> consultar = () => _service.ConsultarAsync(LocalizacaoA);
 
         // Assert
-        await Assert.ThrowsAsync<DadosConsultaInconsistentesException>(consultar);
+        await FluentActions.Awaiting(consultar).Should().ThrowExactlyAsync<DadosConsultaInconsistentesException>();
     }
 
     [Theory]
@@ -249,7 +246,7 @@ public sealed class ConsultaExistenciasServiceTests
         Func<Task> consultar = () => _service.ConsultarAsync(LocalizacaoA);
 
         // Assert
-        await Assert.ThrowsAsync<DadosConsultaInconsistentesException>(consultar);
+        await FluentActions.Awaiting(consultar).Should().ThrowExactlyAsync<DadosConsultaInconsistentesException>();
     }
 
     [Fact]
@@ -263,8 +260,8 @@ public sealed class ConsultaExistenciasServiceTests
         var resultado = await _service.ConsultarAdjacentesAsync(LocalizacaoA);
 
         // Assert
-        Assert.Equal(LocalizacaoB, Assert.Single(resultado.Adjacentes)
-            .LocalizacaoId);
+        (resultado.Adjacentes.Should().ContainSingle().Which
+            .LocalizacaoId).Should().Be(LocalizacaoB);
     }
 
     [Fact]
@@ -278,8 +275,7 @@ public sealed class ConsultaExistenciasServiceTests
         var resultado = await _service.ConsultarAdjacentesAsync(LocalizacaoB);
 
         // Assert
-        Assert.Equal(new[] { LocalizacaoA, LocalizacaoC },
-            resultado.Adjacentes.Select(l => l.LocalizacaoId));
+        resultado.Adjacentes.Select(l => l.LocalizacaoId).Should().Equal(new[] { LocalizacaoA, LocalizacaoC });
     }
 
     [Fact]
@@ -294,11 +290,11 @@ public sealed class ConsultaExistenciasServiceTests
         var resultado = await _service.ConsultarAdjacentesAsync(LocalizacaoA);
 
         // Assert
-        LocalizacaoExistenciasDto adjacente = Assert.Single(resultado.Adjacentes);
-        Assert.False(adjacente.Ativa);
-        Assert.True(adjacente.TemStock);
-        Assert.False(Assert.Single(adjacente.Existencias)
-            .ArtigoAtivo);
+        LocalizacaoExistenciasDto adjacente = resultado.Adjacentes.Should().ContainSingle().Which;
+        adjacente.Ativa.Should().BeFalse();
+        adjacente.TemStock.Should().BeTrue();
+        (adjacente.Existencias.Should().ContainSingle().Which
+            .ArtigoAtivo).Should().BeFalse();
     }
 
     [Fact]
@@ -312,7 +308,7 @@ public sealed class ConsultaExistenciasServiceTests
         var resultado = await _service.ConsultarAdjacentesAsync(LocalizacaoD);
 
         // Assert
-        Assert.Empty(resultado.Adjacentes);
+        resultado.Adjacentes.Should().BeEmpty();
     }
 
     [Fact]
@@ -345,7 +341,7 @@ public sealed class ConsultaExistenciasServiceTests
         var resultado = await _service.ConsultarAdjacentesAsync(LocalizacaoA);
 
         // Assert
-        Assert.Single(resultado.Adjacentes);
+        resultado.Adjacentes.Should().ContainSingle();
     }
 
     [Fact]
@@ -360,7 +356,7 @@ public sealed class ConsultaExistenciasServiceTests
         Func<Task> consultar = () => _service.ConsultarAdjacentesAsync(LocalizacaoA);
 
         // Assert
-        await Assert.ThrowsAsync<DadosConsultaInconsistentesException>(consultar);
+        await FluentActions.Awaiting(consultar).Should().ThrowExactlyAsync<DadosConsultaInconsistentesException>();
     }
 
     [Theory]
@@ -378,7 +374,7 @@ public sealed class ConsultaExistenciasServiceTests
         Func<Task> consultar = () => _service.ConsultarAdjacentesAsync(LocalizacaoA);
 
         // Assert
-        await Assert.ThrowsAsync<DadosConsultaInconsistentesException>(consultar);
+        await FluentActions.Awaiting(consultar).Should().ThrowExactlyAsync<DadosConsultaInconsistentesException>();
     }
 
     private void DefinirLocalizacoes()
