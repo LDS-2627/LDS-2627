@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using DockIn.Domain.Models;
 using Moq;
+using FluentAssertions;
 
 namespace DockIn.Api.IntegrationTests;
 
@@ -21,34 +22,37 @@ public sealed class LocalizacoesLigacoesHttpTests : IClassFixture<DockInApiFacto
         factory.LocalizacaoRepositoryMock.Setup(r => r.ObterPorIdAsync(20)).ReturnsAsync(_b);
     }
 
+    [Trait("TestCase", "TC-IT-API-47027")]
     [Theory]
     [InlineData(null, HttpStatusCode.Unauthorized)]
     [InlineData("operador-mobile", HttpStatusCode.Forbidden)]
     [InlineData("gestor-web", HttpStatusCode.Forbidden)]
-    public async Task SoAdministradorWebAcede(string? token, HttpStatusCode esperado)
+    public async Task ListarLocalizacoes_ComPerfisEPlataformas_AplicaPermissoes(string? token, HttpStatusCode esperado)
     {
         using var client = await Cliente(token);
 
-        Assert.Equal(esperado, (await client.GetAsync("/localizacoes")).StatusCode);
-        Assert.Equal(esperado, (await client.GetAsync("/ligacoes")).StatusCode);
+        (await client.GetAsync("/localizacoes")).StatusCode.Should().Be(esperado);
+        (await client.GetAsync("/ligacoes")).StatusCode.Should().Be(esperado);
     }
 
+    [Trait("TestCase", "TC-IT-API-47026")]
     [Fact]
-    public async Task ListarDevolvePaginaComIdsEmTexto()
+    public async Task ListarLocalizacoes_ComFiltroDeArmazem_DevolvePaginaComIdsEmTexto()
     {
         _factory.LocalizacaoRepositoryMock.Setup(r => r.ListarAsync(1, 30, 1, true)).ReturnsAsync(([_a], 1L));
         using var client = await Cliente("administrador-web");
 
         var pagina = await client.GetFromJsonAsync<JsonElement>("/localizacoes?armazemId=1&ativa=true");
 
-        Assert.Equal("1", pagina.GetProperty("total").GetString());
+        pagina.GetProperty("total").GetString().Should().Be("1");
         var item = pagina.GetProperty("itens")[0];
-        Assert.Equal("10", item.GetProperty("localizacaoId").GetString());
-        Assert.Equal("1", item.GetProperty("armazemId").GetString());
+        item.GetProperty("localizacaoId").GetString().Should().Be("10");
+        item.GetProperty("armazemId").GetString().Should().Be("1");
     }
 
+    [Trait("TestCase", "TC-IT-API-47025")]
     [Fact]
-    public async Task CriarDevolve201ComLocation()
+    public async Task CriarLocalizacao_ComDadosValidos_Devolve201ComLocation()
     {
         _factory.LocalizacaoRepositoryMock.Setup(r => r.AdicionarAsync(It.IsAny<Localizacao>()))
             .Callback((Localizacao l) => ComId(l, 30))
@@ -57,23 +61,25 @@ public sealed class LocalizacoesLigacoesHttpTests : IClassFixture<DockInApiFacto
 
         using var response = await client.PostAsJsonAsync("/localizacoes", new { armazemId = "1", codigo = " C ", tipo = "Rack" });
 
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        Assert.EndsWith("/localizacoes/30", response.Headers.Location!.ToString());
-        Assert.Equal("C", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("codigo").GetString());
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        response.Headers.Location!.ToString().Should().EndWith("/localizacoes/30");
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("codigo").GetString().Should().Be("C");
     }
 
+    [Trait("TestCase", "TC-IT-API-47024")]
     [Fact]
-    public async Task CampoDesconhecidoNoEstadoRecusado()
+    public async Task AlterarEstadoLocalizacao_ComCampoDesconhecido_Devolve400()
     {
         using var client = await Cliente("administrador-web");
 
         using var response = await client.PutAsJsonAsync("/localizacoes/10/estado", new { ativo = true });
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
+    [Trait("TestCase", "TC-IT-API-47023")]
     [Fact]
-    public async Task AssegurarLigacaoEIdempotenteERemoverDevolve204()
+    public async Task AssegurarLigacao_ComPedidosRepetidosERemocao_MantemIdempotenciaEDevolve204()
     {
         var ligacao = LigacaoLocalizacao.Criar(_a, _b);
         _factory.LigacaoRepositoryMock.Setup(r => r.ObterAsync(10, 20)).ReturnsAsync(ligacao);
@@ -84,10 +90,10 @@ public sealed class LocalizacoesLigacoesHttpTests : IClassFixture<DockInApiFacto
         using var segunda = await client.PutAsync("/ligacoes/10/20", null);
         using var remocao = await client.DeleteAsync("/ligacoes/10/20");
 
-        Assert.Equal(HttpStatusCode.OK, primeira.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, segunda.StatusCode);
-        Assert.Equal("20", (await segunda.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("localizacaoBId").GetString());
-        Assert.Equal(HttpStatusCode.NoContent, remocao.StatusCode);
+        primeira.StatusCode.Should().Be(HttpStatusCode.OK);
+        segunda.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await segunda.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("localizacaoBId").GetString().Should().Be("20");
+        remocao.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
     private async Task<HttpClient> Cliente(string? token)
