@@ -6,6 +6,7 @@ using DockIn.Infrastructure.IntegrationTests.Fixtures;
 using DockIn.Infrastructure.Persistence;
 using DockIn.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
+using FluentAssertions;
 
 namespace DockIn.Infrastructure.IntegrationTests.Repositories;
 
@@ -82,8 +83,9 @@ public sealed class InventarioRepositoryTests(PostgreSqlFixture fixture)
         return (stock!, lote!, artigo!);
     }
 
+    [Trait("TestCase", "TC-IT-STK-47009")]
     [Fact]
-    public async Task GuardarAsync_SaidaGravaAExistenciaEOMovimentoJuntos()
+    public async Task GuardarAsync_ComSaida_PersisteExistenciaEMovimentoJuntos()
     {
         await using var context = _fixture.CreateContext();
         var repositorio = new InventarioRepository(context);
@@ -100,18 +102,19 @@ public sealed class InventarioRepositoryTests(PostgreSqlFixture fixture)
             .AsNoTracking()
             .SingleAsync();
 
-        Assert.True(movimento.Id > 0);
-        Assert.Equal(70m, guardado.Quantidade);
-        Assert.Equal(2, guardado.Versao);
-        Assert.Equal(guardado.Id, registo.StockLocalizacaoId);
-        Assert.Equal(_utilizadorId, registo.UtilizadorId);
-        Assert.Equal(TipoOperacaoStock.Saida, registo.Tipo);
-        Assert.Equal(70m, registo.QuantidadeResultante);
-        Assert.Equal(Agora, registo.Data);
+        (movimento.Id > 0).Should().BeTrue();
+        guardado.Quantidade.Should().Be(70m);
+        guardado.Versao.Should().Be(2);
+        registo.StockLocalizacaoId.Should().Be(guardado.Id);
+        registo.UtilizadorId.Should().Be(_utilizadorId);
+        registo.Tipo.Should().Be(TipoOperacaoStock.Saida);
+        registo.QuantidadeResultante.Should().Be(70m);
+        registo.Data.Should().Be(Agora);
     }
 
+    [Trait("TestCase", "TC-IT-STK-47008")]
     [Fact]
-    public async Task GuardarAsync_GravaOTipoDoMovimentoComoTexto()
+    public async Task GuardarAsync_ComMovimentoDeSaida_GravaTipoComoTexto()
     {
         await using var context = _fixture.CreateContext();
         var repositorio = new InventarioRepository(context);
@@ -125,9 +128,10 @@ public sealed class InventarioRepositoryTests(PostgreSqlFixture fixture)
             .SqlQueryRaw<string>("SELECT tipo AS \"Value\" FROM public.operacao_stock")
             .SingleAsync();
 
-        Assert.Equal("Saida", tipo);
+        tipo.Should().Be("Saida");
     }
 
+    [Trait("TestCase", "TC-IT-STK-47007")]
     [Fact]
     public async Task GuardarAsync_FalhaNoMovimento_NaoAlteraAExistencia()
     {
@@ -138,18 +142,19 @@ public sealed class InventarioRepositoryTests(PostgreSqlFixture fixture)
         // O utilizador 9999 não existe: a gravação do movimento falha por violar a chave estrangeira.
         repositorio.AdicionarMovimento(stock.RegistarSaida(30m, lote, artigo, 9999, Agora));
 
-        await Assert.ThrowsAsync<DbUpdateException>(() => repositorio.GuardarAsync());
+        await FluentActions.Awaiting(() => repositorio.GuardarAsync()).Should().ThrowExactlyAsync<DbUpdateException>();
 
         await using var verificacao = _fixture.CreateContext();
         var guardado = await verificacao.StocksLocalizacao.AsNoTracking()
             .SingleAsync(s => s.LocalizacaoId == _origemId && s.LoteId == _loteId);
 
-        Assert.Equal(100m, guardado.Quantidade);
-        Assert.Equal(1, guardado.Versao);
-        Assert.Empty(await verificacao.Set<OperacaoStock>()
-            .ToListAsync());
+        guardado.Quantidade.Should().Be(100m);
+        guardado.Versao.Should().Be(1);
+        (await verificacao.Set<OperacaoStock>()
+            .ToListAsync()).Should().BeEmpty();
     }
 
+    [Trait("TestCase", "TC-IT-STK-47006")]
     [Fact]
     public async Task GuardarAsync_DuasSaidasSobreAMesmaVersao_AsegundaDaConflito()
     {
@@ -164,19 +169,20 @@ public sealed class InventarioRepositoryTests(PostgreSqlFixture fixture)
         await repositorioA.GuardarAsync();
 
         repositorioB.AdicionarMovimento(stockB.RegistarSaida(60m, loteB, artigoB, _utilizadorId, Agora));
-        await Assert.ThrowsAsync<VersaoStockDivergenteException>(() => repositorioB.GuardarAsync());
+        await FluentActions.Awaiting(() => repositorioB.GuardarAsync()).Should().ThrowExactlyAsync<VersaoStockDivergenteException>();
 
         await using var verificacao = _fixture.CreateContext();
         var guardado = await verificacao.StocksLocalizacao.AsNoTracking()
             .SingleAsync(s => s.LocalizacaoId == _origemId && s.LoteId == _loteId);
 
-        Assert.Equal(40m, guardado.Quantidade);
-        Assert.Single(await verificacao.Set<OperacaoStock>()
-            .ToListAsync());
+        guardado.Quantidade.Should().Be(40m);
+        (await verificacao.Set<OperacaoStock>()
+            .ToListAsync()).Should().ContainSingle();
     }
 
+    [Trait("TestCase", "TC-IT-STK-47005")]
     [Fact]
-    public async Task GarantirStockComQuantidadeZeroAsync_CriaAExistenciaSoQuandoFalta()
+    public async Task GarantirStockComQuantidadeZeroAsync_ComExistenciaPresenteOuAusente_CriaApenasQuandoFalta()
     {
         await using var context = _fixture.CreateContext();
         var repositorio = new InventarioRepository(context);
@@ -192,13 +198,14 @@ public sealed class InventarioRepositoryTests(PostgreSqlFixture fixture)
             .Where(s => s.LocalizacaoId == _destinoId && s.LoteId == _loteId)
             .ToListAsync();
 
-        Assert.Equal(0m, criada.Quantidade);
-        Assert.Same(criada, existente);
-        Assert.Single(linhas);
+        criada.Quantidade.Should().Be(0m);
+        existente.Should().BeSameAs(criada);
+        linhas.Should().ContainSingle();
     }
 
+    [Trait("TestCase", "TC-IT-STK-47004")]
     [Fact]
-    public async Task GuardarAsync_AlocacaoGravaOrigemEDestinoComAsVersoesAtualizadas()
+    public async Task GuardarAsync_ComAlocacao_GravaOrigemEDestinoComVersoesAtualizadas()
     {
         await using var context = _fixture.CreateContext();
         var repositorio = new InventarioRepository(context);
@@ -215,14 +222,15 @@ public sealed class InventarioRepositoryTests(PostgreSqlFixture fixture)
         var destinoGravado = await verificacao.StocksLocalizacao.AsNoTracking()
             .SingleAsync(s => s.LocalizacaoId == _destinoId && s.LoteId == _loteId);
 
-        Assert.Equal(60m, origemGravada.Quantidade);
-        Assert.Equal(2, origemGravada.Versao);
-        Assert.Equal(40m, destinoGravado.Quantidade);
-        Assert.Equal(1, destinoGravado.Versao);
-        Assert.Empty(await verificacao.Set<OperacaoStock>()
-            .ToListAsync());
+        origemGravada.Quantidade.Should().Be(60m);
+        origemGravada.Versao.Should().Be(2);
+        destinoGravado.Quantidade.Should().Be(40m);
+        destinoGravado.Versao.Should().Be(1);
+        (await verificacao.Set<OperacaoStock>()
+            .ToListAsync()).Should().BeEmpty();
     }
 
+    [Trait("TestCase", "TC-IT-STK-47003")]
     [Fact]
     public async Task GuardarAsync_EntradaComLoteNovo_GravaLoteExistenciaEMovimentoJuntos()
     {
@@ -249,14 +257,15 @@ public sealed class InventarioRepositoryTests(PostgreSqlFixture fixture)
             .AsNoTracking()
             .SingleAsync();
 
-        Assert.Equal(_destinoId, stockGravado.LocalizacaoId);
-        Assert.Equal(25m, stockGravado.Quantidade);
-        Assert.Equal(1, stockGravado.Versao);
-        Assert.Equal(stockGravado.Id, registo.StockLocalizacaoId);
-        Assert.Equal(TipoOperacaoStock.Entrada, registo.Tipo);
-        Assert.Equal(25m, registo.QuantidadeResultante);
+        stockGravado.LocalizacaoId.Should().Be(_destinoId);
+        stockGravado.Quantidade.Should().Be(25m);
+        stockGravado.Versao.Should().Be(1);
+        registo.StockLocalizacaoId.Should().Be(stockGravado.Id);
+        registo.Tipo.Should().Be(TipoOperacaoStock.Entrada);
+        registo.QuantidadeResultante.Should().Be(25m);
     }
 
+    [Trait("TestCase", "TC-IT-STK-47002")]
     [Fact]
     public async Task GuardarAsync_ReferenciaDeLoteRepetida_DaConflito()
     {
@@ -268,13 +277,14 @@ public sealed class InventarioRepositoryTests(PostgreSqlFixture fixture)
         // "L-001" já existe neste artigo, criado em CriarDadosAsync.
         repositorio.AdicionarLote(Lote.Criar(artigo!, armazem!, "L-001", null, Hoje));
 
-        var erro = await Assert.ThrowsAsync<ConflitoException>(() => repositorio.GuardarAsync());
+        var erro = (await FluentActions.Awaiting(() => repositorio.GuardarAsync()).Should().ThrowExactlyAsync<ConflitoException>()).Which;
 
-        Assert.Equal("Referência já existente neste artigo; utilize loteId.", erro.Message);
+        erro.Message.Should().Be("Referência já existente neste artigo; utilize loteId.");
     }
 
+    [Trait("TestCase", "TC-IT-STK-47001")]
     [Fact]
-    public async Task ObterMovimentoAsync_SoDevolveOMovimentoAoSeuAutor()
+    public async Task ObterMovimentoAsync_ComAutorOuOutroUtilizador_DevolveApenasAoAutor()
     {
         await using var context = _fixture.CreateContext();
         var repositorio = new InventarioRepository(context);
@@ -286,7 +296,7 @@ public sealed class InventarioRepositoryTests(PostgreSqlFixture fixture)
         await using var verificacao = _fixture.CreateContext();
         var consulta = new InventarioRepository(verificacao);
 
-        Assert.NotNull(await consulta.ObterMovimentoAsync(movimento.Id, _utilizadorId));
-        Assert.Null(await consulta.ObterMovimentoAsync(movimento.Id, _utilizadorId + 1));
+        (await consulta.ObterMovimentoAsync(movimento.Id, _utilizadorId)).Should().NotBeNull();
+        (await consulta.ObterMovimentoAsync(movimento.Id, _utilizadorId + 1)).Should().BeNull();
     }
 }

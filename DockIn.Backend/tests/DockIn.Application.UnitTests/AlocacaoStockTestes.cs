@@ -8,6 +8,7 @@ using DockIn.Application.Service;
 using DockIn.Domain.Enums;
 using DockIn.Domain.Models;
 using Moq;
+using FluentAssertions;
 
 namespace DockIn.Application.UnitTests;
 
@@ -68,86 +69,95 @@ public class AlocacaoStockTestes
         servico = new AlocacaoStock(autorizacao.Object, repositorio.Object);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46046")]
     [Fact]
     public async Task AlocarAsync_PedidoValido_MoveQuantidadeGuardaUmaVezEDevolveAsDuasExistencias()
     {
         var resposta = await servico.AlocarAsync(Pedido(30m));
 
-        Assert.Equal(5, resposta.LoteId);
-        Assert.Equal(new ExistenciaAlocadaDto(10, 70m, 1), resposta.Origem);
-        Assert.Equal(new ExistenciaAlocadaDto(20, 50m, 1), resposta.Destino);
+        resposta.LoteId.Should().Be(5);
+        resposta.Origem.Should().Be(new ExistenciaAlocadaDto(10, 70m, 1));
+        resposta.Destino.Should().Be(new ExistenciaAlocadaDto(20, 50m, 1));
         repositorio.Verify(x => x.GuardarAsync(), Times.Once);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46045")]
     [Fact]
     public async Task AlocarAsync_TodaAQuantidade_DeixaAOrigemAZero()
     {
         var resposta = await servico.AlocarAsync(Pedido(100m));
 
-        Assert.Equal(0m, resposta.Origem.Quantidade);
-        Assert.Equal(120m, resposta.Destino.Quantidade);
+        resposta.Origem.Quantidade.Should().Be(0m);
+        resposta.Destino.Quantidade.Should().Be(120m);
         repositorio.Verify(x => x.GuardarAsync(), Times.Once);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46044")]
     [Fact]
     public async Task AlocarAsync_PedidoNulo_Recusa()
     {
-        await Assert.ThrowsAsync<ArgumentNullException>(() => servico.AlocarAsync(null!));
+        await FluentActions.Awaiting(() => servico.AlocarAsync(null!)).Should().ThrowExactlyAsync<ArgumentNullException>();
     }
 
+    [Trait("TestCase", "TC-UT-STK-46043")]
     [Fact]
     public async Task AlocarAsync_SemPermissao_NaoChegaAoRepositorio()
     {
         autorizacao.Setup(x => x.ExigirAlocacaoStock())
             .Throws(new AcessoNegadoException("A alocação exige GestorStock na Web."));
 
-        await Assert.ThrowsAsync<AcessoNegadoException>(() => servico.AlocarAsync(Pedido()));
+        await FluentActions.Awaiting(() => servico.AlocarAsync(Pedido())).Should().ThrowExactlyAsync<AcessoNegadoException>();
 
         repositorio.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-STK-46042")]
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
     public async Task AlocarAsync_QuantidadeNaoPositiva_Recusa(int quantidade)
     {
-        await Assert.ThrowsAsync<PedidoInvalidoException>(() => servico.AlocarAsync(Pedido(quantidade)));
+        await FluentActions.Awaiting(() => servico.AlocarAsync(Pedido(quantidade))).Should().ThrowExactlyAsync<PedidoInvalidoException>();
 
         repositorio.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-STK-46041")]
     [Fact]
     public async Task AlocarAsync_OrigemIgualAoDestino_Recusa()
     {
         var pedido = new AlocarStockDto(5, 10, 10, 1m);
 
-        await Assert.ThrowsAsync<PedidoInvalidoException>(() => servico.AlocarAsync(pedido));
+        await FluentActions.Awaiting(() => servico.AlocarAsync(pedido)).Should().ThrowExactlyAsync<PedidoInvalidoException>();
 
         repositorio.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-STK-46040")]
     [Fact]
     public async Task AlocarAsync_LoteInexistente_DeveDarNaoEncontrado()
     {
         repositorio.Setup(x => x.ObterLoteAsync(5))
             .ReturnsAsync((Lote?)null);
 
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => servico.AlocarAsync(Pedido()));
+        await FluentActions.Awaiting(() => servico.AlocarAsync(Pedido())).Should().ThrowExactlyAsync<KeyNotFoundException>();
 
         repositorio.Verify(x => x.GuardarAsync(), Times.Never);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46039")]
     [Fact]
     public async Task AlocarAsync_ArtigoInexistente_DeveDarNaoEncontrado()
     {
         repositorio.Setup(x => x.ObterArtigoAsync(1))
             .ReturnsAsync((Artigo?)null);
 
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => servico.AlocarAsync(Pedido()));
+        await FluentActions.Awaiting(() => servico.AlocarAsync(Pedido())).Should().ThrowExactlyAsync<KeyNotFoundException>();
 
         repositorio.Verify(x => x.GuardarAsync(), Times.Never);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46038")]
     [Theory]
     [InlineData(10)]
     [InlineData(20)]
@@ -156,42 +166,46 @@ public class AlocacaoStockTestes
         repositorio.Setup(x => x.ObterLocalizacaoAsync(localizacaoId))
             .ReturnsAsync((Localizacao?)null);
 
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => servico.AlocarAsync(Pedido()));
+        await FluentActions.Awaiting(() => servico.AlocarAsync(Pedido())).Should().ThrowExactlyAsync<KeyNotFoundException>();
 
         repositorio.Verify(x => x.GuardarAsync(), Times.Never);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46037")]
     [Fact]
     public async Task AlocarAsync_ArmazemDoLoteInexistente_DeveDarNaoEncontrado()
     {
         repositorio.Setup(x => x.ObterArmazemAsync(1))
             .ReturnsAsync((Armazem?)null);
 
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => servico.AlocarAsync(Pedido()));
+        await FluentActions.Awaiting(() => servico.AlocarAsync(Pedido())).Should().ThrowExactlyAsync<KeyNotFoundException>();
 
         repositorio.Verify(x => x.GuardarAsync(), Times.Never);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46036")]
     [Fact]
     public async Task AlocarAsync_DestinoInativo_Recusa()
     {
         localDestino.Inativar();
 
-        await Assert.ThrowsAsync<PedidoInvalidoException>(() => servico.AlocarAsync(Pedido()));
+        await FluentActions.Awaiting(() => servico.AlocarAsync(Pedido())).Should().ThrowExactlyAsync<PedidoInvalidoException>();
 
         repositorio.Verify(x => x.GuardarAsync(), Times.Never);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46035")]
     [Fact]
     public async Task AlocarAsync_ArmazemInativo_Recusa()
     {
         armazem.Inativar();
 
-        await Assert.ThrowsAsync<PedidoInvalidoException>(() => servico.AlocarAsync(Pedido()));
+        await FluentActions.Awaiting(() => servico.AlocarAsync(Pedido())).Should().ThrowExactlyAsync<PedidoInvalidoException>();
 
         repositorio.Verify(x => x.GuardarAsync(), Times.Never);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46034")]
     [Fact]
     public async Task AlocarAsync_DestinoNoutroArmazem_Recusa()
     {
@@ -200,53 +214,57 @@ public class AlocacaoStockTestes
         repositorio.Setup(x => x.ObterLocalizacaoAsync(20))
             .ReturnsAsync(noutroArmazem);
 
-        await Assert.ThrowsAsync<PedidoInvalidoException>(() => servico.AlocarAsync(Pedido()));
+        await FluentActions.Awaiting(() => servico.AlocarAsync(Pedido())).Should().ThrowExactlyAsync<PedidoInvalidoException>();
 
         repositorio.Verify(x => x.GuardarAsync(), Times.Never);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46033")]
     [Fact]
-    public async Task AlocarAsync_OrigemInativaContinuaPermitida()
+    public async Task AlocarAsync_ComOrigemInativa_PermiteAlocacao()
     {
         localOrigem.Inativar();
 
         var resposta = await servico.AlocarAsync(Pedido(30m));
 
-        Assert.Equal(70m, resposta.Origem.Quantidade);
+        resposta.Origem.Quantidade.Should().Be(70m);
         repositorio.Verify(x => x.GuardarAsync(), Times.Once);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46032")]
     [Fact]
     public async Task AlocarAsync_LoteNaoExisteNaOrigem_RecusaSemCriarDestino()
     {
         repositorio.Setup(x => x.ObterStockAsync(localOrigem, lote))
             .ReturnsAsync((StockLocalizacao?)null);
 
-        await Assert.ThrowsAsync<PedidoInvalidoException>(() => servico.AlocarAsync(Pedido()));
+        await FluentActions.Awaiting(() => servico.AlocarAsync(Pedido())).Should().ThrowExactlyAsync<PedidoInvalidoException>();
 
         repositorio.Verify(x => x.GarantirStockComQuantidadeZeroAsync(It.IsAny<Localizacao>(), It.IsAny<Lote>()),
             Times.Never);
         repositorio.Verify(x => x.GuardarAsync(), Times.Never);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46031")]
     [Theory]
     [InlineData(101)]
     [InlineData(100.5)]
     public async Task AlocarAsync_AcimaDoDisponivelOuComDecimaisEmUnidade_RecusaSemAlterar(double quantidade)
     {
-        await Assert.ThrowsAsync<PedidoInvalidoException>(() => servico.AlocarAsync(Pedido((decimal)quantidade)));
+        await FluentActions.Awaiting(() => servico.AlocarAsync(Pedido((decimal)quantidade))).Should().ThrowExactlyAsync<PedidoInvalidoException>();
 
-        Assert.Equal(100m, stockOrigem.Quantidade);
-        Assert.Equal(20m, stockDestino.Quantidade);
+        stockOrigem.Quantidade.Should().Be(100m);
+        stockDestino.Quantidade.Should().Be(20m);
         repositorio.Verify(x => x.GuardarAsync(), Times.Never);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46030")]
     [Fact]
     public async Task AlocarAsync_ConflitoAoGuardar_PropagaOConflito()
     {
         repositorio.Setup(x => x.GuardarAsync())
             .ThrowsAsync(new ConflitoException("O stock foi alterado."));
 
-        await Assert.ThrowsAsync<ConflitoException>(() => servico.AlocarAsync(Pedido()));
+        await FluentActions.Awaiting(() => servico.AlocarAsync(Pedido())).Should().ThrowExactlyAsync<ConflitoException>();
     }
 }
