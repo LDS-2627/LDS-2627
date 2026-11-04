@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Same test commands, report formats and failure handling as .gitlab-ci.yml.
-set -eu
+set -euo pipefail
 dotnet tool install trx2junit --tool-path "$GITHUB_WORKSPACE/.ci-tools" --version 2.1.0
 dotnet build DockIn.Backend.sln --configuration Release --no-restore
 assemblies="$GITHUB_WORKSPACE/DockIn.Backend/src/DockIn.Api/bin/Release/net10.0"

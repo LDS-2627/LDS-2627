@@ -21,8 +21,8 @@ runs:
     - uses: actions/cache@v4
       with:
         path: .nuget/packages
-        key: nuget-dotnet10-${{ hashFiles('DockIn.Backend/**/*.csproj') }}
-        restore-keys: nuget-dotnet10-
+        key: nuget-${{ runner.os }}-dotnet10-${{ hashFiles('DockIn.Backend/**/*.csproj', '**/Directory.Packages.props', '**/Directory.Build.props', '**/NuGet.Config', '**/nuget.config', '**/packages.lock.json', '**/global.json') }}
+        restore-keys: nuget-${{ runner.os }}-dotnet10-
 
     - name: Registar a execução
       shell: bash
