@@ -1,6 +1,5 @@
 using DockIn.Api.Erros;
 using DockIn.Application.Exceptions;
-using DockIn.Domain.Exceptions;
 
 namespace DockIn.Api.Middleware;
 
@@ -93,8 +92,6 @@ public sealed class ExcecoesMiddleware(
     {
         return exception switch
         {
-            LicitacaoEncerradaException => (StatusCodes.Status409Conflict, "LICITACAO_ENCERRADA"),
-            PrazoSubmissaoTerminadoException => (StatusCodes.Status409Conflict, "PRAZO_TERMINADO"),
             ConsultaExistenciasInvalidaException => (StatusCodes.Status400BadRequest, "PEDIDO_INVALIDO"),
             LocalizacaoConsultaNaoEncontradaException => (StatusCodes.Status404NotFound, "NAO_ENCONTRADO"),
             DadosConsultaInconsistentesException => (StatusCodes.Status409Conflict, "CONFLITO"),
@@ -102,10 +99,8 @@ public sealed class ExcecoesMiddleware(
             AcessoNegadoException => (StatusCodes.Status403Forbidden, "ACESSO_NEGADO"),
             NotFoundException => (StatusCodes.Status404NotFound, "NAO_ENCONTRADO"),
             KeyNotFoundException => (StatusCodes.Status404NotFound, "NAO_ENCONTRADO"),
-            CodigoLocalizacaoDuplicadoException => (StatusCodes.Status409Conflict, "REFERENCIA_DUPLICADA"),
-            LigacaoDuplicadaException => (StatusCodes.Status409Conflict, "REFERENCIA_DUPLICADA"),
             VersaoStockDivergenteException => (StatusCodes.Status409Conflict, "VERSAO_STOCK_DIVERGENTE"),
-            ConflitoException => (StatusCodes.Status409Conflict, "CONFLITO"),
+            ConflitoException erro => (StatusCodes.Status409Conflict, erro.Codigo),
 
             ErroAplicacaoException erro => erro.Tipo switch
             {
@@ -135,8 +130,6 @@ public sealed class ExcecoesMiddleware(
             ArgumentNullException => (StatusCodes.Status500InternalServerError, "ERRO_INTERNO"),
             ArgumentException => (StatusCodes.Status400BadRequest, "PEDIDO_INVALIDO"),
             RecursoInativoException => (StatusCodes.Status409Conflict, "RECURSO_INATIVO"),
-            LocalizacaoInvalidaException => (StatusCodes.Status422UnprocessableEntity, "ENTIDADE_IMPROCESSAVEL"),
-            LigacaoInvalidaException => (StatusCodes.Status422UnprocessableEntity, "ENTIDADE_IMPROCESSAVEL"),
             _ => (StatusCodes.Status500InternalServerError, "ERRO_INTERNO")
         };
     }

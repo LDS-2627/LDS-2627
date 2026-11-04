@@ -1,3 +1,4 @@
+using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Licitacoes;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Mappers;
@@ -12,6 +13,22 @@ namespace DockIn.Api.Controllers;
 [Produces("application/json")]
 public sealed class PropostasController(SubmeterProposta submissao, ConsultaPropostas consulta) : ControllerBase
 {
+    [HttpGet("minhas-participacoes")]
+    [Authorize(Policy = "LicitadorWeb")]
+    public async Task<ActionResult<Pagina<ParticipacaoLicitacaoResultado>>> ParticipacoesAsync(
+        [FromQuery] int numeroPagina = 1, [FromQuery] int tamanhoPagina = 30)
+    {
+        return Ok(await consulta.ConsultarParticipacoesAsync(numeroPagina, tamanhoPagina));
+    }
+
+    [HttpGet("minhas-participacoes/{id}")]
+    [Authorize(Policy = "LicitadorWeb")]
+    public async Task<ActionResult<ParticipacaoLicitacaoResultado>> ParticipacaoAsync(long id)
+    {
+        return Ok(await consulta.ConsultarParticipacaoAsync(id)
+                  ?? throw new NotFoundException("A participação não existe."));
+    }
+
     [HttpPost("licitacoes/{id}/propostas")]
     [Authorize(Policy = "LicitadorWeb")]
     public async Task<ActionResult<PropostaResultado>> SubmeterAsync(long id, [FromBody] SubmeterPropostaDto pedido)

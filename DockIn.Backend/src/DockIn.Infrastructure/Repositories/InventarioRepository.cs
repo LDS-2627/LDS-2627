@@ -74,9 +74,26 @@ public class InventarioRepository : IInventarioRepository
 
     public async Task GuardarAsync()
     {
+        await using var transacao = await _context.Database.BeginTransactionAsync();
         try
         {
+            // Só os lotes novos precisam de coordenar a criação com a edição do artigo.
+            var novosLotes = _context.ChangeTracker.Entries<Lote>()
+                .Where(e => e.State == EntityState.Added).Select(e => e.Entity)
+                .OrderBy(l => l.ArtigoId).ToArray();
+            foreach (var lote in novosLotes)
+            {
+                var artigo = await _context.Artigos.FromSqlInterpolated(
+                        $"SELECT * FROM public.artigo WHERE id = {lote.ArtigoId} FOR UPDATE")
+                    .AsNoTracking().SingleOrDefaultAsync()
+                    ?? throw new NotFoundException("O artigo indicado não existe.");
+                if (!artigo.Ativo || artigo.Unidade != lote.Artigo.Unidade ||
+                    (artigo.RequerValidade && lote.Validade is null))
+                    throw new ConflitoException("O artigo foi alterado. Volte a consultar e repita a entrada.");
+            }
+
             await _context.SaveChangesAsync();
+            await transacao.CommitAsync();
         }
         catch (DbUpdateConcurrencyException exception)
         {

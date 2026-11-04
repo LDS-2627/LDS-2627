@@ -22,17 +22,23 @@ public static class DependencyInjection
         services.AddAuthorization(options =>
         {
             options.AddPolicy("ConsultarLicitacoesAbertas", policy => policy.RequireAuthenticatedUser()
-                .RequireRole("Licitador").RequireClaim("plataforma", "Web"));
+                .RequireRole("Licitador")
+                .RequireClaim("plataforma", "Web"));
             options.AddPolicy("GestorWeb", policy => policy.RequireAuthenticatedUser()
-                .RequireRole("GestorStock").RequireClaim("plataforma", "Web"));
+                .RequireRole("GestorStock")
+                .RequireClaim("plataforma", "Web"));
             options.AddPolicy("LicitadorWeb", policy => policy.RequireAuthenticatedUser()
-                .RequireRole("Licitador").RequireClaim("plataforma", "Web"));
+                .RequireRole("Licitador")
+                .RequireClaim("plataforma", "Web"));
             options.AddPolicy("Administrador", policy => policy.RequireAuthenticatedUser()
-                .RequireRole("Administrador").RequireClaim("plataforma", "Web"));
+                .RequireRole("Administrador")
+                .RequireClaim("plataforma", "Web"));
             options.AddPolicy("GestorStock", policy => policy.RequireAuthenticatedUser()
-                .RequireRole("GestorStock").RequireClaim("plataforma", "Web", "Mobile"));
+                .RequireRole("GestorStock")
+                .RequireClaim("plataforma", "Web", "Mobile"));
             options.AddPolicy("OperadorMobile", policy => policy.RequireAuthenticatedUser()
-                .RequireRole("Operador").RequireClaim("plataforma", "Mobile"));
+                .RequireRole("Operador")
+                .RequireClaim("plataforma", "Mobile"));
         });
         services.AddScoped<ValidarSessaoEvents>();
 

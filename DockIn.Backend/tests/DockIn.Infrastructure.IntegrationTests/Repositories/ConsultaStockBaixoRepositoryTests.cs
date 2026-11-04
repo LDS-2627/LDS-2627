@@ -53,7 +53,7 @@ public sealed class ConsultaStockBaixoRepositoryTests(PostgreSqlFixture fixture)
         var pagina = await repo.ConsultarAsync(Referencia, new FiltroStockBaixoDto { ArtigoId = 1 });
 
         // Assert
-        pagina.Total.Should().Be(alerta ? "1" : "0");
+        pagina.Total.Should().Be(alerta ? 1L : 0L);
         pagina.Itens.Should().HaveCount(alerta ? 1 : 0);
         pagina.Itens.Should().BeEquivalentTo(esperados, options => options.WithStrictOrdering());
         context.ChangeTracker.Entries().Should().BeEmpty();
@@ -76,15 +76,15 @@ public sealed class ConsultaStockBaixoRepositoryTests(PostgreSqlFixture fixture)
         var pesquisa = await repo.ConsultarAsync(Referencia, new FiltroStockBaixoDto { Pesquisa = "FARINHA" });
 
         // Assert
-        primeira.Total.Should().Be("2");
+        primeira.Total.Should().Be(2L);
         primeira.Itens.Should().ContainSingle().Which.ArtigoId.Should().Be(1);
         primeira.Itens.Single().TotalDisponivel.Should().Be(2.001m);
-        segunda.Total.Should().Be("2");
+        segunda.Total.Should().Be(2L);
         segunda.Itens.Should().ContainSingle().Which.ArtigoId.Should().Be(2);
         segunda.Itens.Single().TotalDisponivel.Should().Be(0m);
-        vazia.Total.Should().Be("2");
+        vazia.Total.Should().Be(2L);
         vazia.Itens.Should().BeEmpty();
-        pesquisa.Total.Should().Be("1");
+        pesquisa.Total.Should().Be(1L);
         pesquisa.Itens.Should().ContainSingle().Which.ArtigoId.Should().Be(1);
         context.ChangeTracker.Entries().Should().BeEmpty();
     }
@@ -106,7 +106,7 @@ public sealed class ConsultaStockBaixoRepositoryTests(PostgreSqlFixture fixture)
         // Assert
         pagina.NumeroPagina.Should().Be(int.MaxValue);
         pagina.TamanhoPagina.Should().Be(100);
-        pagina.Total.Should().Be("2");
+        pagina.Total.Should().Be(2L);
         pagina.Itens.Should().BeEmpty();
         context.ChangeTracker.Entries().Should().BeEmpty();
     }

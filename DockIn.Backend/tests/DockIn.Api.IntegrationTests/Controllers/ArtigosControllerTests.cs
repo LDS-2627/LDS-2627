@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Artigos;
 using DockIn.Application.Interfaces;
+using FluentAssertions;
 using Moq;
 using Xunit;
 
@@ -18,8 +19,9 @@ public sealed class ArtigosControllerTests : IClassFixture<DockInApiFactory>
         _factory = factory;
     }
 
+    [Trait("TestCase", "TC-IT-API-47012")]
     [Fact]
-    public async Task CT_ART_09_CriarArtigo_Devolve201Created()
+    public async Task Criar_ComArtigoValido_Devolve201Created()
     {
         // Arrange
         using var client = await CriarAdminAsync(_factory);
@@ -44,22 +46,21 @@ public sealed class ArtigosControllerTests : IClassFixture<DockInApiFactory>
             pedido);
 
         // Assert
-        Assert.Equal(
-            HttpStatusCode.Created,
-            response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
 
-        Assert.NotNull(response.Headers.Location);
+        response.Headers.Location.Should().NotBeNull();
 
         var resultado =
-            await response.Content.ReadFromJsonAsync<ArtigoDto>();
+            (await response.Content.ReadFromJsonAsync<ArtigoDto>())!;
 
-        Assert.NotNull(resultado);
-        Assert.Equal("Parafuso", resultado.Nome);
-        Assert.True(resultado.RequerValidade);
+        resultado.Should().NotBeNull();
+        resultado.Nome.Should().Be("Parafuso");
+        resultado.RequerValidade.Should().BeTrue();
     }
 
+    [Trait("TestCase", "TC-IT-API-47011")]
     [Fact]
-    public async Task CT_ART_13_ObterArtigo_Devolve200OK()
+    public async Task Obter_ComArtigoExistente_Devolve200OK()
     {
         // Arrange
         var cliente = await CriarAdminAsync(_factory);
@@ -73,17 +74,18 @@ public sealed class ArtigosControllerTests : IClassFixture<DockInApiFactory>
             "/catalogo/artigos/1");
 
         // Assert
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var artigo =
-            await response.Content.ReadFromJsonAsync<ArtigoDto>();
+            (await response.Content.ReadFromJsonAsync<ArtigoDto>())!;
 
-        Assert.NotNull(artigo);
-        Assert.Equal("1", artigo.Id);
+        artigo.Should().NotBeNull();
+        artigo.Id.Should().Be("1");
     }
 
+    [Trait("TestCase", "TC-IT-API-47010")]
     [Fact]
-    public async Task CT_ART_14_AlterarEstado_Devolve200OK()
+    public async Task AlterarEstado_ComArtigoExistente_Devolve200OK()
     {
         // Arrange
         using var client = await CriarAdminAsync(_factory);
@@ -109,17 +111,18 @@ public sealed class ArtigosControllerTests : IClassFixture<DockInApiFactory>
             new { ativo = false });
 
         // Assert
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var resultado =
-            await response.Content.ReadFromJsonAsync<ArtigoDto>();
+            (await response.Content.ReadFromJsonAsync<ArtigoDto>())!;
 
-        Assert.NotNull(resultado);
-        Assert.False(resultado.Ativo);
+        resultado.Should().NotBeNull();
+        resultado.Ativo.Should().BeFalse();
     }
 
+    [Trait("TestCase", "TC-IT-API-47009")]
     [Fact]
-    public async Task ListarUnidades_Devolve200OK()
+    public async Task ListarUnidades_ComCatalogoConfigurado_Devolve200OK()
     {
         // Arrange
         using var client = await CriarAdminAsync(_factory);
@@ -136,7 +139,7 @@ public sealed class ArtigosControllerTests : IClassFixture<DockInApiFactory>
             unidades,
             1,
             30,
-            "4");
+            4L);
 
         _factory.ArtigoServiceMock
             .Setup(s => s.ListarUnidadesAsync())
@@ -147,13 +150,13 @@ public sealed class ArtigosControllerTests : IClassFixture<DockInApiFactory>
             "/catalogo/unidades");
 
         // Assert
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var resultado = await response.Content
-            .ReadFromJsonAsync<Pagina<UnidadeMedidaDto>>();
+        var resultado = (await response.Content
+            .ReadFromJsonAsync<Pagina<UnidadeMedidaDto>>())!;
 
-        Assert.NotNull(resultado);
-        Assert.Equal(4, resultado.Itens.Count());
+        resultado.Should().NotBeNull();
+        resultado.Itens.Count().Should().Be(4);
     }
 
     private static ArtigoDto CriarArtigoResposta()

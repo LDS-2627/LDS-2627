@@ -3,6 +3,7 @@ using DockIn.Application.Models;
 using DockIn.Infrastructure.IntegrationTests.Fixtures;
 using DockIn.Infrastructure.Persistence;
 using DockIn.Infrastructure.Repositories;
+using FluentAssertions;
 
 namespace DockIn.Infrastructure.IntegrationTests.Repositories;
 
@@ -46,13 +47,12 @@ public sealed class ConsultaInventarioTests(ConsultaExistenciasFixture fixture)
         // Arrange (B está inativa)
 
         // Act
-        IdentificacaoConsultaDto? localizacao = await _consulta.ObterLocalizacaoAsync(LocalizacaoB);
+        IdentificacaoConsultaDto? localizacao = (await _consulta.ObterLocalizacaoAsync(LocalizacaoB))!;
 
         // Assert
-        Assert.NotNull(localizacao);
-        Assert.Equal((LocalizacaoB, ArmazemNorte, "B", "Rack", false),
-            (localizacao.LocalizacaoId, localizacao.ArmazemId, localizacao.Codigo, localizacao.Tipo,
-                localizacao.Ativa));
+        localizacao.Should().NotBeNull();
+        ((localizacao.LocalizacaoId, localizacao.ArmazemId, localizacao.Codigo, localizacao.Tipo,
+                localizacao.Ativa)).Should().Be((LocalizacaoB, ArmazemNorte, "B", "Rack", false));
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public sealed class ConsultaInventarioTests(ConsultaExistenciasFixture fixture)
         IdentificacaoConsultaDto? localizacao = await _consulta.ObterLocalizacaoAsync(LocalizacaoInexistente);
 
         // Assert
-        Assert.Null(localizacao);
+        localizacao.Should().BeNull();
     }
 
     [Fact]
@@ -80,13 +80,9 @@ public sealed class ConsultaInventarioTests(ConsultaExistenciasFixture fixture)
         IReadOnlyList<ExistenciaResultado> existencias = await _consulta.ObterExistenciasAsync(LocalizacaoA, Hoje);
 
         // Assert
-        Assert.Collection(existencias,
-            linha => Assert.Equal((100L, 200L, 3m, "Unidade", true),
-                (linha.ArtigoId, linha.LoteId, linha.Quantidade, linha.Unidade, linha.ArtigoAtivo)),
-            linha => Assert.Equal((100L, 201L, 5m, "Unidade", true),
-                (linha.ArtigoId, linha.LoteId, linha.Quantidade, linha.Unidade, linha.ArtigoAtivo)),
-            linha => Assert.Equal((101L, 202L, 1.250m, "Quilograma", false),
-                (linha.ArtigoId, linha.LoteId, linha.Quantidade, linha.Unidade, linha.ArtigoAtivo)));
+        existencias.Should().SatisfyRespectively(linha => (linha.ArtigoId, linha.LoteId, linha.Quantidade, linha.Unidade, linha.ArtigoAtivo).Should().Be((100L, 200L, 3m, "Unidade", true)),
+            linha => (linha.ArtigoId, linha.LoteId, linha.Quantidade, linha.Unidade, linha.ArtigoAtivo).Should().Be((100L, 201L, 5m, "Unidade", true)),
+            linha => (linha.ArtigoId, linha.LoteId, linha.Quantidade, linha.Unidade, linha.ArtigoAtivo).Should().Be((101L, 202L, 1.250m, "Quilograma", false)));
     }
 
     [Fact]
@@ -100,7 +96,7 @@ public sealed class ConsultaInventarioTests(ConsultaExistenciasFixture fixture)
         IReadOnlyList<ExistenciaResultado> existencias = await _consulta.ObterExistenciasAsync(LocalizacaoA, Hoje);
 
         // Assert
-        Assert.Equal(9007199254740993L, existencias.Single(e => e.LoteId == LoteSemValidade).Versao);
+        (existencias.Single(e => e.LoteId == LoteSemValidade).Versao).Should().Be(9007199254740993L);
     }
 
     [Fact]
@@ -114,7 +110,7 @@ public sealed class ConsultaInventarioTests(ConsultaExistenciasFixture fixture)
         IReadOnlyList<ExistenciaResultado> existencias = await _consulta.ObterExistenciasAsync(LocalizacaoB, Hoje);
 
         // Assert
-        Assert.Equal(0m, Assert.Single(existencias).Quantidade);
+        existencias.Should().ContainSingle().Which.Quantidade.Should().Be(0m);
     }
 
     [Fact]
@@ -128,7 +124,7 @@ public sealed class ConsultaInventarioTests(ConsultaExistenciasFixture fixture)
         IReadOnlyList<ExistenciaResultado> existencias = await _consulta.ObterExistenciasAsync(LocalizacaoD, Hoje);
 
         // Assert
-        Assert.Empty(existencias);
+        existencias.Should().BeEmpty();
     }
 
     [Theory]
@@ -147,7 +143,7 @@ public sealed class ConsultaInventarioTests(ConsultaExistenciasFixture fixture)
             await _consulta.ObterExistenciasAsync(LocalizacaoA, dataReferencia);
 
         // Assert
-        Assert.Equal(expiradoEsperado, existencias.Single(e => e.LoteId == LoteComValidade).Expirado);
+        (existencias.Single(e => e.LoteId == LoteComValidade).Expirado).Should().Be(expiradoEsperado);
     }
 
     [Fact]
@@ -162,7 +158,7 @@ public sealed class ConsultaInventarioTests(ConsultaExistenciasFixture fixture)
         IReadOnlyList<ExistenciaResultado> existencias = await _consulta.ObterExistenciasAsync(LocalizacaoA, muitoDepois);
 
         // Assert
-        Assert.False(existencias.Single(e => e.LoteId == LoteSemValidade).Expirado);
+        (existencias.Single(e => e.LoteId == LoteSemValidade).Expirado).Should().BeFalse();
     }
 
     [Fact]
@@ -176,7 +172,7 @@ public sealed class ConsultaInventarioTests(ConsultaExistenciasFixture fixture)
         await _consulta.ObterExistenciasAsync(LocalizacaoA, Hoje);
 
         // Assert
-        Assert.Empty(_context.ChangeTracker.Entries());
+        _context.ChangeTracker.Entries().Should().BeEmpty();
     }
 
     [Fact]
@@ -190,7 +186,7 @@ public sealed class ConsultaInventarioTests(ConsultaExistenciasFixture fixture)
         IReadOnlyList<long> adjacentes = await _consulta.ObterAdjacentesAsync(LocalizacaoA, ArmazemNorte);
 
         // Assert
-        Assert.Equal(new[] { LocalizacaoB }, adjacentes);
+        adjacentes.Should().Equal(new[] { LocalizacaoB });
     }
 
     [Fact]
@@ -204,7 +200,7 @@ public sealed class ConsultaInventarioTests(ConsultaExistenciasFixture fixture)
         IReadOnlyList<long> adjacentes = await _consulta.ObterAdjacentesAsync(LocalizacaoB, ArmazemNorte);
 
         // Assert
-        Assert.Equal(new[] { LocalizacaoA, LocalizacaoC }, adjacentes);
+        adjacentes.Should().Equal(new[] { LocalizacaoA, LocalizacaoC });
     }
 
     [Fact]
@@ -218,7 +214,7 @@ public sealed class ConsultaInventarioTests(ConsultaExistenciasFixture fixture)
         IReadOnlyList<long> adjacentes = await _consulta.ObterAdjacentesAsync(LocalizacaoA, ArmazemSul);
 
         // Assert
-        Assert.Empty(adjacentes);
+        adjacentes.Should().BeEmpty();
     }
 
     [Fact]
@@ -232,6 +228,6 @@ public sealed class ConsultaInventarioTests(ConsultaExistenciasFixture fixture)
         IReadOnlyList<long> adjacentes = await _consulta.ObterAdjacentesAsync(LocalizacaoD, ArmazemNorte);
 
         // Assert
-        Assert.Empty(adjacentes);
+        adjacentes.Should().BeEmpty();
     }
 }

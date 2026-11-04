@@ -5,6 +5,7 @@ using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Servicos;
 using DockIn.Domain.Entidades;
 using DockIn.Domain.Enums;
+using FluentAssertions;
 using Moq;
 
 namespace DockIn.Application.UnitTests;
@@ -45,68 +46,75 @@ public class AuthServiceTestes
         return user;
     }
 
+    [Trait("TestCase", "TC-UT-ACC-46019")]
     [Theory]
-    [InlineData(Perfil.Administrador, "Web", true)]
-    [InlineData(Perfil.Administrador, "Mobile", false)]
-    [InlineData(Perfil.GestorStock, "Web", true)]
-    [InlineData(Perfil.GestorStock, "Mobile", true)]
-    [InlineData(Perfil.Operador, "Web", false)]
-    [InlineData(Perfil.Operador, "Mobile", true)]
-    [InlineData(Perfil.Licitador, "Web", true)]
-    [InlineData(Perfil.Licitador, "Mobile", false)]
-    public async Task Login_RespeitaMatrizDePlataformas(Perfil perfil, string plataforma, bool permitido)
+    [InlineData(Perfil.Administrador, "Web")]
+    [InlineData(Perfil.GestorStock, "Web")]
+    [InlineData(Perfil.GestorStock, "Mobile")]
+    [InlineData(Perfil.Operador, "Mobile")]
+    [InlineData(Perfil.Licitador, "Web")]
+    public async Task LoginAsync_ComPerfilPermitidoNaPlataforma_CriaSessao(Perfil perfil, string plataforma)
     {
         Preparar(perfil);
-        if (!permitido)
-        {
-            await Assert.ThrowsAsync<AcessoNegadoException>(() => Sut().LoginAsync(Login(plataforma)));
-            _tokens.Verify(t => t.Criar(It.IsAny<Utilizador>()), Times.Never);
-
-            return;
-        }
 
         var dto = await Sut().LoginAsync(Login(plataforma));
 
-        Assert.Equal("token", dto.AccessToken);
-        Assert.Equal("1", dto.Utilizador.Id);
-        Assert.Equal(perfil.ToString(), dto.Utilizador.Perfil);
-        Assert.Equal(DateTimeKind.Utc, dto.ExpiraEm.Kind);
+        dto.AccessToken.Should().Be("token");
+        dto.Utilizador.Id.Should().Be("1");
+        dto.Utilizador.Perfil.Should().Be(perfil.ToString());
+        dto.ExpiraEm.Kind.Should().Be(DateTimeKind.Utc);
         _sessoes.Verify(
             s => s.Criar("jti", It.Is<SessaoAutenticada>(v => v.UtilizadorId == 1 && v.Plataforma == plataforma),
                 It.IsAny<DateTimeOffset>()), Times.Once);
     }
 
-    [Fact]
-    public async Task Login_UtilizadorInexistente_RecusaSemVerificarHash()
+    [Trait("TestCase", "TC-UT-ACC-46018")]
+    [Theory]
+    [InlineData(Perfil.Administrador, "Mobile")]
+    [InlineData(Perfil.Operador, "Web")]
+    [InlineData(Perfil.Licitador, "Mobile")]
+    public async Task LoginAsync_ComPerfilRecusadoNaPlataforma_NaoCriaToken(Perfil perfil, string plataforma)
     {
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Sut().LoginAsync(Login()));
+        Preparar(perfil);
+        await FluentActions.Awaiting(() => Sut().LoginAsync(Login(plataforma))).Should().ThrowExactlyAsync<AcessoNegadoException>();
+        _tokens.Verify(t => t.Criar(It.IsAny<Utilizador>()), Times.Never);
+    }
+
+    [Trait("TestCase", "TC-UT-ACC-46017")]
+    [Fact]
+    public async Task LoginAsync_UtilizadorInexistente_RecusaSemVerificarHash()
+    {
+        await FluentActions.Awaiting(() => Sut().LoginAsync(Login())).Should().ThrowExactlyAsync<UnauthorizedAccessException>();
         _hasher.Verify(h => h.VerificarHash(It.IsAny<Utilizador>(), It.IsAny<string>(), It.IsAny<string>()),
             Times.Never);
     }
 
+    [Trait("TestCase", "TC-UT-ACC-46016")]
     [Fact]
-    public async Task Login_PasswordErrada_NaoCriaSessao()
+    public async Task LoginAsync_PasswordErrada_NaoCriaSessao()
     {
         var user = Preparar();
 
         _hasher.Setup(h => h.VerificarHash(user, "hash", " segredo "))
             .Returns(ResultadoVerificacaoPalavraPasse.Invalida);
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Sut().LoginAsync(Login()));
+        await FluentActions.Awaiting(() => Sut().LoginAsync(Login())).Should().ThrowExactlyAsync<UnauthorizedAccessException>();
         _tokens.Verify(t => t.Criar(It.IsAny<Utilizador>()), Times.Never);
     }
 
+    [Trait("TestCase", "TC-UT-ACC-46015")]
     [Fact]
-    public async Task Login_ContaInativa_RecusaMesmoComPasswordValida()
+    public async Task LoginAsync_ContaInativa_RecusaMesmoComPasswordValida()
     {
         Preparar().Desativar();
 
-        await Assert.ThrowsAsync<AcessoNegadoException>(() => Sut().LoginAsync(Login()));
+        await FluentActions.Awaiting(() => Sut().LoginAsync(Login())).Should().ThrowExactlyAsync<AcessoNegadoException>();
         _tokens.Verify(t => t.Criar(It.IsAny<Utilizador>()), Times.Never);
     }
 
+    [Trait("TestCase", "TC-UT-ACC-46014")]
     [Fact]
-    public async Task Login_Rehash_AtualizaEPersisteAntesDeEmitirToken()
+    public async Task LoginAsync_Rehash_AtualizaEPersisteAntesDeEmitirToken()
     {
         var user = Preparar();
 
@@ -119,8 +127,8 @@ public class AuthServiceTestes
         _repo.Setup(r => r.GuardarAlteracoes()).Callback(() => guardado = true).Returns(Task.CompletedTask);
         _tokens.Setup(t => t.Criar(user)).Callback(() =>
             {
-                Assert.True(guardado);
-                Assert.Equal("hash-nova", user.PasswordHash);
+                guardado.Should().BeTrue();
+                user.PasswordHash.Should().Be("hash-nova");
             })
             .Returns(new TokenGerado { Id = "jti", Valor = "token", ExpiraEm = DateTimeOffset.UtcNow.AddMinutes(30) });
 
@@ -128,8 +136,9 @@ public class AuthServiceTestes
         _repo.Verify(r => r.GuardarAlteracoes(), Times.Once);
     }
 
+    [Trait("TestCase", "TC-UT-ACC-46013")]
     [Fact]
-    public async Task Validar_PerfilAlterado_RemoveSessaoAnterior()
+    public async Task ValidarAsync_PerfilAlterado_RemoveSessaoAnterior()
     {
         var user = Preparar();
 
@@ -137,12 +146,13 @@ public class AuthServiceTestes
         { UtilizadorId = 1, Perfil = "Administrador", Plataforma = "Web" });
         user.AtribuirPerfil(Perfil.GestorStock);
 
-        Assert.Null(await Sut().ValidarAsync("jti", 1));
+        (await Sut().ValidarAsync("jti", 1)).Should().BeNull();
         _sessoes.Verify(s => s.Remover("jti"), Times.Once);
     }
 
+    [Trait("TestCase", "TC-UT-ACC-46012")]
     [Fact]
-    public async Task Validar_ContaDesativada_RemoveSessaoERecusa()
+    public async Task ValidarAsync_ContaDesativada_RemoveSessaoERecusa()
     {
         var user = Preparar();
 
@@ -151,7 +161,7 @@ public class AuthServiceTestes
 
         user.Desativar();
 
-        await Assert.ThrowsAsync<AcessoNegadoException>(() => Sut().ValidarAsync("jti", 1));
+        await FluentActions.Awaiting(() => Sut().ValidarAsync("jti", 1)).Should().ThrowExactlyAsync<AcessoNegadoException>();
         _sessoes.Verify(s => s.Remover("jti"), Times.Once);
     }
 }

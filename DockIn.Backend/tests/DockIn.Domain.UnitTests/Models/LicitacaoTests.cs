@@ -2,6 +2,7 @@ using System.Globalization;
 using DockIn.Domain.Enums;
 using DockIn.Domain.Exceptions;
 using DockIn.Domain.Models;
+using FluentAssertions;
 using Xunit;
 
 namespace DockIn.Domain.UnitTests.Models;
@@ -11,6 +12,7 @@ public class LicitacaoTests
     private static readonly DateTimeOffset DataCriacao =
         new(2026, 10, 20, 12, 0, 0, TimeSpan.Zero);
 
+    [Trait("TestCase", "TC-UT-LIC-46008")]
     [Fact]
     public void Criar_ComDadosValidos_ConservaDadosEEstadoAberto()
     {
@@ -24,14 +26,15 @@ public class LicitacaoTests
             DataCriacao,
             prazoSubmissao);
 
-        Assert.Equal(5L, licitacao.ArtigoId);
-        Assert.Equal(12.500m, licitacao.QuantidadePretendida);
-        Assert.Equal(7L, licitacao.CriadaPorId);
-        Assert.Equal(DataCriacao, licitacao.DataCriacao);
-        Assert.Equal(prazoSubmissao, licitacao.PrazoSubmissao);
-        Assert.Equal(EstadoLicitacao.Aberto, licitacao.Estado);
+        licitacao.ArtigoId.Should().Be(5L);
+        licitacao.QuantidadePretendida.Should().Be(12.500m);
+        licitacao.CriadaPorId.Should().Be(7L);
+        licitacao.DataCriacao.Should().Be(DataCriacao);
+        licitacao.PrazoSubmissao.Should().Be(prazoSubmissao);
+        licitacao.Estado.Should().Be(EstadoLicitacao.Aberto);
     }
 
+    [Trait("TestCase", "TC-UT-LIC-46007")]
     [Theory]
     [InlineData(0, 7)]
     [InlineData(-1, 7)]
@@ -41,16 +44,17 @@ public class LicitacaoTests
         long artigoId,
         long criadaPorId)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        FluentActions.Invoking(() =>
             Licitacao.Criar(
                 artigoId,
                 UnidadeMedida.Unidade,
                 1m,
                 criadaPorId,
                 DataCriacao,
-                DataCriacao.AddDays(1)));
+                DataCriacao.AddDays(1))).Should().ThrowExactly<ArgumentOutOfRangeException>();
     }
 
+    [Trait("TestCase", "TC-UT-LIC-46006")]
     [Theory]
     [InlineData(UnidadeMedida.Unidade, "0")]
     [InlineData(UnidadeMedida.Quilograma, "-0.001")]
@@ -67,16 +71,17 @@ public class LicitacaoTests
             valor,
             CultureInfo.InvariantCulture);
 
-        Assert.ThrowsAny<ArgumentException>(() =>
+        FluentActions.Invoking(() =>
             Licitacao.Criar(
                 5,
                 unidade,
                 quantidade,
                 7,
                 DataCriacao,
-                DataCriacao.AddDays(1)));
+                DataCriacao.AddDays(1))).Should().Throw<ArgumentException>();
     }
 
+    [Trait("TestCase", "TC-UT-LIC-46005")]
     [Theory]
     [InlineData(UnidadeMedida.Unidade, "1")]
     [InlineData(UnidadeMedida.Caixa, "1")]
@@ -100,22 +105,24 @@ public class LicitacaoTests
             DataCriacao,
             DataCriacao.AddDays(1));
 
-        Assert.Equal(quantidade, licitacao.QuantidadePretendida);
+        licitacao.QuantidadePretendida.Should().Be(quantidade);
     }
 
+    [Trait("TestCase", "TC-UT-LIC-46004")]
     [Fact]
     public void Criar_ComUnidadeInvalida_Rejeita()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        FluentActions.Invoking(() =>
             Licitacao.Criar(
                 5,
                 (UnidadeMedida)int.MaxValue,
                 1m,
                 7,
                 DataCriacao,
-                DataCriacao.AddDays(1)));
+                DataCriacao.AddDays(1))).Should().ThrowExactly<ArgumentOutOfRangeException>();
     }
 
+    [Trait("TestCase", "TC-UT-LIC-46003")]
     [Theory]
     [InlineData(-1)]
     [InlineData(0)]
@@ -125,16 +132,17 @@ public class LicitacaoTests
         var prazoSubmissao =
             DataCriacao.AddSeconds(diferencaSegundos);
 
-        Assert.Throws<ArgumentException>(() =>
+        FluentActions.Invoking(() =>
             Licitacao.Criar(
                 5,
                 UnidadeMedida.Unidade,
                 1m,
                 7,
                 DataCriacao,
-                prazoSubmissao));
+                prazoSubmissao)).Should().ThrowExactly<ArgumentException>();
     }
 
+    [Trait("TestCase", "TC-UT-LIC-46002")]
     [Fact]
     public void Criar_ComPrazoUmSegundoDepois_Aceita()
     {
@@ -148,9 +156,10 @@ public class LicitacaoTests
             DataCriacao,
             prazoSubmissao);
 
-        Assert.Equal(prazoSubmissao, licitacao.PrazoSubmissao);
+        licitacao.PrazoSubmissao.Should().Be(prazoSubmissao);
     }
 
+    [Trait("TestCase", "TC-UT-LIC-46001")]
     [Fact]
     public void Criar_ComInstantesNoutroOffset_ConservaEmUtc()
     {
@@ -168,14 +177,11 @@ public class LicitacaoTests
             dataComOffset,
             prazoComOffset);
 
-        Assert.Equal(DataCriacao, licitacao.DataCriacao);
-        Assert.Equal(
-            DataCriacao.AddHours(1),
-            licitacao.PrazoSubmissao);
-        Assert.Equal(TimeSpan.Zero, licitacao.DataCriacao.Offset);
-        Assert.Equal(TimeSpan.Zero, licitacao.PrazoSubmissao.Offset);
+        licitacao.DataCriacao.Should().Be(DataCriacao);
+        licitacao.PrazoSubmissao.Should().Be(DataCriacao.AddHours(1));
+        licitacao.DataCriacao.Offset.Should().Be(TimeSpan.Zero);
+        licitacao.PrazoSubmissao.Offset.Should().Be(TimeSpan.Zero);
     }
-
 
     private static Licitacao CriarValida(long id = 1L)
     {
@@ -203,11 +209,11 @@ public class LicitacaoTests
         licitacao.Encerrar(proposta, "Melhor proposta apresentada", 1, agora);
 
         // Assert
-        Assert.Equal(EstadoLicitacao.Encerrado, licitacao.Estado);
-        Assert.Equal(1, licitacao.EncerradaPorId);
-        Assert.Equal("Melhor proposta apresentada", licitacao.JustificacaoEncerramento);
-        Assert.Equal(proposta.Id, licitacao.PropostaSelecionadaId);
-        Assert.Equal(agora.ToUniversalTime(), licitacao.DataEncerramento);
+        licitacao.Estado.Should().Be(EstadoLicitacao.Encerrado);
+        licitacao.EncerradaPorId.Should().Be(1);
+        licitacao.JustificacaoEncerramento.Should().Be("Melhor proposta apresentada");
+        licitacao.PropostaSelecionadaId.Should().Be(proposta.Id);
+        licitacao.DataEncerramento.Should().Be(agora.ToUniversalTime());
     }
 
     [Fact]
@@ -222,11 +228,11 @@ public class LicitacaoTests
         licitacao.Encerrar(null, "Concurso deserto", 1, agora);
 
         // Assert
-        Assert.Equal(EstadoLicitacao.Encerrado, licitacao.Estado);
-        Assert.Equal(1, licitacao.EncerradaPorId);
-        Assert.Equal("Concurso deserto", licitacao.JustificacaoEncerramento);
-        Assert.Null(licitacao.PropostaSelecionadaId);
-        Assert.Equal(agora.ToUniversalTime(), licitacao.DataEncerramento);
+        licitacao.Estado.Should().Be(EstadoLicitacao.Encerrado);
+        licitacao.EncerradaPorId.Should().Be(1);
+        licitacao.JustificacaoEncerramento.Should().Be("Concurso deserto");
+        licitacao.PropostaSelecionadaId.Should().BeNull();
+        licitacao.DataEncerramento.Should().Be(agora.ToUniversalTime());
     }
 
     [Fact]
@@ -238,10 +244,10 @@ public class LicitacaoTests
         licitacao.Encerrar(null, "Primeiro encerramento", 1, DataCriacao.AddMinutes(10));
 
         // Act & Assert
-        var ex = Assert.Throws<DomainException>(() =>
-            licitacao.Encerrar(null, "Segundo encerramento", 1, DataCriacao.AddMinutes(15)));
+        var ex = FluentActions.Invoking(() =>
+            licitacao.Encerrar(null, "Segundo encerramento", 1, DataCriacao.AddMinutes(15))).Should().ThrowExactly<DomainException>().Which;
 
-        Assert.Equal("Apenas licitações abertas podem ser encerradas", ex.Message);
+        ex.Message.Should().Be("Apenas licitações abertas podem ser encerradas");
     }
 
     [Theory]
@@ -255,10 +261,10 @@ public class LicitacaoTests
         var licitacao = CriarValida();
 
         // Act & Assert
-        var ex = Assert.Throws<DomainException>(() =>
-            licitacao.Encerrar(null, justificacao!, 1, DataCriacao.AddMinutes(10)));
+        var ex = FluentActions.Invoking(() =>
+            licitacao.Encerrar(null, justificacao!, 1, DataCriacao.AddMinutes(10))).Should().ThrowExactly<DomainException>().Which;
 
-        Assert.Equal("Justificação inválida", ex.Message);
+        ex.Message.Should().Be("Justificação inválida");
     }
 
     [Fact]
@@ -275,10 +281,10 @@ public class LicitacaoTests
         var propostaOutra = licitacao2.ReceberProposta(10, 100m, 3, DataCriacao.AddMinutes(5));
 
         // Act & Assert
-        var ex = Assert.Throws<DomainException>(() =>
-            licitacao1.Encerrar(propostaOutra, "Justificacao valida", 1, DataCriacao.AddMinutes(10)));
+        var ex = FluentActions.Invoking(() =>
+            licitacao1.Encerrar(propostaOutra, "Justificacao valida", 1, DataCriacao.AddMinutes(10))).Should().ThrowExactly<DomainException>().Which;
 
-        Assert.Equal("A proposta não pertence a esta licitação", ex.Message);
+        ex.Message.Should().Be("A proposta não pertence a esta licitação");
     }
 
     [Fact]
@@ -290,10 +296,10 @@ public class LicitacaoTests
         var dataAnterior = DataCriacao.AddMinutes(-5);
 
         // Act & Assert
-        var ex = Assert.Throws<DomainException>(() =>
-            licitacao.Encerrar(null, "Justificacao", 1, dataAnterior));
+        var ex = FluentActions.Invoking(() =>
+            licitacao.Encerrar(null, "Justificacao", 1, dataAnterior)).Should().ThrowExactly<DomainException>().Which;
 
-        Assert.Equal("A data de encerramento não pode ser anterior à data de criação", ex.Message);
+        ex.Message.Should().Be("A data de encerramento não pode ser anterior à data de criação");
     }
 
     [Fact]
@@ -307,8 +313,8 @@ public class LicitacaoTests
         licitacao.Encerrar(null, "Encerrada no instante da criação", 1, DataCriacao);
 
         // Assert
-        Assert.Equal(EstadoLicitacao.Encerrado, licitacao.Estado);
-        Assert.Equal(DataCriacao, licitacao.DataEncerramento);
+        licitacao.Estado.Should().Be(EstadoLicitacao.Encerrado);
+        licitacao.DataEncerramento.Should().Be(DataCriacao);
     }
 
     [Fact]
@@ -323,6 +329,6 @@ public class LicitacaoTests
         var receber = () => licitacao.ReceberProposta(10, 100m, 3, DataCriacao.AddMinutes(20));
 
         // Assert
-        Assert.Throws<LicitacaoEncerradaException>(receber);
+        FluentActions.Invoking(receber).Should().ThrowExactly<LicitacaoEncerradaException>();
     }
 }

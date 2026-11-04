@@ -1,6 +1,7 @@
 using DockIn.Domain.Enums;
 using DockIn.Domain.Models;
 using Domain.Tests;
+using FluentAssertions;
 
 namespace DockIn.Domain.UnitTests.Models;
 
@@ -19,6 +20,7 @@ public class LoteTests
             null)
         .ComId(1);
 
+    [Trait("TestCase", "TC-UT-STK-46007")]
     [Fact]
     public void Criar_ComDadosValidos_GuardaArtigoArmazemEReferencia()
     {
@@ -28,12 +30,13 @@ public class LoteTests
             null,
             Hoje);
 
-        Assert.Equal(5, lote.ArtigoId);
-        Assert.Equal(1, lote.ArmazemId);
-        Assert.Equal("L-001", lote.Referencia);
-        Assert.Null(lote.Validade);
+        lote.ArtigoId.Should().Be(5);
+        lote.ArmazemId.Should().Be(1);
+        lote.Referencia.Should().Be("L-001");
+        lote.Validade.Should().BeNull();
     }
 
+    [Trait("TestCase", "TC-UT-STK-46006")]
     [Fact]
     public void Criar_ReferenciaComEspacos_GuardaSemEspacos()
     {
@@ -43,71 +46,77 @@ public class LoteTests
             null,
             Hoje);
 
-        Assert.Equal("L-001", lote.Referencia);
+        lote.Referencia.Should().Be("L-001");
     }
 
+    [Trait("TestCase", "TC-UT-STK-46005")]
     [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
     public void Criar_ReferenciaVazia_Recusa(string? referencia)
     {
-        Assert.Throws<ArgumentException>(() => Lote.Criar(_artigo,
+        FluentActions.Invoking(() => Lote.Criar(_artigo,
             _armazem,
             referencia!,
             null,
-            Hoje));
+            Hoje)).Should().ThrowExactly<ArgumentException>();
     }
 
+    [Trait("TestCase", "TC-UT-STK-46004")]
     [Fact]
     public void Criar_ArtigoInativo_Recusa()
     {
         _artigo.Desativar();
 
-        Assert.Throws<ArgumentException>(() => Lote.Criar(_artigo,
+        FluentActions.Invoking(() => Lote.Criar(_artigo,
             _armazem,
             "L-001",
             null,
-            Hoje));
+            Hoje)).Should().ThrowExactly<ArgumentException>();
     }
 
+    [Trait("TestCase", "TC-UT-STK-46003")]
     [Fact]
     public void Criar_ArmazemInativo_Recusa()
     {
         _armazem.Inativar();
 
-        Assert.Throws<ArgumentException>(() => Lote.Criar(_artigo,
+        FluentActions.Invoking(() => Lote.Criar(_artigo,
             _armazem,
             "L-001",
             null,
-            Hoje));
+            Hoje)).Should().ThrowExactly<ArgumentException>();
     }
 
+    [Trait("TestCase", "TC-UT-STK-46002")]
     [Theory]
-    [InlineData(-1, false)]
-    [InlineData(0, true)]
-    [InlineData(1, true)]
-    public void Criar_ValidadeNaFronteiraDeHoje(int diasRelativosAHoje, bool aceita)
+    [InlineData(0)]
+    [InlineData(1)]
+    public void Criar_ComValidadeHojeOuAmanha_Aceita(int diasRelativosAHoje)
     {
         var validade = Hoje.AddDays(diasRelativosAHoje);
 
-        if (aceita)
-        {
-            var lote = Lote.Criar(_artigo,
-                _armazem,
-                "L-001",
-                validade,
-                Hoje);
+        var lote = Lote.Criar(_artigo,
+            _armazem,
+            "L-001",
+            validade,
+            Hoje);
 
-            Assert.Equal(validade, lote.Validade);
-        }
-        else
-        {
-            Assert.Throws<ArgumentException>(() => Lote.Criar(_artigo,
-                _armazem,
-                "L-001",
-                validade,
-                Hoje));
-        }
+        lote.Validade.Should().Be(validade);
+    }
+
+    [Trait("TestCase", "TC-UT-STK-46001")]
+    [Theory]
+    [InlineData(-1)]
+    public void Criar_ComValidadeOntem_Recusa(int diasRelativosAHoje)
+    {
+        var validade = Hoje.AddDays(diasRelativosAHoje);
+
+        FluentActions.Invoking(() => Lote.Criar(_artigo,
+            _armazem,
+            "L-001",
+            validade,
+            Hoje)).Should().ThrowExactly<ArgumentException>();
     }
 }

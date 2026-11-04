@@ -52,7 +52,7 @@ public sealed class LicitacoesAbertasControllerTests : IDisposable
     {
         // Arrange
         var esperado = new Pagina<LicitacaoPublica>(
-            new[] { CriarResultado() }, 1, 30, "1");
+            new[] { CriarResultado() }, 1, 30, 1);
 
         _service
             .Setup(s => s.ConsultarAbertasAsync(1, 30))

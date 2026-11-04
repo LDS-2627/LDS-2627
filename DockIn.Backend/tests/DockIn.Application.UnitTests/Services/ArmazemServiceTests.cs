@@ -3,14 +3,16 @@ using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Service;
 using DockIn.Domain.Models;
+using FluentAssertions;
 using Moq;
 
 namespace DockIn.Application.UnitTests.Services;
 
 public sealed class ArmazemServiceTests
 {
+    [Trait("TestCase", "TC-UT-ARM-46046")]
     [Fact]
-    public async Task CriarAsync_DevePersistirAntesDeDevolverResposta()
+    public async Task CriarAsync_ComPedidoValido_PersisteAntesDeDevolverResposta()
     {
         var repository = new Mock<IArmazemRepository>(
             MockBehavior.Strict);
@@ -32,13 +34,13 @@ public sealed class ArmazemServiceTests
                 "  Armazém Norte  ",
                 "  Material de manutenção  "));
 
-        Assert.False(tarefa.IsCompleted);
+        tarefa.IsCompleted.Should().BeFalse();
 
-        var entidade = Assert.IsType<Armazem>(entidadeRecebida);
+        var entidade = entidadeRecebida.Should().BeOfType<Armazem>().Which;
 
-        Assert.Equal("Armazém Norte", entidade.Nome);
-        Assert.Equal("Material de manutenção", entidade.Descricao);
-        Assert.True(entidade.Ativo);
+        entidade.Nome.Should().Be("Armazém Norte");
+        entidade.Descricao.Should().Be("Material de manutenção");
+        entidade.Ativo.Should().BeTrue();
 
         var propriedadeId = typeof(Armazem).GetProperty(
             nameof(Armazem.Id))
@@ -50,10 +52,10 @@ public sealed class ArmazemServiceTests
 
         var resultado = await tarefa;
 
-        Assert.Equal("42", resultado.Id);
-        Assert.Equal("Armazém Norte", resultado.Nome);
-        Assert.Equal("Material de manutenção", resultado.Descricao);
-        Assert.True(resultado.Ativo);
+        resultado.Id.Should().Be("42");
+        resultado.Nome.Should().Be("Armazém Norte");
+        resultado.Descricao.Should().Be("Material de manutenção");
+        resultado.Ativo.Should().BeTrue();
 
         repository.Verify(
             r => r.AdicionarAsync(entidade),
@@ -62,6 +64,7 @@ public sealed class ArmazemServiceTests
         repository.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46045")]
     [Theory]
     [InlineData(null, null, "nome")]
     [InlineData("", null, "nome")]
@@ -79,15 +82,15 @@ public sealed class ArmazemServiceTests
         var service = new ArmazemService(repository.Object);
         var dto = new CriarArmazemDto(nome, descricao);
 
-        var erro = await Assert.ThrowsAsync<ErroAplicacaoException>(
-            () => service.CriarAsync(dto));
+        var erro = (await FluentActions.Awaiting(() => service.CriarAsync(dto)).Should().ThrowExactlyAsync<ErroAplicacaoException>()).Which;
 
-        Assert.Equal(TipoErroAplicacao.Validacao, erro.Tipo);
-        Assert.Equal(campoEsperado, erro.Campo);
+        erro.Tipo.Should().Be(TipoErroAplicacao.Validacao);
+        erro.Campo.Should().Be(campoEsperado);
 
         repository.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46044")]
     [Fact]
     public async Task CriarAsync_ComErroDeArgumentoNoRepositorio_DevePropagarFalha()
     {
@@ -103,11 +106,10 @@ public sealed class ArmazemServiceTests
 
         var service = new ArmazemService(repository.Object);
 
-        var erro = await Assert.ThrowsAsync<ArgumentException>(
-            () => service.CriarAsync(
-                new CriarArmazemDto("Armazém Norte", null)));
+        var erro = (await FluentActions.Awaiting(() => service.CriarAsync(
+                new CriarArmazemDto("Armazém Norte", null))).Should().ThrowExactlyAsync<ArgumentException>()).Which;
 
-        Assert.Same(falha, erro);
+        erro.Should().BeSameAs(falha);
 
         repository.Verify(
             r => r.AdicionarAsync(It.IsAny<Armazem>()),
@@ -116,6 +118,7 @@ public sealed class ArmazemServiceTests
         repository.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46043")]
     [Fact]
     public async Task CriarAsync_ComDtoNulo_NaoDevePersistir()
     {
@@ -124,13 +127,13 @@ public sealed class ArmazemServiceTests
 
         var service = new ArmazemService(repository.Object);
 
-        var erro = await Assert.ThrowsAsync<ArgumentNullException>(
-            () => service.CriarAsync(null));
+        var erro = (await FluentActions.Awaiting(() => service.CriarAsync(null)).Should().ThrowExactlyAsync<ArgumentNullException>()).Which;
 
-        Assert.Equal("dto", erro.ParamName);
+        erro.ParamName.Should().Be("dto");
         repository.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46042")]
     [Fact]
     public async Task CriarAsync_ComFalhaDePersistencia_DevePropagarFalha()
     {
@@ -146,11 +149,10 @@ public sealed class ArmazemServiceTests
 
         var service = new ArmazemService(repository.Object);
 
-        var erro = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => service.CriarAsync(
-                new CriarArmazemDto("Armazém Norte", null)));
+        var erro = (await FluentActions.Awaiting(() => service.CriarAsync(
+                new CriarArmazemDto("Armazém Norte", null))).Should().ThrowExactlyAsync<InvalidOperationException>()).Which;
 
-        Assert.Same(falha, erro);
+        erro.Should().BeSameAs(falha);
 
         repository.Verify(
             r => r.AdicionarAsync(It.IsAny<Armazem>()),
@@ -159,11 +161,9 @@ public sealed class ArmazemServiceTests
         repository.VerifyNoOtherCalls();
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task ObterPorIdAsync_ComRegisto_DeveDevolverDados(
-        bool ativo)
+    [Trait("TestCase", "TC-UT-ARM-46041")]
+    [Fact]
+    public async Task ObterPorIdAsync_ComRegistoAtivo_DevolveDados()
     {
         var armazem = Armazem.Criar(
             "Armazém Norte",
@@ -176,10 +176,46 @@ public sealed class ArmazemServiceTests
 
         propriedadeId.SetValue(armazem, 42L);
 
-        if (!ativo)
-        {
-            armazem.Inativar();
-        }
+        var repository = new Mock<IArmazemRepository>(
+            MockBehavior.Strict);
+
+        repository
+            .Setup(r => r.ObterPorIdAsync(42L))
+            .ReturnsAsync(armazem);
+
+        var service = new ArmazemService(repository.Object);
+
+        var resultado = await service.ObterPorIdAsync(42L);
+
+        resultado.Id.Should().Be("42");
+        resultado.Nome.Should().Be("Armazém Norte");
+        resultado.Descricao.Should().Be("Material de manutenção");
+        resultado.Ativo.Should().Be(true);
+        armazem.Ativo.Should().Be(true);
+
+        repository.Verify(
+            r => r.ObterPorIdAsync(42L),
+            Times.Once);
+
+        repository.VerifyNoOtherCalls();
+    }
+
+    [Trait("TestCase", "TC-UT-ARM-46040")]
+    [Fact]
+    public async Task ObterPorIdAsync_ComRegistoInativo_DevolveDados()
+    {
+        var armazem = Armazem.Criar(
+            "Armazém Norte",
+            "Material de manutenção");
+
+        var propriedadeId = typeof(Armazem).GetProperty(
+            nameof(Armazem.Id))
+            ?? throw new InvalidOperationException(
+                "A propriedade Id de Armazem não foi encontrada.");
+
+        propriedadeId.SetValue(armazem, 42L);
+
+        armazem.Inativar();
 
         var repository = new Mock<IArmazemRepository>(
             MockBehavior.Strict);
@@ -192,11 +228,11 @@ public sealed class ArmazemServiceTests
 
         var resultado = await service.ObterPorIdAsync(42L);
 
-        Assert.Equal("42", resultado.Id);
-        Assert.Equal("Armazém Norte", resultado.Nome);
-        Assert.Equal("Material de manutenção", resultado.Descricao);
-        Assert.Equal(ativo, resultado.Ativo);
-        Assert.Equal(ativo, armazem.Ativo);
+        resultado.Id.Should().Be("42");
+        resultado.Nome.Should().Be("Armazém Norte");
+        resultado.Descricao.Should().Be("Material de manutenção");
+        resultado.Ativo.Should().Be(false);
+        armazem.Ativo.Should().Be(false);
 
         repository.Verify(
             r => r.ObterPorIdAsync(42L),
@@ -205,6 +241,7 @@ public sealed class ArmazemServiceTests
         repository.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46039")]
     [Theory]
     [InlineData(0L)]
     [InlineData(-1L)]
@@ -216,14 +253,14 @@ public sealed class ArmazemServiceTests
 
         var service = new ArmazemService(repository.Object);
 
-        var erro = await Assert.ThrowsAsync<ErroAplicacaoException>(
-            () => service.ObterPorIdAsync(id));
+        var erro = (await FluentActions.Awaiting(() => service.ObterPorIdAsync(id)).Should().ThrowExactlyAsync<ErroAplicacaoException>()).Which;
 
-        Assert.Equal(TipoErroAplicacao.PedidoInvalido, erro.Tipo);
-        Assert.Equal("id", erro.Campo);
+        erro.Tipo.Should().Be(TipoErroAplicacao.PedidoInvalido);
+        erro.Campo.Should().Be("id");
         repository.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46038")]
     [Fact]
     public async Task ObterPorIdAsync_SemRegisto_DeveSinalizarAusencia()
     {
@@ -236,11 +273,10 @@ public sealed class ArmazemServiceTests
 
         var service = new ArmazemService(repository.Object);
 
-        var erro = await Assert.ThrowsAsync<ErroAplicacaoException>(
-            () => service.ObterPorIdAsync(42L));
+        var erro = (await FluentActions.Awaiting(() => service.ObterPorIdAsync(42L)).Should().ThrowExactlyAsync<ErroAplicacaoException>()).Which;
 
-        Assert.Equal(TipoErroAplicacao.NaoEncontrado, erro.Tipo);
-        Assert.Null(erro.Campo);
+        erro.Tipo.Should().Be(TipoErroAplicacao.NaoEncontrado);
+        erro.Campo.Should().BeNull();
 
         repository.Verify(
             r => r.ObterPorIdAsync(42L),
@@ -249,6 +285,7 @@ public sealed class ArmazemServiceTests
         repository.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46037")]
     [Fact]
     public async Task ObterPorIdAsync_ComFalhaTecnica_DevePropagarFalha()
     {
@@ -264,10 +301,9 @@ public sealed class ArmazemServiceTests
 
         var service = new ArmazemService(repository.Object);
 
-        var erro = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => service.ObterPorIdAsync(42L));
+        var erro = (await FluentActions.Awaiting(() => service.ObterPorIdAsync(42L)).Should().ThrowExactlyAsync<InvalidOperationException>()).Which;
 
-        Assert.Same(falha, erro);
+        erro.Should().BeSameAs(falha);
 
         repository.Verify(
             r => r.ObterPorIdAsync(42L),
@@ -276,6 +312,7 @@ public sealed class ArmazemServiceTests
         repository.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46036")]
     [Theory]
     [InlineData(0, 30, "numeroPagina")]
     [InlineData(-1, 30, "numeroPagina")]
@@ -298,30 +335,21 @@ public sealed class ArmazemServiceTests
             TamanhoPagina = tamanhoPagina
         };
 
-        var erro = await Assert.ThrowsAsync<ErroAplicacaoException>(
-            () => service.ListarAsync(filtro));
+        var erro = (await FluentActions.Awaiting(() => service.ListarAsync(filtro)).Should().ThrowExactlyAsync<ErroAplicacaoException>()).Which;
 
-        Assert.Equal(TipoErroAplicacao.PedidoInvalido, erro.Tipo);
-        Assert.Equal(campoEsperado, erro.Campo);
+        erro.Tipo.Should().Be(TipoErroAplicacao.PedidoInvalido);
+        erro.Campo.Should().Be(campoEsperado);
 
         repository.VerifyNoOtherCalls();
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task ListarAsync_DeveEncaminharFiltrosEManterTotal(
-        bool? ativo)
+    [Trait("TestCase", "TC-UT-ARM-46035")]
+    [Fact]
+    public async Task ListarAsync_SemFiltroDeEstado_EncaminhaFiltrosEConservaTotal()
     {
         var armazem = Armazem.Criar(
             "Armazém Norte",
             "Material de manutenção");
-
-        if (ativo == false)
-        {
-            armazem.Inativar();
-        }
 
         IEnumerable<Armazem> entidades = new[] { armazem };
 
@@ -329,7 +357,7 @@ public sealed class ArmazemServiceTests
             MockBehavior.Strict);
 
         repository
-            .Setup(r => r.ListarAsync(2, 30, "Norte", ativo))
+            .Setup(r => r.ListarAsync(2, 30, "Norte", null))
             .ReturnsAsync((entidades, 65L));
 
         var service = new ArmazemService(repository.Object);
@@ -339,36 +367,135 @@ public sealed class ArmazemServiceTests
             NumeroPagina = 2,
             TamanhoPagina = 30,
             Pesquisa = "  Norte  ",
-            Ativo = ativo
+            Ativo = null
         };
 
         var resultado = await service.ListarAsync(filtro);
 
-        Assert.Equal(2, resultado.NumeroPagina);
-        Assert.Equal(30, resultado.TamanhoPagina);
-        Assert.Equal("65", resultado.Total);
+        resultado.NumeroPagina.Should().Be(2);
+        resultado.TamanhoPagina.Should().Be(30);
+        resultado.Total.Should().Be(65L);
 
-        var item = Assert.Single(resultado.Itens);
+        var item = resultado.Itens.Should().ContainSingle().Which;
 
-        Assert.Equal("Armazém Norte", item.Nome);
-        Assert.Equal("Material de manutenção", item.Descricao);
-        Assert.Equal(armazem.Ativo, item.Ativo);
+        item.Nome.Should().Be("Armazém Norte");
+        item.Descricao.Should().Be("Material de manutenção");
+        item.Ativo.Should().Be(armazem.Ativo);
 
-        Assert.Equal("  Norte  ", filtro.Pesquisa);
+        filtro.Pesquisa.Should().Be("  Norte  ");
 
         repository.Verify(
-            r => r.ListarAsync(2, 30, "Norte", ativo),
+            r => r.ListarAsync(2, 30, "Norte", null),
             Times.Once);
 
         repository.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46034")]
+    [Fact]
+    public async Task ListarAsync_ComFiltroAtivo_EncaminhaFiltrosEConservaTotal()
+    {
+        var armazem = Armazem.Criar(
+            "Armazém Norte",
+            "Material de manutenção");
+
+        IEnumerable<Armazem> entidades = new[] { armazem };
+
+        var repository = new Mock<IArmazemRepository>(
+            MockBehavior.Strict);
+
+        repository
+            .Setup(r => r.ListarAsync(2, 30, "Norte", true))
+            .ReturnsAsync((entidades, 65L));
+
+        var service = new ArmazemService(repository.Object);
+
+        var filtro = new FiltroArmazensDto
+        {
+            NumeroPagina = 2,
+            TamanhoPagina = 30,
+            Pesquisa = "  Norte  ",
+            Ativo = true
+        };
+
+        var resultado = await service.ListarAsync(filtro);
+
+        resultado.NumeroPagina.Should().Be(2);
+        resultado.TamanhoPagina.Should().Be(30);
+        resultado.Total.Should().Be(65L);
+
+        var item = resultado.Itens.Should().ContainSingle().Which;
+
+        item.Nome.Should().Be("Armazém Norte");
+        item.Descricao.Should().Be("Material de manutenção");
+        item.Ativo.Should().Be(armazem.Ativo);
+
+        filtro.Pesquisa.Should().Be("  Norte  ");
+
+        repository.Verify(
+            r => r.ListarAsync(2, 30, "Norte", true),
+            Times.Once);
+
+        repository.VerifyNoOtherCalls();
+    }
+
+    [Trait("TestCase", "TC-UT-ARM-46033")]
+    [Fact]
+    public async Task ListarAsync_ComFiltroInativo_EncaminhaFiltrosEConservaTotal()
+    {
+        var armazem = Armazem.Criar(
+            "Armazém Norte",
+            "Material de manutenção");
+
+        armazem.Inativar();
+
+        IEnumerable<Armazem> entidades = new[] { armazem };
+
+        var repository = new Mock<IArmazemRepository>(
+            MockBehavior.Strict);
+
+        repository
+            .Setup(r => r.ListarAsync(2, 30, "Norte", false))
+            .ReturnsAsync((entidades, 65L));
+
+        var service = new ArmazemService(repository.Object);
+
+        var filtro = new FiltroArmazensDto
+        {
+            NumeroPagina = 2,
+            TamanhoPagina = 30,
+            Pesquisa = "  Norte  ",
+            Ativo = false
+        };
+
+        var resultado = await service.ListarAsync(filtro);
+
+        resultado.NumeroPagina.Should().Be(2);
+        resultado.TamanhoPagina.Should().Be(30);
+        resultado.Total.Should().Be(65L);
+
+        var item = resultado.Itens.Should().ContainSingle().Which;
+
+        item.Nome.Should().Be("Armazém Norte");
+        item.Descricao.Should().Be("Material de manutenção");
+        item.Ativo.Should().Be(armazem.Ativo);
+
+        filtro.Pesquisa.Should().Be("  Norte  ");
+
+        repository.Verify(
+            r => r.ListarAsync(2, 30, "Norte", false),
+            Times.Once);
+
+        repository.VerifyNoOtherCalls();
+    }
+
+    [Trait("TestCase", "TC-UT-ARM-46032")]
     [Theory]
-    [InlineData(0L, "0")]
-    [InlineData(65L, "65")]
+    [InlineData(0L, 0L)]
+    [InlineData(65L, 65L)]
     public async Task ListarAsync_ComPaginaVazia_DevePreservarTotal(
         long total,
-        string totalEsperado)
+        long totalEsperado)
     {
         IEnumerable<Armazem> entidades = Array.Empty<Armazem>();
 
@@ -389,10 +516,10 @@ public sealed class ArmazemServiceTests
 
         var resultado = await service.ListarAsync(filtro);
 
-        Assert.Empty(resultado.Itens);
-        Assert.Equal(totalEsperado, resultado.Total);
-        Assert.Equal(4, resultado.NumeroPagina);
-        Assert.Equal(30, resultado.TamanhoPagina);
+        resultado.Itens.Should().BeEmpty();
+        resultado.Total.Should().Be(totalEsperado);
+        resultado.NumeroPagina.Should().Be(4);
+        resultado.TamanhoPagina.Should().Be(30);
 
         repository.Verify(
             r => r.ListarAsync(4, 30, null, null),
@@ -401,6 +528,7 @@ public sealed class ArmazemServiceTests
         repository.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46031")]
     [Fact]
     public async Task ListarAsync_ComFiltroInicial_DeveUsarValoresPadrao()
     {
@@ -418,10 +546,10 @@ public sealed class ArmazemServiceTests
         var resultado = await service.ListarAsync(
             new FiltroArmazensDto());
 
-        Assert.Equal(1, resultado.NumeroPagina);
-        Assert.Equal(30, resultado.TamanhoPagina);
-        Assert.Equal("0", resultado.Total);
-        Assert.Empty(resultado.Itens);
+        resultado.NumeroPagina.Should().Be(1);
+        resultado.TamanhoPagina.Should().Be(30);
+        resultado.Total.Should().Be(0L);
+        resultado.Itens.Should().BeEmpty();
 
         repository.Verify(
             r => r.ListarAsync(1, 30, null, null),
@@ -430,13 +558,10 @@ public sealed class ArmazemServiceTests
         repository.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46030")]
     [Theory]
-    [InlineData(true, "  Nova descrição  ", "Nova descrição")]
-    [InlineData(false, null, null)]
-    public async Task AtualizarAsync_DevePreservarIdentidadeEEstado(
-        bool ativo,
-        string? descricao,
-        string? descricaoEsperada)
+    [InlineData("  Nova descrição  ", "Nova descrição")]
+    public async Task AtualizarAsync_ComArmazemAtivo_PreservaIdentidadeEEstado(string? descricao, string? descricaoEsperada)
     {
         var armazem = Armazem.Criar(
             "Armazém Norte",
@@ -449,11 +574,6 @@ public sealed class ArmazemServiceTests
 
         propriedadeId.SetValue(armazem, 42L);
 
-        if (!ativo)
-        {
-            armazem.Inativar();
-        }
-
         var repository = new Mock<IArmazemRepository>(
             MockBehavior.Strict);
 
@@ -465,10 +585,10 @@ public sealed class ArmazemServiceTests
             .Setup(r => r.AtualizarAsync(armazem))
             .Callback<Armazem>(entidade =>
             {
-                Assert.Equal("Armazém Sul", entidade.Nome);
-                Assert.Equal(descricaoEsperada, entidade.Descricao);
-                Assert.Equal(ativo, entidade.Ativo);
-                Assert.Equal(42L, entidade.Id);
+                entidade.Nome.Should().Be("Armazém Sul");
+                entidade.Descricao.Should().Be(descricaoEsperada);
+                entidade.Ativo.Should().Be(true);
+                entidade.Id.Should().Be(42L);
             })
             .Returns(Task.CompletedTask);
 
@@ -478,10 +598,10 @@ public sealed class ArmazemServiceTests
             42L,
             new AtualizarArmazemDto("  Armazém Sul  ", descricao));
 
-        Assert.Equal("42", resultado.Id);
-        Assert.Equal("Armazém Sul", resultado.Nome);
-        Assert.Equal(descricaoEsperada, resultado.Descricao);
-        Assert.Equal(ativo, resultado.Ativo);
+        resultado.Id.Should().Be("42");
+        resultado.Nome.Should().Be("Armazém Sul");
+        resultado.Descricao.Should().Be(descricaoEsperada);
+        resultado.Ativo.Should().Be(true);
 
         repository.Verify(
             r => r.ObterPorIdAsync(42L),
@@ -494,6 +614,65 @@ public sealed class ArmazemServiceTests
         repository.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46029")]
+    [Theory]
+    [InlineData(null, null)]
+    public async Task AtualizarAsync_ComArmazemInativo_PreservaIdentidadeEEstado(string? descricao, string? descricaoEsperada)
+    {
+        var armazem = Armazem.Criar(
+            "Armazém Norte",
+            "Descrição inicial");
+
+        var propriedadeId = typeof(Armazem).GetProperty(
+            nameof(Armazem.Id))
+            ?? throw new InvalidOperationException(
+                "A propriedade Id de Armazem não foi encontrada.");
+
+        propriedadeId.SetValue(armazem, 42L);
+
+        armazem.Inativar();
+
+        var repository = new Mock<IArmazemRepository>(
+            MockBehavior.Strict);
+
+        repository
+            .Setup(r => r.ObterPorIdAsync(42L))
+            .ReturnsAsync(armazem);
+
+        repository
+            .Setup(r => r.AtualizarAsync(armazem))
+            .Callback<Armazem>(entidade =>
+            {
+                entidade.Nome.Should().Be("Armazém Sul");
+                entidade.Descricao.Should().Be(descricaoEsperada);
+                entidade.Ativo.Should().Be(false);
+                entidade.Id.Should().Be(42L);
+            })
+            .Returns(Task.CompletedTask);
+
+        var service = new ArmazemService(repository.Object);
+
+        var resultado = await service.AtualizarAsync(
+            42L,
+            new AtualizarArmazemDto("  Armazém Sul  ", descricao));
+
+        resultado.Id.Should().Be("42");
+        resultado.Nome.Should().Be("Armazém Sul");
+        resultado.Descricao.Should().Be(descricaoEsperada);
+        resultado.Ativo.Should().Be(false);
+
+        repository.Verify(
+            r => r.ObterPorIdAsync(42L),
+            Times.Once);
+
+        repository.Verify(
+            r => r.AtualizarAsync(armazem),
+            Times.Once);
+
+        repository.VerifyNoOtherCalls();
+    }
+
+    [Trait("TestCase", "TC-UT-ARM-46028")]
     [Theory]
     [InlineData(null, null, "nome")]
     [InlineData("", null, "nome")]
@@ -510,17 +689,17 @@ public sealed class ArmazemServiceTests
 
         var service = new ArmazemService(repository.Object);
 
-        var erro = await Assert.ThrowsAsync<ErroAplicacaoException>(
-            () => service.AtualizarAsync(
+        var erro = (await FluentActions.Awaiting(() => service.AtualizarAsync(
                 42L,
-                new AtualizarArmazemDto(nome, descricao)));
+                new AtualizarArmazemDto(nome, descricao))).Should().ThrowExactlyAsync<ErroAplicacaoException>()).Which;
 
-        Assert.Equal(TipoErroAplicacao.Validacao, erro.Tipo);
-        Assert.Equal(campoEsperado, erro.Campo);
+        erro.Tipo.Should().Be(TipoErroAplicacao.Validacao);
+        erro.Campo.Should().Be(campoEsperado);
 
         repository.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46027")]
     [Theory]
     [InlineData(0L)]
     [InlineData(-1L)]
@@ -532,16 +711,16 @@ public sealed class ArmazemServiceTests
 
         var service = new ArmazemService(repository.Object);
 
-        var erro = await Assert.ThrowsAsync<ErroAplicacaoException>(
-            () => service.AtualizarAsync(
+        var erro = (await FluentActions.Awaiting(() => service.AtualizarAsync(
                 id,
-                new AtualizarArmazemDto("Armazém Sul", null)));
+                new AtualizarArmazemDto("Armazém Sul", null))).Should().ThrowExactlyAsync<ErroAplicacaoException>()).Which;
 
-        Assert.Equal(TipoErroAplicacao.PedidoInvalido, erro.Tipo);
-        Assert.Equal("id", erro.Campo);
+        erro.Tipo.Should().Be(TipoErroAplicacao.PedidoInvalido);
+        erro.Campo.Should().Be("id");
         repository.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46026")]
     [Fact]
     public async Task AtualizarAsync_SemRegisto_NaoDeveGuardar()
     {
@@ -554,13 +733,12 @@ public sealed class ArmazemServiceTests
 
         var service = new ArmazemService(repository.Object);
 
-        var erro = await Assert.ThrowsAsync<ErroAplicacaoException>(
-            () => service.AtualizarAsync(
+        var erro = (await FluentActions.Awaiting(() => service.AtualizarAsync(
                 42L,
-                new AtualizarArmazemDto("Armazém Sul", null)));
+                new AtualizarArmazemDto("Armazém Sul", null))).Should().ThrowExactlyAsync<ErroAplicacaoException>()).Which;
 
-        Assert.Equal(TipoErroAplicacao.NaoEncontrado, erro.Tipo);
-        Assert.Null(erro.Campo);
+        erro.Tipo.Should().Be(TipoErroAplicacao.NaoEncontrado);
+        erro.Campo.Should().BeNull();
 
         repository.Verify(
             r => r.ObterPorIdAsync(42L),
@@ -569,6 +747,7 @@ public sealed class ArmazemServiceTests
         repository.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46025")]
     [Fact]
     public async Task AtualizarAsync_ComFalhaAoGuardar_DevePropagarFalha()
     {
@@ -590,12 +769,11 @@ public sealed class ArmazemServiceTests
 
         var service = new ArmazemService(repository.Object);
 
-        var erro = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => service.AtualizarAsync(
+        var erro = (await FluentActions.Awaiting(() => service.AtualizarAsync(
                 42L,
-                new AtualizarArmazemDto("Armazém Sul", null)));
+                new AtualizarArmazemDto("Armazém Sul", null))).Should().ThrowExactlyAsync<InvalidOperationException>()).Which;
 
-        Assert.Same(falha, erro);
+        erro.Should().BeSameAs(falha);
 
         repository.Verify(
             r => r.ObterPorIdAsync(42L),
@@ -608,14 +786,11 @@ public sealed class ArmazemServiceTests
         repository.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46024")]
     [Theory]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    [InlineData(true, true)]
-    [InlineData(false, false)]
-    public async Task AlterarEstadoAsync_DeveAplicarEstadoSolicitado(
-        bool estadoInicial,
-        bool estadoSolicitado)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AlterarEstadoAsync_ComArmazemInicialmenteAtivo_AplicaEstadoSolicitado(bool estadoSolicitado)
     {
         var armazem = Armazem.Criar(
             "Armazém Norte",
@@ -628,11 +803,6 @@ public sealed class ArmazemServiceTests
 
         propriedadeId.SetValue(armazem, 42L);
 
-        if (!estadoInicial)
-        {
-            armazem.Inativar();
-        }
-
         var repository = new Mock<IArmazemRepository>(
             MockBehavior.Strict);
 
@@ -644,12 +814,10 @@ public sealed class ArmazemServiceTests
             .Setup(r => r.AtualizarAsync(armazem))
             .Callback<Armazem>(entidade =>
             {
-                Assert.Equal(estadoSolicitado, entidade.Ativo);
-                Assert.Equal(42L, entidade.Id);
-                Assert.Equal("Armazém Norte", entidade.Nome);
-                Assert.Equal(
-                    "Material de manutenção",
-                    entidade.Descricao);
+                entidade.Ativo.Should().Be(estadoSolicitado);
+                entidade.Id.Should().Be(42L);
+                entidade.Nome.Should().Be("Armazém Norte");
+                entidade.Descricao.Should().Be("Material de manutenção");
             })
             .Returns(Task.CompletedTask);
 
@@ -660,10 +828,10 @@ public sealed class ArmazemServiceTests
             42L,
             new AlterarEstadoArmazemDto(estadoSolicitado));
 
-        Assert.Equal(estadoSolicitado, resultado.Ativo);
-        Assert.Equal("42", resultado.Id);
-        Assert.Equal("Armazém Norte", resultado.Nome);
-        Assert.Equal("Material de manutenção", resultado.Descricao);
+        resultado.Ativo.Should().Be(estadoSolicitado);
+        resultado.Id.Should().Be("42");
+        resultado.Nome.Should().Be("Armazém Norte");
+        resultado.Descricao.Should().Be("Material de manutenção");
 
         repository.Verify(
             r => r.ObterPorIdAsync(42L),
@@ -676,6 +844,67 @@ public sealed class ArmazemServiceTests
         repository.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46023")]
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AlterarEstadoAsync_ComArmazemInicialmenteInativo_AplicaEstadoSolicitado(bool estadoSolicitado)
+    {
+        var armazem = Armazem.Criar(
+            "Armazém Norte",
+            "Material de manutenção");
+
+        var propriedadeId = typeof(Armazem).GetProperty(
+            nameof(Armazem.Id))
+            ?? throw new InvalidOperationException(
+                "A propriedade Id de Armazem não foi encontrada.");
+
+        propriedadeId.SetValue(armazem, 42L);
+
+        armazem.Inativar();
+
+        var repository = new Mock<IArmazemRepository>(
+            MockBehavior.Strict);
+
+        repository
+            .Setup(r => r.ObterPorIdAsync(42L))
+            .ReturnsAsync(armazem);
+
+        repository
+            .Setup(r => r.AtualizarAsync(armazem))
+            .Callback<Armazem>(entidade =>
+            {
+                entidade.Ativo.Should().Be(estadoSolicitado);
+                entidade.Id.Should().Be(42L);
+                entidade.Nome.Should().Be("Armazém Norte");
+                entidade.Descricao.Should().Be("Material de manutenção");
+            })
+            .Returns(Task.CompletedTask);
+
+        IArmazemService service =
+            new ArmazemService(repository.Object);
+
+        var resultado = await service.AlterarEstadoAsync(
+            42L,
+            new AlterarEstadoArmazemDto(estadoSolicitado));
+
+        resultado.Ativo.Should().Be(estadoSolicitado);
+        resultado.Id.Should().Be("42");
+        resultado.Nome.Should().Be("Armazém Norte");
+        resultado.Descricao.Should().Be("Material de manutenção");
+
+        repository.Verify(
+            r => r.ObterPorIdAsync(42L),
+            Times.Once);
+
+        repository.Verify(
+            r => r.AtualizarAsync(armazem),
+            Times.Once);
+
+        repository.VerifyNoOtherCalls();
+    }
+
+    [Trait("TestCase", "TC-UT-ARM-46022")]
     [Fact]
     public async Task AlterarEstadoAsync_SemEstado_NaoDeveConsultar()
     {
@@ -684,17 +913,17 @@ public sealed class ArmazemServiceTests
 
         var service = new ArmazemService(repository.Object);
 
-        var erro = await Assert.ThrowsAsync<ErroAplicacaoException>(
-            () => service.AlterarEstadoAsync(
+        var erro = (await FluentActions.Awaiting(() => service.AlterarEstadoAsync(
                 42L,
-                new AlterarEstadoArmazemDto(null)));
+                new AlterarEstadoArmazemDto(null))).Should().ThrowExactlyAsync<ErroAplicacaoException>()).Which;
 
-        Assert.Equal(TipoErroAplicacao.PedidoInvalido, erro.Tipo);
-        Assert.Equal("ativo", erro.Campo);
+        erro.Tipo.Should().Be(TipoErroAplicacao.PedidoInvalido);
+        erro.Campo.Should().Be("ativo");
 
         repository.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46021")]
     [Theory]
     [InlineData(0L)]
     [InlineData(-1L)]
@@ -706,16 +935,16 @@ public sealed class ArmazemServiceTests
 
         var service = new ArmazemService(repository.Object);
 
-        var erro = await Assert.ThrowsAsync<ErroAplicacaoException>(
-            () => service.AlterarEstadoAsync(
+        var erro = (await FluentActions.Awaiting(() => service.AlterarEstadoAsync(
                 id,
-                new AlterarEstadoArmazemDto(false)));
+                new AlterarEstadoArmazemDto(false))).Should().ThrowExactlyAsync<ErroAplicacaoException>()).Which;
 
-        Assert.Equal(TipoErroAplicacao.PedidoInvalido, erro.Tipo);
-        Assert.Equal("id", erro.Campo);
+        erro.Tipo.Should().Be(TipoErroAplicacao.PedidoInvalido);
+        erro.Campo.Should().Be("id");
         repository.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46020")]
     [Fact]
     public async Task AlterarEstadoAsync_SemRegisto_NaoDeveGuardar()
     {
@@ -728,13 +957,12 @@ public sealed class ArmazemServiceTests
 
         var service = new ArmazemService(repository.Object);
 
-        var erro = await Assert.ThrowsAsync<ErroAplicacaoException>(
-            () => service.AlterarEstadoAsync(
+        var erro = (await FluentActions.Awaiting(() => service.AlterarEstadoAsync(
                 42L,
-                new AlterarEstadoArmazemDto(false)));
+                new AlterarEstadoArmazemDto(false))).Should().ThrowExactlyAsync<ErroAplicacaoException>()).Which;
 
-        Assert.Equal(TipoErroAplicacao.NaoEncontrado, erro.Tipo);
-        Assert.Null(erro.Campo);
+        erro.Tipo.Should().Be(TipoErroAplicacao.NaoEncontrado);
+        erro.Campo.Should().BeNull();
 
         repository.Verify(
             r => r.ObterPorIdAsync(42L),
@@ -743,6 +971,7 @@ public sealed class ArmazemServiceTests
         repository.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-UT-ARM-46019")]
     [Fact]
     public async Task AlterarEstadoAsync_ComFalhaAoGuardar_DevePropagarFalha()
     {
@@ -764,12 +993,11 @@ public sealed class ArmazemServiceTests
 
         var service = new ArmazemService(repository.Object);
 
-        var erro = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => service.AlterarEstadoAsync(
+        var erro = (await FluentActions.Awaiting(() => service.AlterarEstadoAsync(
                 42L,
-                new AlterarEstadoArmazemDto(false)));
+                new AlterarEstadoArmazemDto(false))).Should().ThrowExactlyAsync<InvalidOperationException>()).Which;
 
-        Assert.Same(falha, erro);
+        erro.Should().BeSameAs(falha);
 
         repository.Verify(
             r => r.ObterPorIdAsync(42L),

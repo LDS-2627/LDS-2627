@@ -186,7 +186,7 @@ public sealed class ConsultaInventarioServiceTests
         var resultado = await _service.PesquisarArtigosAsync(new(Pesquisa: "Óleo", Ativo: false));
 
         // Assert
-        resultado.Total.Should().Be("1");
+        resultado.Total.Should().Be(1L);
         resultado.Itens.Should().ContainSingle().Which.Should().BeEquivalentTo(
             new ArtigoDto("9007199254740993", "Óleo", "Alimentar", "Litro", true, "1.125", false));
         _inventario.VerifyNoOtherCalls();

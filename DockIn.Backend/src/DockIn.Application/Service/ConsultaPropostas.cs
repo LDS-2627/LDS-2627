@@ -1,3 +1,4 @@
+using DockIn.Application.Dtos;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Models;
@@ -6,6 +7,23 @@ namespace DockIn.Application.Service;
 
 public sealed class ConsultaPropostas(IConsultaPropostasRepository repository, IAutorizacao autorizacao)
 {
+    public Task<Pagina<ParticipacaoLicitacaoResultado>> ConsultarParticipacoesAsync(
+        int numeroPagina = 1, int tamanhoPagina = 30)
+    {
+        var licitadorId = autorizacao.ExigirLicitador();
+        ValidarPagina(numeroPagina, tamanhoPagina);
+        if ((long)(numeroPagina - 1) * tamanhoPagina > int.MaxValue)
+            throw new ArgumentException("Os parâmetros de paginação são inválidos.");
+        return repository.ObterParticipacoesAsync(licitadorId, numeroPagina, tamanhoPagina);
+    }
+
+    public Task<ParticipacaoLicitacaoResultado?> ConsultarParticipacaoAsync(long licitacaoId)
+    {
+        var licitadorId = autorizacao.ExigirLicitador();
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(licitacaoId);
+        return repository.ObterParticipacaoPorIdAsync(licitacaoId, licitadorId);
+    }
+
     public async Task<IReadOnlyList<PropostaResultado>> ConsultarMinhasAsync()
     {
         long licitadorId = autorizacao.ExigirLicitador();

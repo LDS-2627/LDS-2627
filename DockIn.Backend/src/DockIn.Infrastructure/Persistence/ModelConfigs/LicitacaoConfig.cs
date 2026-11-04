@@ -60,7 +60,7 @@ public sealed class LicitacaoConfig : IEntityTypeConfiguration<Licitacao>
             .HasConversion<string>()
             .IsRequired();
 
-        builder.HasOne<Artigo>()
+        builder.HasOne<Artigo>(l => l.Artigo)
             .WithMany()
             .HasForeignKey(licitacao => licitacao.ArtigoId)
             .OnDelete(DeleteBehavior.Restrict);

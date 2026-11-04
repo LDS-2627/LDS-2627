@@ -12,6 +12,13 @@ namespace DockIn.Infrastructure.Repositories;
 
 public sealed class LicitacaoRepository : ILicitacaoRepository
 {
+    private readonly ApplicationDbContext _context;
+
+    public LicitacaoRepository(ApplicationDbContext context)
+    {
+        _context = context;
+    }
+
     public async Task<Pagina<LicitacaoPublica>> ConsultarAbertasAsync(int numeroPagina, int tamanhoPagina)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(numeroPagina, 1);
@@ -25,18 +32,22 @@ public sealed class LicitacaoRepository : ILicitacaoRepository
 
         if (deslocamento >= total)
             return new Pagina<LicitacaoPublica>([], numeroPagina, tamanhoPagina,
-                total.ToString(CultureInfo.InvariantCulture));
+                total);
 
         // Skip aceita int. Subconsultas mantêm os deslocamentos maiores
         // na base de dados, sem conversões inseguras ou somas int no SQL.
         while (deslocamento > int.MaxValue)
         {
-            var restantes = abertas.OrderBy(l => l.Id).Skip(int.MaxValue).Select(l => l.Id);
+            var restantes = abertas.OrderBy(l => l.Id)
+                .Skip(int.MaxValue)
+                .Select(l => l.Id);
             abertas = abertas.Where(l => restantes.Contains(l.Id));
             deslocamento -= int.MaxValue;
         }
 
-        var pagina = abertas.OrderBy(l => l.Id).Skip((int)deslocamento).Take(tamanhoPagina);
+        var pagina = abertas.OrderBy(l => l.Id)
+            .Skip((int)deslocamento)
+            .Take(tamanhoPagina);
 
         var resultados = await (from licitacao in pagina
                                 join artigo in _context.Artigos.AsNoTracking()
@@ -46,8 +57,9 @@ public sealed class LicitacaoRepository : ILicitacaoRepository
             .ToListAsync();
 
         return new Pagina<LicitacaoPublica>(
-            resultados.Select(r => r.Licitacao.ParaPublica(r.Nome, r.Unidade)).ToArray(),
-            numeroPagina, tamanhoPagina, total.ToString(CultureInfo.InvariantCulture));
+            resultados.Select(r => r.Licitacao.ParaPublica(r.Nome, r.Unidade))
+                .ToArray(),
+            numeroPagina, tamanhoPagina, total);
     }
 
     public async Task<LicitacaoPublica?> ObterAbertaAsync(long id)
@@ -64,11 +76,36 @@ public sealed class LicitacaoRepository : ILicitacaoRepository
         return resultado?.Licitacao.ParaPublica(resultado.Nome, resultado.Unidade);
     }
 
-    private readonly ApplicationDbContext _context;
-
-    public LicitacaoRepository(ApplicationDbContext context)
+    public async Task<Pagina<LicitacaoPublica>> HistoricoLicitacoes(EstadoLicitacao estadoLicitacao, int pagina = 1,
+        int tamanho = 10)
     {
-        _context = context;
+        var queryEstado = _context.Licitacoes
+            .AsNoTracking()
+            .Where(l => l.Estado == estadoLicitacao);
+
+        var total = await queryEstado.LongCountAsync();
+
+        var paginaQuery = queryEstado
+            .OrderByDescending(l => l.Id)
+            .Skip((pagina - 1) * tamanho)
+            .Take(tamanho);
+
+        var itens = await paginaQuery.AsNoTracking()
+            .Select(t => new
+                LicitacaoPublica(t.Id,
+                    t.ArtigoId,
+                    t.Artigo.Nome,
+                    t.Artigo.Unidade,
+                    t.QuantidadePretendida,
+                    t.PrazoSubmissao,
+                    t.Estado)
+            )
+            .ToListAsync();
+
+        return new Pagina<LicitacaoPublica>(itens,
+            pagina,
+            tamanho,
+            total);
     }
 
     public async Task<ITransacaoLicitacao> IniciarAsync()
@@ -80,6 +117,7 @@ public sealed class LicitacaoRepository : ILicitacaoRepository
 
     public async Task<Licitacao?> ObterPorIdAsync(long id)
     {
-        return await _context.Licitacoes.AsNoTracking().FirstOrDefaultAsync(l => l.Id == id);
+        return await _context.Licitacoes.AsNoTracking()
+            .FirstOrDefaultAsync(l => l.Id == id);
     }
 }

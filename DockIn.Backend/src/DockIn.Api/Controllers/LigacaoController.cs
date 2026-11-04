@@ -23,7 +23,7 @@ public class LigacaoController(LigacaoService service) : ControllerBase
         var (itens, total) = await service.ListarAsync(numeroPagina, tamanhoPagina, armazemId);
 
         return Ok(new Pagina<LigacaoDto>(itens, numeroPagina, tamanhoPagina,
-            total.ToString(CultureInfo.InvariantCulture)));
+            total));
     }
 
     [HttpPut("{localizacaoAId}/{localizacaoBId}")]

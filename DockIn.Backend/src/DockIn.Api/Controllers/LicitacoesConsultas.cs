@@ -10,7 +10,7 @@ namespace DockIn.Api.Controllers;
 [Route("licitacoes-abertas")]
 [Produces("application/json")]
 [Authorize(Policy = "ConsultarLicitacoesAbertas")]
-public sealed class LicitacoesAbertasController(ILicitacaoService service) : ControllerBase
+public sealed class LicitacoesConsultas(ILicitacaoService service) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<Pagina<LicitacaoPublica>>> ConsultarAbertasAsync(
