@@ -2,7 +2,7 @@
   "info": {
     "name": "DockIn — Todas as coleções fornecidas — I049",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Coleção integrada de todas as issues fornecidas. Executar Run collection, pela ordem das pastas, com DockIn-logins selecionado. As issues conservam os seus testes, mas partilham autenticação e dados compatíveis. Dependências concretas: I021 cria o armazém usado por I022, I031, I032 e I033; I022 cria a localização usada por I031 e I033. As fixtures específicas de saldos, precisão, autorização e licitações são preservadas para não invalidar cenários negativos nem misturar decisões de processos diferentes. Não foi alterado código do backend. As rotas de histórico ausentes da API original não são inventadas. A execução completa deve ser repetida após qualquer alteração ao ambiente.",
+    "description": "Coleção integrada da API DockIn. Importar m3-collection-postman-v01.json e m3-environment-postman-v01.json; selecionar o environment m3-environment-postman-v01. Executar Run collection, uma iteração, desde 00 — Autenticação partilhada, com todas as pastas selecionadas e na ordem apresentada. A dependência entre funcionalidades é intencional; não executar pastas dependentes isoladamente. Guardas de pré-requisitos interrompem o pedido antes do envio quando falta contexto desta execução. Dados e sessões de execuções anteriores não substituem a preparação atual. Consultar README.md para dependências, reprodução e evidências. I038 usa as rotas da API integrada; se estiverem indisponíveis fica não executada, o que não comprova a passagem completa.",
     "_postman_id": "cec8e33d-6831-4c40-a6a7-cefe52b99e49"
   },
   "variable": [
@@ -1478,6 +1478,17 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('__dockin_preparacao_run',pm.variables.replaceIn('{{$guid}}'));",
+                  "for(const id of [\"00\", \"I020\", \"I021\", \"I022\", \"I023\", \"I025\", \"I028\", \"I029\", \"I030\", \"I031\", \"I032\", \"I033\", \"I034\", \"I035\", \"I036\", \"I037\", \"I038\", \"I055\"])pm.variables.unset('__dockin_concluido_'+id);",
+                  "pm.variables.set('__dockin_origem_preparacao','00 — Autenticação partilhada');"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -1649,6 +1660,15 @@
                   "for(const key of [\"I020_licitadorToken\",\"I021_licitadorToken\",\"I022_licitadorToken\",\"I023_licitadorToken\",\"I025_licitadorToken\",\"I028_licitadorToken\",\"I029_tokenLicitador\",\"I029_licitadorToken\",\"I030_licitadorWebToken\",\"I030_licitadorToken\",\"I031_licitadorToken\",\"I032_licitadorToken\",\"I033_licitadorToken\",\"I034_tokenLicitadorWeb\",\"I034_licitadorToken\",\"I035_tokenLicitador\",\"I035_licitadorToken\",\"I036_licitadorToken\",\"I037_tokenLicitadorWeb\",\"I037_licitadorToken\",\"I055_tokenLicitadorWeb\",\"I055_licitadorToken\"]){pm.collectionVariables.set(key,token);pm.variables.set(key,token);}"
                 ]
               }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.response.code===200)pm.variables.set('__dockin_concluido_00','true');"
+                ]
+              }
             }
           ]
         }
@@ -1656,7 +1676,7 @@
     },
     {
       "name": "I020 — Utilizadores e ciclo de sessão",
-      "description": "I020: 11 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.",
+      "description": "I020: 11 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.\n\nExecução integrada: executar a coleção completa no Runner desde a pasta 00. Pré-requisitos desta pasta: 00. A preparação é validada nesta execução; a execução isolada sem contexto é interrompida antes de enviar o pedido. Ver README.md.",
       "item": [
         {
           "name": "01 — Login Administrador — sessão própria",
@@ -2078,14 +2098,36 @@
                   "pm.test(\"NAO_AUTENTICADO\",()=>pm.expect(pm.response.json().codigo).to.eql(\"NAO_AUTENTICADO\"));"
                 ]
               }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('__dockin_concluido_I020','true');"
+                ]
+              }
             }
           ]
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const required=[\"00\"];",
+              "const missing=required.filter(id=>pm.variables.get('__dockin_concluido_'+id)!=='true');",
+              "if(!pm.variables.get('__dockin_preparacao_run')||missing.length){const message='PREPARACAO_NECESSARIA — I020: executar Run collection desde a pasta 00 — Autenticação partilhada. Dependências desta pasta: 00. Não reutilizar IDs ou sessões de execuções anteriores.';console.error(message);pm.execution.setNextRequest(null);pm.execution.skipRequest();throw new Error(message);}"
+            ]
+          }
         }
       ]
     },
     {
       "name": "I021 — DockIn — Armazéns",
-      "description": "I021: 11 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.",
+      "description": "I021: 11 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.\n\nExecução integrada: executar a coleção completa no Runner desde a pasta 00. Pré-requisitos desta pasta: 00. A preparação é validada nesta execução; a execução isolada sem contexto é interrompida antes de enviar o pedido. Ver README.md.",
       "item": [
         {
           "name": "01 — Fluxo funcional",
@@ -2718,6 +2760,15 @@
                       "})(pm));"
                     ]
                   }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.variables.set('__dockin_concluido_I021','true');"
+                    ]
+                  }
                 }
               ],
               "request": {
@@ -2746,10 +2797,21 @@
           "script": {
             "type": "text/javascript",
             "exec": [
+              "const required=[\"00\"];",
+              "const missing=required.filter(id=>pm.variables.get('__dockin_concluido_'+id)!=='true');",
+              "if(!pm.variables.get('__dockin_preparacao_run')||missing.length){const message='PREPARACAO_NECESSARIA — I021: executar Run collection desde a pasta 00 — Autenticação partilhada. Dependências desta pasta: 00. Não reutilizar IDs ou sessões de execuções anteriores.';console.error(message);pm.execution.setNextRequest(null);pm.execution.skipRequest();throw new Error(message);}"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
               "(function(){",
               "const __i049Before=pm.collectionVariables.toObject();",
               "(function(){",
-              "if(!pm.environment.name)throw new Error('Selecionar o environment DockIn-logins.');",
+              "if(!pm.environment.name)throw new Error('Selecionar o environment m3-environment-postman-v01.');",
               "const credentials={};",
               "for(const [target,source] of Object.entries(credentials))if(!pm.collectionVariables.get(target))pm.collectionVariables.set(target,pm.environment.get(source)||'');",
               "})();",
@@ -2764,7 +2826,7 @@
     },
     {
       "name": "I022 — I022 — Postman",
-      "description": "I022: 12 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.",
+      "description": "I022: 12 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.\n\nExecução integrada: executar a coleção completa no Runner desde a pasta 00. Pré-requisitos desta pasta: 00, I021. A preparação é validada nesta execução; a execução isolada sem contexto é interrompida antes de enviar o pedido. Ver README.md.",
       "item": [
         {
           "name": "01 Criar localização A",
@@ -3261,6 +3323,15 @@
                   "pm.test(\"Página de localizações\",()=>pm.expect(pm.response.json().itens).to.be.an(\"array\"));"
                 ]
               }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('__dockin_concluido_I022','true');"
+                ]
+              }
             }
           ]
         }
@@ -3281,6 +3352,17 @@
           "script": {
             "type": "text/javascript",
             "exec": [
+              "const required=[\"00\", \"I021\"];",
+              "const missing=required.filter(id=>pm.variables.get('__dockin_concluido_'+id)!=='true');",
+              "if(!pm.variables.get('__dockin_preparacao_run')||missing.length){const message='PREPARACAO_NECESSARIA — I022: executar Run collection desde a pasta 00 — Autenticação partilhada. Dependências desta pasta: 00, I021. Não reutilizar IDs ou sessões de execuções anteriores.';console.error(message);pm.execution.setNextRequest(null);pm.execution.skipRequest();throw new Error(message);}"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
               "for(const [target,source] of Object.entries({\"I022_armazemId\":\"I021_armazemId\"})){const value=pm.collectionVariables.get(source);if(!value){pm.execution.setNextRequest(null);throw new Error(\"Executar a coleção completa: falta \"+source);}pm.collectionVariables.set(target,value);pm.variables.set(target,value);}"
             ]
           }
@@ -3293,7 +3375,7 @@
               "(function(){",
               "const __i049Before=pm.collectionVariables.toObject();",
               "(function(){",
-              "if(!pm.environment.name)throw new Error('Selecionar o environment DockIn-logins.');",
+              "if(!pm.environment.name)throw new Error('Selecionar o environment m3-environment-postman-v01.');",
               "const credentials={};",
               "for(const [target,source] of Object.entries(credentials))if(!pm.collectionVariables.get(target))pm.collectionVariables.set(target,pm.environment.get(source)||'');",
               "})();",
@@ -3308,7 +3390,7 @@
     },
     {
       "name": "I023 — DockIn — Artigos",
-      "description": "I023: 14 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.",
+      "description": "I023: 14 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.\n\nExecução integrada: executar a coleção completa no Runner desde a pasta 00. Pré-requisitos desta pasta: 00. A preparação é validada nesta execução; a execução isolada sem contexto é interrompida antes de enviar o pedido. Ver README.md.",
       "item": [
         {
           "name": "01 — Fluxo funcional",
@@ -4001,6 +4083,15 @@
                       "})(pm));"
                     ]
                   }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.variables.set('__dockin_concluido_I023','true');"
+                    ]
+                  }
                 }
               ],
               "id": "929d66a1-a7b3-582d-be7a-8b3cbcd6a71e"
@@ -4024,10 +4115,21 @@
           "script": {
             "type": "text/javascript",
             "exec": [
+              "const required=[\"00\"];",
+              "const missing=required.filter(id=>pm.variables.get('__dockin_concluido_'+id)!=='true');",
+              "if(!pm.variables.get('__dockin_preparacao_run')||missing.length){const message='PREPARACAO_NECESSARIA — I023: executar Run collection desde a pasta 00 — Autenticação partilhada. Dependências desta pasta: 00. Não reutilizar IDs ou sessões de execuções anteriores.';console.error(message);pm.execution.setNextRequest(null);pm.execution.skipRequest();throw new Error(message);}"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
               "(function(){",
               "const __i049Before=pm.collectionVariables.toObject();",
               "(function(){",
-              "if(!pm.environment.name)throw new Error('Selecionar o environment DockIn-logins.');",
+              "if(!pm.environment.name)throw new Error('Selecionar o environment m3-environment-postman-v01.');",
               "const credentials={};",
               "for(const [target,source] of Object.entries(credentials))if(!pm.collectionVariables.get(target))pm.collectionVariables.set(target,pm.environment.get(source)||'');",
               "})();",
@@ -4042,7 +4144,7 @@
     },
     {
       "name": "I025 — DockIn I025 — alocação de stock",
-      "description": "I025: 35 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.",
+      "description": "I025: 35 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.\n\nExecução integrada: executar a coleção completa no Runner desde a pasta 00. Pré-requisitos desta pasta: 00. A preparação é validada nesta execução; a execução isolada sem contexto é interrompida antes de enviar o pedido. Ver README.md.",
       "item": [
         {
           "name": "00 — Preparação HTTP de stock para alocação",
@@ -6040,6 +6142,15 @@
                   "})(pm));"
                 ]
               }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('__dockin_concluido_I025','true');"
+                ]
+              }
             }
           ],
           "request": {
@@ -6080,10 +6191,21 @@
           "script": {
             "type": "text/javascript",
             "exec": [
+              "const required=[\"00\"];",
+              "const missing=required.filter(id=>pm.variables.get('__dockin_concluido_'+id)!=='true');",
+              "if(!pm.variables.get('__dockin_preparacao_run')||missing.length){const message='PREPARACAO_NECESSARIA — I025: executar Run collection desde a pasta 00 — Autenticação partilhada. Dependências desta pasta: 00. Não reutilizar IDs ou sessões de execuções anteriores.';console.error(message);pm.execution.setNextRequest(null);pm.execution.skipRequest();throw new Error(message);}"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
               "(function(){",
               "const __i049Before=pm.collectionVariables.toObject();",
               "(function(){",
-              "if(!pm.environment.name)throw new Error('Selecionar o environment DockIn-logins.');",
+              "if(!pm.environment.name)throw new Error('Selecionar o environment m3-environment-postman-v01.');",
               "const credentials={\"I025_emailAdmin\": \"adminEmail\", \"I025_passwordAdmin\": \"adminPassword\", \"I025_emailGestor\": \"gestorWebEmail\", \"I025_passwordGestor\": \"gestorWebPassword\"};",
               "for(const [target,source] of Object.entries(credentials))if(!pm.collectionVariables.get(target))pm.collectionVariables.set(target,pm.environment.get(source)||'');",
               "})();",
@@ -6098,7 +6220,7 @@
     },
     {
       "name": "I028 — DockIn — I028 — Alertas de validade",
-      "description": "I028: 12 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.",
+      "description": "I028: 12 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.\n\nExecução integrada: executar a coleção completa no Runner desde a pasta 00. Pré-requisitos desta pasta: 00. A preparação é validada nesta execução; a execução isolada sem contexto é interrompida antes de enviar o pedido. Ver README.md.",
       "item": [
         {
           "name": "00 — Preparação integral automática I028",
@@ -6645,6 +6767,15 @@
                   "})(pm));"
                 ]
               }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('__dockin_concluido_I028','true');"
+                ]
+              }
             }
           ],
           "id": "f084581d-484f-5f61-a084-5324d0ec0c54"
@@ -6656,10 +6787,21 @@
           "script": {
             "type": "text/javascript",
             "exec": [
+              "const required=[\"00\"];",
+              "const missing=required.filter(id=>pm.variables.get('__dockin_concluido_'+id)!=='true');",
+              "if(!pm.variables.get('__dockin_preparacao_run')||missing.length){const message='PREPARACAO_NECESSARIA — I028: executar Run collection desde a pasta 00 — Autenticação partilhada. Dependências desta pasta: 00. Não reutilizar IDs ou sessões de execuções anteriores.';console.error(message);pm.execution.setNextRequest(null);pm.execution.skipRequest();throw new Error(message);}"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
               "(function(){",
               "const __i049Before=pm.collectionVariables.toObject();",
               "(function(){",
-              "if(!pm.environment.name)throw new Error('Selecionar o environment DockIn-logins.');",
+              "if(!pm.environment.name)throw new Error('Selecionar o environment m3-environment-postman-v01.');",
               "const credentials={};",
               "for(const [target,source] of Object.entries(credentials))if(!pm.collectionVariables.get(target))pm.collectionVariables.set(target,pm.environment.get(source)||'');",
               "for(const key of Object.keys(credentials))pm.variables.set(key,pm.collectionVariables.get(key));",
@@ -6675,7 +6817,7 @@
     },
     {
       "name": "I029 — DockIn I029 — alertas de stock baixo",
-      "description": "I029: 70 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.",
+      "description": "I029: 70 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.\n\nExecução integrada: executar a coleção completa no Runner desde a pasta 00. Pré-requisitos desta pasta: 00. A preparação é validada nesta execução; a execução isolada sem contexto é interrompida antes de enviar o pedido. Ver README.md.",
       "item": [
         {
           "name": "00 — Preparação HTTP dos nove artigos e existências I029",
@@ -10734,6 +10876,15 @@
                   "})(pm));"
                 ]
               }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('__dockin_concluido_I029','true');"
+                ]
+              }
             }
           ],
           "id": "bf46da6b-1046-5701-b3e1-364cc9fb473b"
@@ -10745,10 +10896,21 @@
           "script": {
             "type": "text/javascript",
             "exec": [
+              "const required=[\"00\"];",
+              "const missing=required.filter(id=>pm.variables.get('__dockin_concluido_'+id)!=='true');",
+              "if(!pm.variables.get('__dockin_preparacao_run')||missing.length){const message='PREPARACAO_NECESSARIA — I029: executar Run collection desde a pasta 00 — Autenticação partilhada. Dependências desta pasta: 00. Não reutilizar IDs ou sessões de execuções anteriores.';console.error(message);pm.execution.setNextRequest(null);pm.execution.skipRequest();throw new Error(message);}"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
               "(function(){",
               "const __i049Before=pm.collectionVariables.toObject();",
               "(function(){",
-              "if(!pm.environment.name)throw new Error('Selecionar o environment DockIn-logins.');",
+              "if(!pm.environment.name)throw new Error('Selecionar o environment m3-environment-postman-v01.');",
               "const credentials={\"I029_emailGestor\": \"gestorWebEmail\", \"I029_passwordGestor\": \"gestorWebPassword\", \"I029_emailAdmin\": \"adminEmail\", \"I029_passwordAdmin\": \"adminPassword\", \"I029_emailOperador\": \"operadorEmail\", \"I029_passwordOperador\": \"operadorPassword\", \"I029_emailLicitador\": \"licitadorEmail\", \"I029_passwordLicitador\": \"licitadorPassword\"};",
               "for(const [target,source] of Object.entries(credentials))if(!pm.collectionVariables.get(target))pm.collectionVariables.set(target,pm.environment.get(source)||'');",
               "})();",
@@ -10763,7 +10925,7 @@
     },
     {
       "name": "I030 — DockIn - I030 - Pesquisa de artigos e existências",
-      "description": "I030: 21 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.",
+      "description": "I030: 21 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.\n\nExecução integrada: executar a coleção completa no Runner desde a pasta 00. Pré-requisitos desta pasta: 00. A preparação é validada nesta execução; a execução isolada sem contexto é interrompida antes de enviar o pedido. Ver README.md.",
       "item": [
         {
           "name": "00 — Preparação integral automática I030",
@@ -11852,6 +12014,15 @@
                   "pm.test(\"Página de stock\",()=>pm.expect(pm.response.json().itens).to.be.an(\"array\"));"
                 ]
               }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('__dockin_concluido_I030','true');"
+                ]
+              }
             }
           ]
         }
@@ -11862,10 +12033,21 @@
           "script": {
             "type": "text/javascript",
             "exec": [
+              "const required=[\"00\"];",
+              "const missing=required.filter(id=>pm.variables.get('__dockin_concluido_'+id)!=='true');",
+              "if(!pm.variables.get('__dockin_preparacao_run')||missing.length){const message='PREPARACAO_NECESSARIA — I030: executar Run collection desde a pasta 00 — Autenticação partilhada. Dependências desta pasta: 00. Não reutilizar IDs ou sessões de execuções anteriores.';console.error(message);pm.execution.setNextRequest(null);pm.execution.skipRequest();throw new Error(message);}"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
               "(function(){",
               "const __i049Before=pm.collectionVariables.toObject();",
               "(function(){",
-              "if(!pm.environment.name)throw new Error('Selecionar o environment DockIn-logins.');",
+              "if(!pm.environment.name)throw new Error('Selecionar o environment m3-environment-postman-v01.');",
               "const credentials={};",
               "for(const [target,source] of Object.entries(credentials))if(!pm.collectionVariables.get(target))pm.collectionVariables.set(target,pm.environment.get(source)||'');",
               "for(const key of Object.keys(credentials))pm.variables.set(key,pm.collectionVariables.get(key));",
@@ -11881,7 +12063,7 @@
     },
     {
       "name": "I031 — DockIn I031 — entrada e comprovativo",
-      "description": "I031: 6 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.",
+      "description": "I031: 6 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.\n\nExecução integrada: executar a coleção completa no Runner desde a pasta 00. Pré-requisitos desta pasta: 00, I021, I022. A preparação é validada nesta execução; a execução isolada sem contexto é interrompida antes de enviar o pedido. Ver README.md.",
       "item": [
         {
           "name": "00 — Preparação integral automática I031",
@@ -12129,12 +12311,32 @@
                   "})(pm));"
                 ]
               }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('__dockin_concluido_I031','true');"
+                ]
+              }
             }
           ],
           "id": "f104aece-1402-528c-8837-56061fcead50"
         }
       ],
       "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const required=[\"00\", \"I021\", \"I022\"];",
+              "const missing=required.filter(id=>pm.variables.get('__dockin_concluido_'+id)!=='true');",
+              "if(!pm.variables.get('__dockin_preparacao_run')||missing.length){const message='PREPARACAO_NECESSARIA — I031: executar Run collection desde a pasta 00 — Autenticação partilhada. Dependências desta pasta: 00, I021, I022. Não reutilizar IDs ou sessões de execuções anteriores.';console.error(message);pm.execution.setNextRequest(null);pm.execution.skipRequest();throw new Error(message);}"
+            ]
+          }
+        },
         {
           "listen": "prerequest",
           "script": {
@@ -12152,7 +12354,7 @@
               "(function(){",
               "const __i049Before=pm.collectionVariables.toObject();",
               "(function(){",
-              "if(!pm.environment.name)throw new Error('Selecionar o environment DockIn-logins.');",
+              "if(!pm.environment.name)throw new Error('Selecionar o environment m3-environment-postman-v01.');",
               "const credentials={\"I031_emailOperador\": \"operadorEmail\", \"I031_passwordOperador\": \"operadorPassword\"};",
               "for(const [target,source] of Object.entries(credentials))if(!pm.collectionVariables.get(target))pm.collectionVariables.set(target,pm.environment.get(source)||'');",
               "for(const key of Object.keys(credentials))pm.variables.set(key,pm.collectionVariables.get(key));",
@@ -12168,7 +12370,7 @@
     },
     {
       "name": "I032 — DockIn I032 — saídas de stock",
-      "description": "I032: 35 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.",
+      "description": "I032: 35 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.\n\nExecução integrada: executar a coleção completa no Runner desde a pasta 00. Pré-requisitos desta pasta: 00, I021. A preparação é validada nesta execução; a execução isolada sem contexto é interrompida antes de enviar o pedido. Ver README.md.",
       "item": [
         {
           "name": "00 — Preparação HTTP das saídas de stock I032",
@@ -14129,6 +14331,15 @@
                   "})(pm));"
                 ]
               }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('__dockin_concluido_I032','true');"
+                ]
+              }
             }
           ],
           "request": {
@@ -14169,6 +14380,17 @@
           "script": {
             "type": "text/javascript",
             "exec": [
+              "const required=[\"00\", \"I021\"];",
+              "const missing=required.filter(id=>pm.variables.get('__dockin_concluido_'+id)!=='true');",
+              "if(!pm.variables.get('__dockin_preparacao_run')||missing.length){const message='PREPARACAO_NECESSARIA — I032: executar Run collection desde a pasta 00 — Autenticação partilhada. Dependências desta pasta: 00, I021. Não reutilizar IDs ou sessões de execuções anteriores.';console.error(message);pm.execution.setNextRequest(null);pm.execution.skipRequest();throw new Error(message);}"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
               "for(const [target,source] of Object.entries({\"I032_armazemId\":\"I021_armazemId\"})){const value=pm.collectionVariables.get(source);if(!value){pm.execution.setNextRequest(null);throw new Error(\"Executar a coleção completa: falta \"+source);}pm.collectionVariables.set(target,value);pm.variables.set(target,value);}"
             ]
           }
@@ -14181,7 +14403,7 @@
               "(function(){",
               "const __i049Before=pm.collectionVariables.toObject();",
               "(function(){",
-              "if(!pm.environment.name)throw new Error('Selecionar o environment DockIn-logins.');",
+              "if(!pm.environment.name)throw new Error('Selecionar o environment m3-environment-postman-v01.');",
               "const credentials={\"I032_emailAdmin\": \"adminEmail\", \"I032_passwordAdmin\": \"adminPassword\", \"I032_emailOperador\": \"operadorEmail\", \"I032_passwordOperador\": \"operadorPassword\", \"I032_emailGestor\": \"gestorWebEmail\", \"I032_passwordGestor\": \"gestorWebPassword\"};",
               "for(const [target,source] of Object.entries(credentials))if(!pm.collectionVariables.get(target))pm.collectionVariables.set(target,pm.environment.get(source)||'');",
               "})();",
@@ -14196,7 +14418,7 @@
     },
     {
       "name": "I033 — DockIn — I033 — Ajustes de inventário",
-      "description": "I033: 18 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.",
+      "description": "I033: 18 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.\n\nExecução integrada: executar a coleção completa no Runner desde a pasta 00. Pré-requisitos desta pasta: 00, I021, I022. A preparação é validada nesta execução; a execução isolada sem contexto é interrompida antes de enviar o pedido. Ver README.md.",
       "item": [
         {
           "name": "00 — Preparação integral automática I033",
@@ -15073,12 +15295,32 @@
                   "})(pm));"
                 ]
               }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('__dockin_concluido_I033','true');"
+                ]
+              }
             }
           ],
           "id": "4962e224-2e74-58ac-b4dc-31316c924cf1"
         }
       ],
       "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const required=[\"00\", \"I021\", \"I022\"];",
+              "const missing=required.filter(id=>pm.variables.get('__dockin_concluido_'+id)!=='true');",
+              "if(!pm.variables.get('__dockin_preparacao_run')||missing.length){const message='PREPARACAO_NECESSARIA — I033: executar Run collection desde a pasta 00 — Autenticação partilhada. Dependências desta pasta: 00, I021, I022. Não reutilizar IDs ou sessões de execuções anteriores.';console.error(message);pm.execution.setNextRequest(null);pm.execution.skipRequest();throw new Error(message);}"
+            ]
+          }
+        },
         {
           "listen": "prerequest",
           "script": {
@@ -15096,7 +15338,7 @@
               "(function(){",
               "const __i049Before=pm.collectionVariables.toObject();",
               "(function(){",
-              "if(!pm.environment.name)throw new Error('Selecionar o environment DockIn-logins.');",
+              "if(!pm.environment.name)throw new Error('Selecionar o environment m3-environment-postman-v01.');",
               "const credentials={\"I033_emailOperador\": \"operadorEmail\", \"I033_passwordOperador\": \"operadorPassword\"};",
               "for(const [target,source] of Object.entries(credentials))if(!pm.collectionVariables.get(target))pm.collectionVariables.set(target,pm.environment.get(source)||'');",
               "for(const key of Object.keys(credentials))pm.variables.set(key,pm.collectionVariables.get(key));",
@@ -15112,7 +15354,7 @@
     },
     {
       "name": "I034 — DockIn — Licitação — I034",
-      "description": "I034: 35 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.",
+      "description": "I034: 35 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.\n\nExecução integrada: executar a coleção completa no Runner desde a pasta 00. Pré-requisitos desta pasta: 00. A preparação é validada nesta execução; a execução isolada sem contexto é interrompida antes de enviar o pedido. Ver README.md.",
       "item": [
         {
           "name": "00 — Preparação automática (executar primeiro)",
@@ -17429,6 +17671,15 @@
                       "})(pm));"
                     ]
                   }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.variables.set('__dockin_concluido_I034','true');"
+                    ]
+                  }
                 }
               ],
               "id": "0526eb72-3bbc-5c95-8775-0afece4575ea"
@@ -17442,10 +17693,21 @@
           "script": {
             "type": "text/javascript",
             "exec": [
+              "const required=[\"00\"];",
+              "const missing=required.filter(id=>pm.variables.get('__dockin_concluido_'+id)!=='true');",
+              "if(!pm.variables.get('__dockin_preparacao_run')||missing.length){const message='PREPARACAO_NECESSARIA — I034: executar Run collection desde a pasta 00 — Autenticação partilhada. Dependências desta pasta: 00. Não reutilizar IDs ou sessões de execuções anteriores.';console.error(message);pm.execution.setNextRequest(null);pm.execution.skipRequest();throw new Error(message);}"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
               "(function(){",
               "const __i049Before=pm.collectionVariables.toObject();",
               "(function(){",
-              "if(!pm.environment.name)throw new Error('Selecionar o environment DockIn-logins.');",
+              "if(!pm.environment.name)throw new Error('Selecionar o environment m3-environment-postman-v01.');",
               "const credentials={\"I034_adminEmail\": \"adminEmail\", \"I034_adminPalavraPasse\": \"adminPassword\", \"I034_gestorEmail\": \"gestorWebEmail\", \"I034_gestorPalavraPasse\": \"gestorWebPassword\", \"I034_operadorEmail\": \"operadorEmail\", \"I034_operadorPalavraPasse\": \"operadorPassword\", \"I034_licitadorEmail\": \"licitadorEmail\", \"I034_licitadorPalavraPasse\": \"licitadorPassword\"};",
               "for(const [target,source] of Object.entries(credentials))if(!pm.collectionVariables.get(target))pm.collectionVariables.set(target,pm.environment.get(source)||'');",
               "})();",
@@ -17528,7 +17790,7 @@
     },
     {
       "name": "I035 — DockIn I035 — consulta de licitacoes abertas",
-      "description": "I035: 33 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.",
+      "description": "I035: 33 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.\n\nExecução integrada: executar a coleção completa no Runner desde a pasta 00. Pré-requisitos desta pasta: 00. A preparação é validada nesta execução; a execução isolada sem contexto é interrompida antes de enviar o pedido. Ver README.md.",
       "item": [
         {
           "name": "00 — Preparação integral automática I035",
@@ -19339,6 +19601,15 @@
                   "})(pm));"
                 ]
               }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('__dockin_concluido_I035','true');"
+                ]
+              }
             }
           ],
           "id": "41268c2a-31f5-5f52-9229-ca04acf54053"
@@ -19350,10 +19621,21 @@
           "script": {
             "type": "text/javascript",
             "exec": [
+              "const required=[\"00\"];",
+              "const missing=required.filter(id=>pm.variables.get('__dockin_concluido_'+id)!=='true');",
+              "if(!pm.variables.get('__dockin_preparacao_run')||missing.length){const message='PREPARACAO_NECESSARIA — I035: executar Run collection desde a pasta 00 — Autenticação partilhada. Dependências desta pasta: 00. Não reutilizar IDs ou sessões de execuções anteriores.';console.error(message);pm.execution.setNextRequest(null);pm.execution.skipRequest();throw new Error(message);}"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
               "(function(){",
               "const __i049Before=pm.collectionVariables.toObject();",
               "(function(){",
-              "if(!pm.environment.name)throw new Error('Selecionar o environment DockIn-logins.');",
+              "if(!pm.environment.name)throw new Error('Selecionar o environment m3-environment-postman-v01.');",
               "const credentials={\"I035_emailLicitador\": \"licitadorEmail\", \"I035_passwordLicitador\": \"licitadorPassword\", \"I035_emailGestor\": \"gestorWebEmail\", \"I035_passwordGestor\": \"gestorWebPassword\", \"I035_emailAdmin\": \"adminEmail\", \"I035_passwordAdmin\": \"adminPassword\", \"I035_emailOperador\": \"operadorEmail\", \"I035_passwordOperador\": \"operadorPassword\"};",
               "for(const [target,source] of Object.entries(credentials))if(!pm.collectionVariables.get(target))pm.collectionVariables.set(target,pm.environment.get(source)||'');",
               "for(const key of Object.keys(credentials))pm.variables.set(key,pm.collectionVariables.get(key));",
@@ -19369,7 +19651,7 @@
     },
     {
       "name": "I036 — DockIn I036 — apresentacao e consulta de propostas",
-      "description": "I036: 49 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.",
+      "description": "I036: 49 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.\n\nExecução integrada: executar a coleção completa no Runner desde a pasta 00. Pré-requisitos desta pasta: 00. A preparação é validada nesta execução; a execução isolada sem contexto é interrompida antes de enviar o pedido. Ver README.md.",
       "item": [
         {
           "name": "00 — Preparação integral automática I036",
@@ -22701,6 +22983,15 @@
                   "})(pm));"
                 ]
               }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('__dockin_concluido_I036','true');"
+                ]
+              }
             }
           ],
           "id": "4af615ab-e639-50f8-b991-3c9ad20d8903"
@@ -22712,10 +23003,21 @@
           "script": {
             "type": "text/javascript",
             "exec": [
+              "const required=[\"00\"];",
+              "const missing=required.filter(id=>pm.variables.get('__dockin_concluido_'+id)!=='true');",
+              "if(!pm.variables.get('__dockin_preparacao_run')||missing.length){const message='PREPARACAO_NECESSARIA — I036: executar Run collection desde a pasta 00 — Autenticação partilhada. Dependências desta pasta: 00. Não reutilizar IDs ou sessões de execuções anteriores.';console.error(message);pm.execution.setNextRequest(null);pm.execution.skipRequest();throw new Error(message);}"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
               "(function(){",
               "const __i049Before=pm.collectionVariables.toObject();",
               "(function(){",
-              "if(!pm.environment.name)throw new Error('Selecionar o environment DockIn-logins.');",
+              "if(!pm.environment.name)throw new Error('Selecionar o environment m3-environment-postman-v01.');",
               "const credentials={\"I036_emailGestor\": \"gestorWebEmail\", \"I036_passwordGestor\": \"gestorWebPassword\", \"I036_emailLicitadorA\": \"licitadorEmail\", \"I036_passwordLicitadorA\": \"licitadorPassword\", \"I036_emailAdmin\": \"adminEmail\", \"I036_passwordAdmin\": \"adminPassword\", \"I036_emailOperador\": \"operadorEmail\", \"I036_passwordOperador\": \"operadorPassword\"};",
               "for(const [target,source] of Object.entries(credentials))if(!pm.collectionVariables.get(target))pm.collectionVariables.set(target,pm.environment.get(source)||'');",
               "for(const key of Object.keys(credentials))pm.variables.set(key,pm.collectionVariables.get(key));",
@@ -22731,7 +23033,7 @@
     },
     {
       "name": "I037 — DockIn — Encerramento de licitações — I037",
-      "description": "I037: 31 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.",
+      "description": "I037: 31 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.\n\nExecução integrada: executar a coleção completa no Runner desde a pasta 00. Pré-requisitos desta pasta: 00. A preparação é validada nesta execução; a execução isolada sem contexto é interrompida antes de enviar o pedido. Ver README.md.",
       "item": [
         {
           "name": "00 — Preparação automática (executar primeiro)",
@@ -24710,6 +25012,15 @@
                       "})(pm));"
                     ]
                   }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.variables.set('__dockin_concluido_I037','true');"
+                    ]
+                  }
                 }
               ],
               "id": "811a9517-e532-5948-9158-bf3a0f154f35"
@@ -24723,10 +25034,21 @@
           "script": {
             "type": "text/javascript",
             "exec": [
+              "const required=[\"00\"];",
+              "const missing=required.filter(id=>pm.variables.get('__dockin_concluido_'+id)!=='true');",
+              "if(!pm.variables.get('__dockin_preparacao_run')||missing.length){const message='PREPARACAO_NECESSARIA — I037: executar Run collection desde a pasta 00 — Autenticação partilhada. Dependências desta pasta: 00. Não reutilizar IDs ou sessões de execuções anteriores.';console.error(message);pm.execution.setNextRequest(null);pm.execution.skipRequest();throw new Error(message);}"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
               "(function(){",
               "const __i049Before=pm.collectionVariables.toObject();",
               "(function(){",
-              "if(!pm.environment.name)throw new Error('Selecionar o environment DockIn-logins.');",
+              "if(!pm.environment.name)throw new Error('Selecionar o environment m3-environment-postman-v01.');",
               "const credentials={\"I037_adminEmail\": \"adminEmail\", \"I037_adminPalavraPasse\": \"adminPassword\", \"I037_gestorEmail\": \"gestorWebEmail\", \"I037_gestorPalavraPasse\": \"gestorWebPassword\", \"I037_operadorEmail\": \"operadorEmail\", \"I037_operadorPalavraPasse\": \"operadorPassword\", \"I037_licitadorEmail\": \"licitadorEmail\", \"I037_licitadorPalavraPasse\": \"licitadorPassword\"};",
               "for(const [target,source] of Object.entries(credentials))if(!pm.collectionVariables.get(target))pm.collectionVariables.set(target,pm.environment.get(source)||'');",
               "})();",
@@ -24809,7 +25131,7 @@
     },
     {
       "name": "I038 — Histórico e participações",
-      "description": "Coleção I038 fornecida, preservando testes de paginação, autorização, detalhe e confidencialidade. Executar depois da I037: reutiliza artigo e sessões administrativas, cria dois licitadores exclusivos e cinco processos (quatro encerrados). O total histórico soma quatro ao total anterior, sem pressupor base vazia. Requer API com as rotas /licitacoes/historico, /minhas-participacoes e /minhas-participacoes/{id}; a preparação falha explicitamente se estiverem indisponíveis. Se a verificação inicial confirmar rota ausente (404/405 ou binding inválido de id para historico), a I038 é marcada como NÃO EXECUTADA e o Runner segue para I055. Falhas 401/403/500 continuam a ser erros. A verificação é repetida em cada execução completa; não altera nem simula a API.",
+      "description": "Coleção I038 fornecida, preservando testes de paginação, autorização, detalhe e confidencialidade. Executar depois da I037: reutiliza artigo e sessões administrativas, cria dois licitadores exclusivos e cinco processos (quatro encerrados). O total histórico soma quatro ao total anterior, sem pressupor base vazia. Requer API com as rotas /licitacoes/historico, /minhas-participacoes e /minhas-participacoes/{id}; a preparação falha explicitamente se estiverem indisponíveis. Se a verificação inicial confirmar rota ausente (404/405 ou binding inválido de id para historico), a I038 é marcada como NÃO EXECUTADA e o Runner segue para I055. Falhas 401/403/500 continuam a ser erros. A verificação é repetida em cada execução completa; não altera nem simula a API.\n\nExecução integrada: executar a coleção completa no Runner desde a pasta 00. Pré-requisitos desta pasta: 00, I037. A preparação é validada nesta execução; a execução isolada sem contexto é interrompida antes de enviar o pedido. Ver README.md.",
       "item": [
         {
           "name": "00 — Preparação dos cenários I038",
@@ -26724,6 +27046,15 @@
                       "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
                     ]
                   }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.variables.set('__dockin_concluido_I038','true');"
+                    ]
+                  }
                 }
               ]
             }
@@ -26731,6 +27062,17 @@
         }
       ],
       "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const required=[\"00\", \"I037\"];",
+              "const missing=required.filter(id=>pm.variables.get('__dockin_concluido_'+id)!=='true');",
+              "if(!pm.variables.get('__dockin_preparacao_run')||missing.length){const message='PREPARACAO_NECESSARIA — I038: executar Run collection desde a pasta 00 — Autenticação partilhada. Dependências desta pasta: 00, I037. Não reutilizar IDs ou sessões de execuções anteriores.';console.error(message);pm.execution.setNextRequest(null);pm.execution.skipRequest();throw new Error(message);}"
+            ]
+          }
+        },
         {
           "listen": "prerequest",
           "script": {
@@ -26744,7 +27086,7 @@
     },
     {
       "name": "I055 — DockIn — I055 Operações de stock",
-      "description": "I055: 46 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.",
+      "description": "I055: 46 pedidos. Executar desde o início da pasta; a preparação cria os dados e guarda os IDs reais antes dos testes. O fluxo integral validado inclui esta pasta. Pré-condições e casos históricos: guia da issue, quando fornecido. Contas e tokens do módulo permanecem separados dos outros cenários.\nExecutar como parte da coleção completa, pela ordem apresentada. Usa as sessões partilhadas e, quando compatível, dados das issues anteriores. Cenários com saldos, unidades ou permissões específicos mantêm preparação própria.\n\nExecução integrada: executar a coleção completa no Runner desde a pasta 00. Pré-requisitos desta pasta: 00. A preparação é validada nesta execução; a execução isolada sem contexto é interrompida antes de enviar o pedido. Ver README.md.",
       "item": [
         {
           "name": "00 — Preparação integral automática I055",
@@ -29352,6 +29694,15 @@
                       "})(pm));"
                     ]
                   }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.variables.set('__dockin_concluido_I055','true');"
+                    ]
+                  }
                 }
               ],
               "request": {
@@ -29380,10 +29731,21 @@
           "script": {
             "type": "text/javascript",
             "exec": [
+              "const required=[\"00\"];",
+              "const missing=required.filter(id=>pm.variables.get('__dockin_concluido_'+id)!=='true');",
+              "if(!pm.variables.get('__dockin_preparacao_run')||missing.length){const message='PREPARACAO_NECESSARIA — I055: executar Run collection desde a pasta 00 — Autenticação partilhada. Dependências desta pasta: 00. Não reutilizar IDs ou sessões de execuções anteriores.';console.error(message);pm.execution.setNextRequest(null);pm.execution.skipRequest();throw new Error(message);}"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
               "(function(){",
               "const __i049Before=pm.collectionVariables.toObject();",
               "(function(){",
-              "if(!pm.environment.name)throw new Error('Selecionar o environment DockIn-logins.');",
+              "if(!pm.environment.name)throw new Error('Selecionar o environment m3-environment-postman-v01.');",
               "const credentials={\"I055_adminEmail\": \"adminEmail\", \"I055_adminPalavraPasse\": \"adminPassword\", \"I055_gestorEmail\": \"gestorWebEmail\", \"I055_gestorPalavraPasse\": \"gestorWebPassword\", \"I055_operadorEmail\": \"operadorEmail\", \"I055_operadorPalavraPasse\": \"operadorPassword\", \"I055_licitadorEmail\": \"licitadorEmail\", \"I055_licitadorPalavraPasse\": \"licitadorPassword\"};",
               "for(const [target,source] of Object.entries(credentials))if(!pm.collectionVariables.get(target))pm.collectionVariables.set(target,pm.environment.get(source)||'');",
               "for(const key of Object.keys(credentials))pm.variables.set(key,pm.collectionVariables.get(key));",
@@ -29407,7 +29769,7 @@
           "(function(){",
           "const __i049Before=pm.collectionVariables.toObject();",
           "(function(){",
-          "if(!pm.environment.name)throw new Error('Selecionar DockIn-logins no Postman.');",
+          "if(!pm.environment.name)throw new Error('Selecionar m3-environment-postman-v01 no Postman.');",
           "const base=String(pm.variables.get('baseUrl')||'');",
           "if(!/^https?:\\/\\/[^\\s{}]+$/.test(base))throw new Error('Configurar baseUrl no environment, por exemplo http://localhost:5041.');",
           "for(const [key,value] of Object.entries(pm.collectionVariables.toObject()))if(/^I[0-9]{3}_/.test(key)&&pm.environment.has(key))pm.variables.set(key,value);",

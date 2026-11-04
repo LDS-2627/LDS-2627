@@ -1,0 +1,77 @@
+{
+  "execution": "I049-2026-11-04T18-12-01-768Z",
+  "started": "2026-11-04T18:12:01.776Z",
+  "branch": "feature/I049-Produzir-a-collection-Postmand-da-API-do-backend",
+  "commit": "e9d291851d510fbb1b15ad0abc8750e113b16f1a",
+  "development": "842096fb1bb26abbb4b354a8d223a538adce18a8",
+  "releaseClaim": "m3-v01: correspondência formal por confirmar; não existe tag local",
+  "collectionSha256": "9a09865f05c76cc4e0121e5615cddeac7c223414fad21fa6b9650b318ce47c0a",
+  "environmentSha256": "ee0d21192831923ebbc697641a7c353a1d696b2128077de3efc2496f2ecf577f",
+  "collectionName": "DockIn — Todas as coleções fornecidas — I049",
+  "expectedRequests": 491,
+  "newman": "6.2.3",
+  "baseUrl": "http://localhost:5000",
+  "finished": "2026-11-04T18:13:53.714Z",
+  "stats": {
+    "iterations": {
+      "total": 1,
+      "pending": 0,
+      "failed": 0
+    },
+    "items": {
+      "total": 491,
+      "pending": 0,
+      "failed": 0
+    },
+    "scripts": {
+      "total": 1689,
+      "pending": 0,
+      "failed": 0
+    },
+    "prerequests": {
+      "total": 491,
+      "pending": 0,
+      "failed": 0
+    },
+    "requests": {
+      "total": 491,
+      "pending": 0,
+      "failed": 0
+    },
+    "tests": {
+      "total": 491,
+      "pending": 0,
+      "failed": 0
+    },
+    "assertions": {
+      "total": 1068,
+      "pending": 0,
+      "failed": 0
+    },
+    "testScripts": {
+      "total": 558,
+      "pending": 0,
+      "failed": 0
+    },
+    "prerequestScripts": {
+      "total": 1131,
+      "pending": 0,
+      "failed": 0
+    }
+  },
+  "skippedAssertions": 0,
+  "completeCollectionPassed": true,
+  "error": null,
+  "failures": [],
+  "notice": "491 corresponde a pedidos, não ao número de asserções. Não comprova m3-v01 sem correspondência formal do commit. Credenciais e tokens foram ocultados no export.",
+  "evidenceFiles": [
+    {
+      "name": "newman-execucao.json",
+      "sha256": "2d93bd3de05babbc8f6108e328df1badb21a0e6d19facc45d52c87edb4e13c5d"
+    },
+    {
+      "name": "newman-execucao.html",
+      "sha256": "8d7b4501fa045647685d99669f4fa0c95776f56bb86d5f3486b4c442b4517ba2"
+    }
+  ]
+}
