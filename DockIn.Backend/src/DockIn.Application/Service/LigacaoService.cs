@@ -33,7 +33,15 @@ public class LigacaoService(
 
         var origem = await ExigirLocalizacao(localizacaoAId);
         var destino = await ExigirLocalizacao(localizacaoBId);
-        var ligacao = LigacaoLocalizacao.Criar(origem, destino);
+        LigacaoLocalizacao ligacao;
+        try
+        {
+            ligacao = LigacaoLocalizacao.Criar(origem, destino);
+        }
+        catch (LigacaoInvalidaException erro)
+        {
+            throw new PedidoInvalidoException(erro.Message);
+        }
         await ExigirArmazemAtivo(ligacao.ArmazemId);
 
         var existente = await ligacoes.ObterAsync(localizacaoAId, localizacaoBId);

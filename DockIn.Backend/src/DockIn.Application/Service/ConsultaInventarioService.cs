@@ -23,7 +23,7 @@ public sealed class ConsultaInventarioService(
         var (itens, total) = await artigos.ListarAsync(filtro.NumeroPagina, filtro.TamanhoPagina,
             filtro.Pesquisa, filtro.Ativo);
         return new(itens.Select(a => a.ParaDto()).ToArray(), filtro.NumeroPagina, filtro.TamanhoPagina,
-            total.ToString(CultureInfo.InvariantCulture));
+            total);
     }
 
     public Task<PaginaPesquisa<PesquisaExistenciaResultado>> ConsultarExistenciasAsync(FiltroInventario filtro)

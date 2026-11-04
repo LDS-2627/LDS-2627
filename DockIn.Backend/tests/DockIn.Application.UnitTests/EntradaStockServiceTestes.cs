@@ -43,8 +43,9 @@ public class EntradaStockServiceTestes
         service = new(repo.Object, operador.Object, new Relogio());
     }
 
+    [Trait("TestCase", "TC-UT-STK-46063")]
     [Fact]
-    public async Task NovoLote_NormalizaReferenciaESomaEGuarda()
+    public async Task RegistarAsync_ComNovoLote_NormalizaReferenciaESomaEGuarda()
     {
         var resultado = await service.RegistarAsync(Pedido);
         resultado.StockLocalizacaoId.Should().Be(10);
@@ -56,77 +57,100 @@ public class EntradaStockServiceTestes
         repo.Verify(x => x.GuardarAsync(), Times.Once);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46062")]
     [Fact]
-    public async Task LoteExistente_NaoCriaNovoLote()
+    public async Task RegistarAsync_ComLoteExistente_NaoCriaNovoLote()
     {
         await service.RegistarAsync(new(101, 2.5m, 9));
         repo.Verify(x => x.AdicionarLote(It.IsAny<Lote>()), Times.Never);
         repo.Verify(x => x.GuardarAsync(), Times.Once);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46061")]
     [Fact]
-    public async Task LoteDeOutroArmazem_NaoGrava()
+    public async Task RegistarAsync_ComLoteDeOutroArmazem_NaoGrava()
     {
         lote.Com(nameof(Lote.ArmazemId), 2L);
-        await Assert.ThrowsAsync<PedidoInvalidoException>(() => service.RegistarAsync(new(101, 2.5m, 9)));
+        await FluentActions.Awaiting(() => service.RegistarAsync(new(101, 2.5m, 9))).Should().ThrowExactlyAsync<PedidoInvalidoException>();
         repo.Verify(x => x.GuardarAsync(), Times.Never);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task LoteAusenteOuDuplo_Recusa(bool ambos)
+    [Trait("TestCase", "TC-UT-STK-46060")]
+    [Fact]
+    public async Task RegistarAsync_SemLoteNovoNemExistente_Recusa()
     {
-        await Assert.ThrowsAsync<PedidoInvalidoException>(() => service.RegistarAsync(new(101, 2.5m,
-            ambos ? 9 : null, ambos ? Pedido.NovoLote : null)));
+        await FluentActions.Awaiting(() => service.RegistarAsync(new(101, 2.5m,
+            null, null))).Should().ThrowExactlyAsync<PedidoInvalidoException>();
         repo.Verify(x => x.ObterLocalizacaoAsync(It.IsAny<long>()), Times.Never);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46059")]
     [Fact]
-    public async Task ArtigoInativo_NaoGrava()
+    public async Task RegistarAsync_ComLoteNovoEExistente_Recusa()
+    {
+        await FluentActions.Awaiting(() => service.RegistarAsync(new(101, 2.5m,
+            9, Pedido.NovoLote))).Should().ThrowExactlyAsync<PedidoInvalidoException>();
+        repo.Verify(x => x.ObterLocalizacaoAsync(It.IsAny<long>()), Times.Never);
+    }
+
+    [Trait("TestCase", "TC-UT-STK-46058")]
+    [Fact]
+    public async Task RegistarAsync_ComArtigoInativo_NaoGrava()
     {
         artigo.Desativar();
-        await Assert.ThrowsAsync<RecursoInativoException>(() => service.RegistarAsync(Pedido));
+        await FluentActions.Awaiting(() => service.RegistarAsync(Pedido)).Should().ThrowExactlyAsync<RecursoInativoException>();
         repo.Verify(x => x.GuardarAsync(), Times.Never);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task DestinoInativo_NaoGrava(bool armazemInativo)
-    {
-        if (armazemInativo) armazem.Inativar(); else local.Inativar();
-        await Assert.ThrowsAsync<RecursoInativoException>(() => service.RegistarAsync(Pedido));
-        repo.Verify(x => x.GuardarAsync(), Times.Never);
-    }
-
+    [Trait("TestCase", "TC-UT-STK-46057")]
     [Fact]
-    public async Task ValidadeObrigatoria_RecusaLoteSemValidade()
+    public async Task RegistarAsync_ComArmazemInativo_NaoGrava()
     {
-        await Assert.ThrowsAsync<PedidoInvalidoException>(() => service.RegistarAsync(
-            Pedido with { NovoLote = Pedido.NovoLote! with { Validade = null } }));
+        armazem.Inativar();
+        await FluentActions.Awaiting(() => service.RegistarAsync(Pedido)).Should().ThrowExactlyAsync<RecursoInativoException>();
         repo.Verify(x => x.GuardarAsync(), Times.Never);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46056")]
     [Fact]
-    public async Task ReferenciaDuplicada_PropagaConflito()
+    public async Task RegistarAsync_ComLocalizacaoInativa_NaoGrava()
+    {
+        local.Inativar();
+        await FluentActions.Awaiting(() => service.RegistarAsync(Pedido)).Should().ThrowExactlyAsync<RecursoInativoException>();
+        repo.Verify(x => x.GuardarAsync(), Times.Never);
+    }
+
+    [Trait("TestCase", "TC-UT-STK-46055")]
+    [Fact]
+    public async Task RegistarAsync_ComValidadeObrigatoriaAusente_RecusaSemGravar()
+    {
+        await FluentActions.Awaiting(() => service.RegistarAsync(
+            Pedido with { NovoLote = Pedido.NovoLote! with { Validade = null } })).Should().ThrowExactlyAsync<PedidoInvalidoException>();
+        repo.Verify(x => x.GuardarAsync(), Times.Never);
+    }
+
+    [Trait("TestCase", "TC-UT-STK-46054")]
+    [Fact]
+    public async Task RegistarAsync_ComReferenciaDuplicada_PropagaConflito()
     {
         repo.Setup(x => x.GuardarAsync()).ThrowsAsync(new ConflitoException("Referência existente."));
-        await Assert.ThrowsAsync<ConflitoException>(() => service.RegistarAsync(Pedido));
+        await FluentActions.Awaiting(() => service.RegistarAsync(Pedido)).Should().ThrowExactlyAsync<ConflitoException>();
     }
 
+    [Trait("TestCase", "TC-UT-STK-46053")]
     [Fact]
-    public async Task FalhaAoGuardar_NaoDevolveSucesso()
+    public async Task RegistarAsync_ComFalhaAoGuardar_NaoDevolveSucesso()
     {
         repo.Setup(x => x.GuardarAsync()).ThrowsAsync(new InvalidOperationException("Falha simulada."));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.RegistarAsync(Pedido));
+        await FluentActions.Awaiting(() => service.RegistarAsync(Pedido)).Should().ThrowExactlyAsync<InvalidOperationException>();
     }
 
+    [Trait("TestCase", "TC-UT-STK-46052")]
     [Fact]
-    public async Task SemPermissao_NaoConsultaRepositorio()
+    public async Task RegistarAsync_SemPermissao_NaoConsultaRepositorio()
     {
         operador.Setup(x => x.ExigirOperadorMobile()).Throws(new AcessoNegadoException("Sem acesso."));
-        await Assert.ThrowsAsync<AcessoNegadoException>(() => service.RegistarAsync(Pedido));
+        await FluentActions.Awaiting(() => service.RegistarAsync(Pedido)).Should().ThrowExactlyAsync<AcessoNegadoException>();
         repo.Verify(x => x.ObterLocalizacaoAsync(It.IsAny<long>()), Times.Never);
     }
 
@@ -136,7 +160,7 @@ public class EntradaStockServiceTestes
     public async Task ObterAsync_MovimentoDeOutroOperador_DevolveNaoEncontrado()
     {
         repo.Setup(x => x.ObterMovimentoAsync(29, 7)).ReturnsAsync((OperacaoStock?)null);
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.ObterAsync(29));
+        await FluentActions.Awaiting(() => service.ObterAsync(29)).Should().ThrowExactlyAsync<KeyNotFoundException>();
         repo.Verify(x => x.ObterMovimentoAsync(29, 7), Times.Once);
     }
 
@@ -156,13 +180,14 @@ public class EntradaStockServiceTestes
         resultado.OperacaoStockId.Should().Be(29);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46051")]
     [Theory]
     [InlineData("1.0001")]
     [InlineData("1.1234567")]
-    public async Task PrecisaoExcessiva_NaoArredondaNemGrava(string valor)
+    public async Task RegistarAsync_ComPrecisaoExcessiva_NaoArredondaNemGrava(string valor)
     {
         var quantidade = decimal.Parse(valor, System.Globalization.CultureInfo.InvariantCulture);
-        await Assert.ThrowsAsync<PedidoInvalidoException>(() => service.RegistarAsync(Pedido with { Quantidade = quantidade }));
+        await FluentActions.Awaiting(() => service.RegistarAsync(Pedido with { Quantidade = quantidade })).Should().ThrowExactlyAsync<PedidoInvalidoException>();
         repo.Verify(x => x.GuardarAsync(), Times.Never);
     }
 

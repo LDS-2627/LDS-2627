@@ -1,6 +1,7 @@
 using DockIn.Domain.Enums;
 using DockIn.Domain.Models;
 using Domain.Tests;
+using FluentAssertions;
 
 namespace DockIn.Domain.UnitTests;
 
@@ -35,28 +36,31 @@ public class StockLocalizacaoTests
             .ComId(9);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46029")]
     [Fact]
-    public void CriarVazio_ComecaSemQuantidade()
+    public void CriarVazio_ComLocalizacaoELote_ComecaSemQuantidade()
     {
         var stock = Existencia(102, 9);
 
-        Assert.Equal(102, stock.LocalizacaoId);
-        Assert.Equal(9, stock.LoteId);
-        Assert.Equal(0m, stock.Quantidade);
+        stock.LocalizacaoId.Should().Be(102);
+        stock.LoteId.Should().Be(9);
+        stock.Quantidade.Should().Be(0m);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46028")]
     [Fact]
-    public void AlocarPara_MoveQuantidadeSemAlterarTotal()
+    public void AlocarPara_ComQuantidadeParcial_MoveQuantidadeSemAlterarTotal()
     {
         var origem = Origem(10m);
         var destino = Existencia(102, 9);
 
         origem.AlocarPara(destino, 4m, _lote, _artigo);
 
-        Assert.Equal(6m, origem.Quantidade);
-        Assert.Equal(4m, destino.Quantidade);
+        origem.Quantidade.Should().Be(6m);
+        destino.Quantidade.Should().Be(4m);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46027")]
     [Fact]
     public void AlocarPara_TodaAQuantidade_DeixaOrigemAZero()
     {
@@ -65,10 +69,11 @@ public class StockLocalizacaoTests
 
         origem.AlocarPara(destino, 10m, _lote, _artigo);
 
-        Assert.Equal(0m, origem.Quantidade);
-        Assert.Equal(10m, destino.Quantidade);
+        origem.Quantidade.Should().Be(0m);
+        destino.Quantidade.Should().Be(10m);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46026")]
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
@@ -79,54 +84,58 @@ public class StockLocalizacaoTests
         var origem = Origem(10m);
         var destino = Existencia(102, 9);
 
-        Assert.ThrowsAny<ArgumentException>(() => origem.AlocarPara(destino,
+        FluentActions.Invoking(() => origem.AlocarPara(destino,
             (decimal)quantidade,
             _lote,
-            _artigo));
+            _artigo)).Should().Throw<ArgumentException>();
 
-        Assert.Equal(10m, origem.Quantidade);
-        Assert.Equal(0m, destino.Quantidade);
+        origem.Quantidade.Should().Be(10m);
+        destino.Quantidade.Should().Be(0m);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46025")]
     [Fact]
     public void AlocarPara_MesmaLocalizacaoOuOutroLote_Recusa()
     {
         var origem = Origem(10m);
 
-        Assert.ThrowsAny<ArgumentException>(() =>
-            origem.AlocarPara(Existencia(101, 9), 1m, _lote, _artigo));
-        Assert.ThrowsAny<ArgumentException>(() =>
-            origem.AlocarPara(Existencia(102, 99), 1m, _lote, _artigo));
+        FluentActions.Invoking(() =>
+            origem.AlocarPara(Existencia(101, 9), 1m, _lote, _artigo)).Should().Throw<ArgumentException>();
+        FluentActions.Invoking(() =>
+            origem.AlocarPara(Existencia(102, 99), 1m, _lote, _artigo)).Should().Throw<ArgumentException>();
     }
 
+    [Trait("TestCase", "TC-UT-STK-46024")]
     [Fact]
     public void AlocarPara_ArtigoQueNaoEDoLote_Recusa()
     {
         var outroArtigo = Artigo.Criar("Outro", null, UnidadeMedida.Unidade, false, 0m)
             .ComId(6);
 
-        Assert.ThrowsAny<ArgumentException>(() =>
+        FluentActions.Invoking(() =>
             Origem(10m)
-                .AlocarPara(Existencia(102, 9), 1m, _lote, outroArtigo));
+                .AlocarPara(Existencia(102, 9), 1m, _lote, outroArtigo)).Should().Throw<ArgumentException>();
     }
 
+    [Trait("TestCase", "TC-UT-STK-46023")]
     [Fact]
-    public void RegistarEntrada_SomaEDevolveMovimentoComQuantidadeResultante()
+    public void RegistarEntrada_ComQuantidadeValida_SomaEDevolveMovimentoComQuantidadeResultante()
     {
         var stock = Origem(1m)
             .ComId(10);
 
         var movimento = stock.RegistarEntrada(2m, _lote, _artigo, 7, Agora);
 
-        Assert.Equal(3m, stock.Quantidade);
-        Assert.Equal(TipoOperacaoStock.Entrada, movimento.Tipo);
-        Assert.Equal(3m, movimento.QuantidadeResultante);
-        Assert.Equal(10, movimento.StockLocalizacaoId);
-        Assert.Equal(7, movimento.UtilizadorId);
-        Assert.Equal(Agora, movimento.Data);
-        Assert.Null(movimento.Justificacao);
+        stock.Quantidade.Should().Be(3m);
+        movimento.Tipo.Should().Be(TipoOperacaoStock.Entrada);
+        movimento.QuantidadeResultante.Should().Be(3m);
+        movimento.StockLocalizacaoId.Should().Be(10);
+        movimento.UtilizadorId.Should().Be(7);
+        movimento.Data.Should().Be(Agora);
+        movimento.Justificacao.Should().BeNull();
     }
 
+    [Trait("TestCase", "TC-UT-STK-46022")]
     [Fact]
     public void RegistarEntrada_LoteExpirado_Recusa()
     {
@@ -135,10 +144,11 @@ public class StockLocalizacaoTests
                 new DateOnly(2026, 10, 1))
             .ComId(9);
 
-        Assert.ThrowsAny<ArgumentException>(() => Origem(1m)
-            .RegistarEntrada(1m, expirado, _artigo, 7, Agora));
+        FluentActions.Invoking(() => Origem(1m)
+            .RegistarEntrada(1m, expirado, _artigo, 7, Agora)).Should().Throw<ArgumentException>();
     }
 
+    [Trait("TestCase", "TC-UT-STK-46021")]
     [Theory]
     [InlineData(0)]
     [InlineData(1.5)]
@@ -146,22 +156,24 @@ public class StockLocalizacaoTests
     {
         var stock = Origem(1m);
 
-        Assert.ThrowsAny<ArgumentException>(() => stock.RegistarEntrada((decimal)quantidade, _lote, _artigo, 7, Agora));
-        Assert.Equal(1m, stock.Quantidade);
+        FluentActions.Invoking(() => stock.RegistarEntrada((decimal)quantidade, _lote, _artigo, 7, Agora)).Should().Throw<ArgumentException>();
+        stock.Quantidade.Should().Be(1m);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46020")]
     [Fact]
-    public void RegistarSaida_SubtraiAteZero()
+    public void RegistarSaida_ComQuantidadeIgualAoSaldo_SubtraiAteZero()
     {
         var stock = Origem(10m);
 
         var movimento = stock.RegistarSaida(10m, _lote, _artigo, 7, Agora);
 
-        Assert.Equal(0m, stock.Quantidade);
-        Assert.Equal(TipoOperacaoStock.Saida, movimento.Tipo);
-        Assert.Equal(0m, movimento.QuantidadeResultante);
+        stock.Quantidade.Should().Be(0m);
+        movimento.Tipo.Should().Be(TipoOperacaoStock.Saida);
+        movimento.QuantidadeResultante.Should().Be(0m);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46019")]
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
@@ -172,13 +184,14 @@ public class StockLocalizacaoTests
         var stock = Origem(10m)
             .Com(nameof(StockLocalizacao.Versao), 4L);
 
-        Assert.ThrowsAny<ArgumentException>(() => stock.RegistarSaida((decimal)quantidade, _lote, _artigo, 7, Agora));
-        Assert.Equal(10m, stock.Quantidade);
-        Assert.Equal(4, stock.Versao);
+        FluentActions.Invoking(() => stock.RegistarSaida((decimal)quantidade, _lote, _artigo, 7, Agora)).Should().Throw<ArgumentException>();
+        stock.Quantidade.Should().Be(10m);
+        stock.Versao.Should().Be(4);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46018")]
     [Fact]
-    public void AlocarPara_SobeAVersaoNaOrigemENoDestino()
+    public void AlocarPara_ComQuantidadeValida_SobeAVersaoNaOrigemENoDestino()
     {
         var origem = Origem(10m)
             .Com(nameof(StockLocalizacao.Versao), 3L);
@@ -187,32 +200,31 @@ public class StockLocalizacaoTests
 
         origem.AlocarPara(destino, 4m, _lote, _artigo);
 
-        Assert.Equal(4, origem.Versao);
-        Assert.Equal(8, destino.Versao);
+        origem.Versao.Should().Be(4);
+        destino.Versao.Should().Be(8);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46017")]
     [Fact]
     public void AlocarPara_Recusada_NaoAlteraQuantidadesNemVersoes()
     {
         var origem = Origem(10m);
         var destino = Existencia(102, 9);
 
-        Assert.ThrowsAny<ArgumentException>(() => origem.AlocarPara(destino, 11m, _lote, _artigo));
+        FluentActions.Invoking(() => origem.AlocarPara(destino, 11m, _lote, _artigo)).Should().Throw<ArgumentException>();
 
-        Assert.Equal(10m, origem.Quantidade);
-        Assert.Equal(0m, destino.Quantidade);
-        Assert.Equal(0, origem.Versao);
-        Assert.Equal(0, destino.Versao);
+        origem.Quantidade.Should().Be(10m);
+        destino.Quantidade.Should().Be(0m);
+        origem.Versao.Should().Be(0);
+        destino.Versao.Should().Be(0);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46016")]
     [Theory]
-    [InlineData(0.001, true)]
-    [InlineData(1.000, true)]
-    [InlineData(12.500, true)]
-    [InlineData(0.0001, false)]
-    [InlineData(1.0005, false)]
-    [InlineData(12.501, false)]
-    public void AlocarPara_Litro_RespeitaTresCasasEODisponivel(double quantidade, bool aceita)
+    [InlineData(0.001)]
+    [InlineData(1.000)]
+    [InlineData(12.500)]
+    public void AlocarPara_ComLitroEQuantidadeValida_ConservaTotal(double quantidade)
     {
         var artigoLitro = Artigo.Criar("Óleo", null, UnidadeMedida.Litro, false, 0m)
             .ComId(5);
@@ -221,100 +233,123 @@ public class StockLocalizacaoTests
         var origem = Origem(12.500m);
         var destino = Existencia(102, 9);
 
-        if (aceita)
-        {
-            origem.AlocarPara(destino, (decimal)quantidade, loteLitro, artigoLitro);
+        origem.AlocarPara(destino, (decimal)quantidade, loteLitro, artigoLitro);
 
-            Assert.Equal(12.500m - (decimal)quantidade, origem.Quantidade);
-            Assert.Equal((decimal)quantidade, destino.Quantidade);
-        }
-        else
-        {
-            Assert.ThrowsAny<ArgumentException>(() =>
-                origem.AlocarPara(destino, (decimal)quantidade, loteLitro, artigoLitro));
-            Assert.Equal(12.500m, origem.Quantidade);
-            Assert.Equal(0m, destino.Quantidade);
-        }
+        origem.Quantidade.Should().Be(12.500m - (decimal)quantidade);
+        destino.Quantidade.Should().Be((decimal)quantidade);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46015")]
     [Theory]
-    [InlineData(999_999_999_999_998, 1, true)]
-    [InlineData(999_999_999_999_998, 2, false)]
-    public void AlocarPara_DestinoNaFronteiraDoLimite(long quantidadeNoDestino, long alocar, bool aceita)
+    [InlineData(0.0001)]
+    [InlineData(1.0005)]
+    [InlineData(12.501)]
+    public void AlocarPara_ComLitroEQuantidadeInvalida_NaoAlteraQuantidades(double quantidade)
+    {
+        var artigoLitro = Artigo.Criar("Óleo", null, UnidadeMedida.Litro, false, 0m)
+            .ComId(5);
+        var loteLitro = Lote.Criar(artigoLitro, NovoArmazem(), "L-OLEO", null, new DateOnly(2026, 10, 16))
+            .ComId(9);
+        var origem = Origem(12.500m);
+        var destino = Existencia(102, 9);
+
+        FluentActions.Invoking(() =>
+            origem.AlocarPara(destino, (decimal)quantidade, loteLitro, artigoLitro)).Should().Throw<ArgumentException>();
+        origem.Quantidade.Should().Be(12.500m);
+        destino.Quantidade.Should().Be(0m);
+    }
+
+    [Trait("TestCase", "TC-UT-STK-46014")]
+    [Theory]
+    [InlineData(999_999_999_999_998, 1)]
+    public void AlocarPara_ComDestinoAbaixoDoLimite_Aceita(long quantidadeNoDestino, long alocar)
     {
         var origem = Origem(10m);
         var destino = Existencia(102, 9)
             .Com(nameof(StockLocalizacao.Quantidade), (decimal)quantidadeNoDestino);
 
-        if (aceita)
-        {
-            origem.AlocarPara(destino, alocar, _lote, _artigo);
+        origem.AlocarPara(destino, alocar, _lote, _artigo);
 
-            Assert.Equal(9m, origem.Quantidade);
-            Assert.Equal(quantidadeNoDestino + alocar, destino.Quantidade);
-        }
-        else
-        {
-            Assert.ThrowsAny<ArgumentException>(() => origem.AlocarPara(destino, alocar, _lote, _artigo));
-            Assert.Equal(10m, origem.Quantidade);
-            Assert.Equal(quantidadeNoDestino, destino.Quantidade);
-        }
+        origem.Quantidade.Should().Be(9m);
+        destino.Quantidade.Should().Be(quantidadeNoDestino + alocar);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46013")]
+    [Theory]
+    [InlineData(999_999_999_999_998, 2)]
+    public void AlocarPara_ComDestinoNoLimiteExcluido_NaoAlteraQuantidades(long quantidadeNoDestino, long alocar)
+    {
+        var origem = Origem(10m);
+        var destino = Existencia(102, 9)
+            .Com(nameof(StockLocalizacao.Quantidade), (decimal)quantidadeNoDestino);
+
+        FluentActions.Invoking(() => origem.AlocarPara(destino, alocar, _lote, _artigo)).Should().Throw<ArgumentException>();
+        origem.Quantidade.Should().Be(10m);
+        destino.Quantidade.Should().Be(quantidadeNoDestino);
+    }
+
+    [Trait("TestCase", "TC-UT-STK-46012")]
     [Fact]
-    public void RegistarSaida_SobeAVersao()
+    public void RegistarSaida_ComQuantidadeValida_SobeAVersao()
     {
         var stock = Origem(10m).Com(nameof(StockLocalizacao.Versao), 4L);
 
         stock.RegistarSaida(3m, _lote, _artigo, 7, Agora);
 
-        Assert.Equal(5, stock.Versao);
+        stock.Versao.Should().Be(5);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46011")]
     [Fact]
-    public void RegistarSaida_DevolveMovimentoComResponsavelEData()
+    public void RegistarSaida_ComQuantidadeValida_DevolveMovimentoComResponsavelEData()
     {
         var stock = Origem(10m).ComId(10);
 
         var movimento = stock.RegistarSaida(3m, _lote, _artigo, 7, Agora);
 
-        Assert.Equal(TipoOperacaoStock.Saida, movimento.Tipo);
-        Assert.Equal(10, movimento.StockLocalizacaoId);
-        Assert.Equal(7, movimento.UtilizadorId);
-        Assert.Equal(7m, movimento.QuantidadeResultante);
-        Assert.Equal(Agora, movimento.Data);
-        Assert.Null(movimento.Justificacao);
+        movimento.Tipo.Should().Be(TipoOperacaoStock.Saida);
+        movimento.StockLocalizacaoId.Should().Be(10);
+        movimento.UtilizadorId.Should().Be(7);
+        movimento.QuantidadeResultante.Should().Be(7m);
+        movimento.Data.Should().Be(Agora);
+        movimento.Justificacao.Should().BeNull();
     }
 
+    [Trait("TestCase", "TC-UT-STK-46010")]
     [Theory]
-    [InlineData(0.001, true)]
-    [InlineData(12.500, true)]
-    [InlineData(12.501, false)]
-    [InlineData(0.0001, false)]
-    [InlineData(1.0005, false)]
-    public void RegistarSaida_Litro_RespeitaTresCasasEODisponivel(double quantidade, bool aceita)
+    [InlineData(0.001)]
+    [InlineData(12.500)]
+    public void RegistarSaida_ComLitroEQuantidadeValida_AtualizaSaldoEMovimento(double quantidade)
     {
         var artigoLitro = Artigo.Criar("Óleo", null, UnidadeMedida.Litro, false, 0m).ComId(5);
         var loteLitro = Lote.Criar(artigoLitro, NovoArmazem(), "L-OLEO", null, new DateOnly(2026, 10, 16)).ComId(9);
         var stock = Origem(12.500m);
 
-        if (aceita)
-        {
-            var movimento = stock.RegistarSaida((decimal)quantidade, loteLitro, artigoLitro, 7, Agora);
+        var movimento = stock.RegistarSaida((decimal)quantidade, loteLitro, artigoLitro, 7, Agora);
 
-            Assert.Equal(12.500m - (decimal)quantidade, stock.Quantidade);
-            Assert.Equal(stock.Quantidade, movimento.QuantidadeResultante);
-        }
-        else
-        {
-            Assert.ThrowsAny<ArgumentException>(() =>
-                stock.RegistarSaida((decimal)quantidade, loteLitro, artigoLitro, 7, Agora));
-            Assert.Equal(12.500m, stock.Quantidade);
-        }
+        stock.Quantidade.Should().Be(12.500m - (decimal)quantidade);
+        movimento.QuantidadeResultante.Should().Be(stock.Quantidade);
     }
 
+    [Trait("TestCase", "TC-UT-STK-46009")]
+    [Theory]
+    [InlineData(12.501)]
+    [InlineData(0.0001)]
+    [InlineData(1.0005)]
+    public void RegistarSaida_ComLitroEQuantidadeInvalida_NaoAlteraQuantidade(double quantidade)
+    {
+        var artigoLitro = Artigo.Criar("Óleo", null, UnidadeMedida.Litro, false, 0m).ComId(5);
+        var loteLitro = Lote.Criar(artigoLitro, NovoArmazem(), "L-OLEO", null, new DateOnly(2026, 10, 16)).ComId(9);
+        var stock = Origem(12.500m);
+
+        FluentActions.Invoking(() =>
+    stock.RegistarSaida((decimal)quantidade, loteLitro, artigoLitro, 7, Agora)).Should().Throw<ArgumentException>();
+        stock.Quantidade.Should().Be(12.500m);
+    }
+
+    [Trait("TestCase", "TC-UT-STK-46008")]
     [Fact]
-    public void RegistarSaida_NaoExigeArtigoAtivoNemLoteValido()
+    public void RegistarSaida_ComArtigoInativoELoteExpirado_Aceita()
     {
         var artigoInativo = Artigo.Criar("Inativo", null, UnidadeMedida.Unidade, false, 0m).ComId(5);
         var loteExpirado = Lote.Criar(artigoInativo, NovoArmazem(), "L-VELHO", new DateOnly(2026, 10, 15),
@@ -324,7 +359,7 @@ public class StockLocalizacaoTests
 
         var movimento = stock.RegistarSaida(4m, loteExpirado, artigoInativo, 7, Agora);
 
-        Assert.Equal(6m, movimento.QuantidadeResultante);
+        movimento.QuantidadeResultante.Should().Be(6m);
     }
 
     private static StockLocalizacao Origem(decimal quantidade)

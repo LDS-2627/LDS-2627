@@ -45,7 +45,7 @@ public sealed class StockBaixoControllerTests : IDisposable
         // Arrange
         await IniciarSessaoAsync(perfil, plataforma);
         repo.Setup(x => x.ConsultarAsync(It.IsAny<DateOnly>(), It.IsAny<FiltroStockBaixoDto>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Pagina<StockBaixoResultado>([new(9007199254740993L, "Farinha", UnidadeMedida.Quilograma, 1.250m, 2.001m)], 1, 30, "1"));
+            .ReturnsAsync(new Pagina<StockBaixoResultado>([new(9007199254740993L, "Farinha", UnidadeMedida.Quilograma, 1.250m, 2.001m)], 1, 30, 1));
 
         // Act
         using var resposta = await client.GetAsync("/alertas/stock-baixo");

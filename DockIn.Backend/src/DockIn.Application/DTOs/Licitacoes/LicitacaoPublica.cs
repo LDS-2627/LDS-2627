@@ -10,3 +10,7 @@ public sealed record LicitacaoPublica(
     decimal QuantidadePretendida,
     DateTimeOffset PrazoSubmissao,
     EstadoLicitacao Estado);
+
+public sealed record FiltrarHistoricoConsultas(
+    int pagina = 1,
+    int tamanho = 30);

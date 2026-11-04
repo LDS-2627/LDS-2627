@@ -3,6 +3,7 @@ using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Interfaces.Stocks;
 using DockIn.Application.Mappers;
+using DockIn.Domain.Exceptions;
 using DockIn.Domain.Models;
 
 namespace DockIn.Application.Service;
@@ -83,6 +84,10 @@ public sealed class EntradaStockService : IEntradaStockService
                     DateOnly.FromDateTime(agora.UtcDateTime));
             }
             catch (ArgumentException exception)
+            {
+                throw new PedidoInvalidoException(exception.Message);
+            }
+            catch (DomainException exception)
             {
                 throw new PedidoInvalidoException(exception.Message);
             }

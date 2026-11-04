@@ -1,4 +1,5 @@
 using Application.Tests;
+using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Models;
@@ -61,7 +62,7 @@ public sealed class SubmeterPropostaTests
         // Act
         Func<Task> act = () => service.ExecutarAsync(new SubmeterPropostaPedido(42, 1m, 1));
         // Assert
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        (await act.Should().ThrowAsync<ConflitoException>()).Which.Codigo.Should().Be("PRAZO_TERMINADO");
         VerificarSemGravacao();
     }
 
@@ -73,7 +74,7 @@ public sealed class SubmeterPropostaTests
         // Act
         Func<Task> act = () => service.ExecutarAsync(new SubmeterPropostaPedido(42, 1m, 1));
         // Assert
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        (await act.Should().ThrowAsync<ConflitoException>()).Which.Codigo.Should().Be("LICITACAO_ENCERRADA");
         VerificarSemGravacao();
     }
 
@@ -107,7 +108,7 @@ public sealed class SubmeterPropostaTests
         // Act
         Func<Task> act = () => service.ExecutarAsync(new SubmeterPropostaPedido(42, valor, dias));
         // Assert
-        await act.Should().ThrowAsync<ArgumentException>();
+        (await act.Should().ThrowAsync<ErroAplicacaoException>()).Which.Tipo.Should().Be(TipoErroAplicacao.PedidoInvalido);
         VerificarSemGravacao();
     }
 

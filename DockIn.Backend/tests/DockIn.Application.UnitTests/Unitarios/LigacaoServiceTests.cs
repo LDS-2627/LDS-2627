@@ -3,6 +3,7 @@ using DockIn.Application.Interfaces;
 using DockIn.Application.Service;
 using DockIn.Domain.Exceptions;
 using DockIn.Domain.Models;
+using FluentAssertions;
 using Moq;
 
 namespace Application.Tests;
@@ -26,18 +27,20 @@ public class LigacaoServiceTests
         ligacoes.Setup(r => r.AdicionarAsync(It.IsAny<LigacaoLocalizacao>())).Returns(Task.CompletedTask);
     }
 
+    [Trait("TestCase", "TC-UT-LOC-46014")]
     [Fact]
-    public async Task AssegurarCriaParCanonico()
+    public async Task AssegurarAsync_ComParValido_CriaLigacaoCanonica()
     {
         var resposta = await Service.AssegurarAsync(10, 20);
 
-        Assert.Equal((1L, 10L, 20L), (resposta.ArmazemId, resposta.LocalizacaoAId, resposta.LocalizacaoBId));
+        (resposta.ArmazemId, resposta.LocalizacaoAId, resposta.LocalizacaoBId).Should().Be((1L, 10L, 20L));
         ligacoes.Verify(r => r.AdicionarAsync(It.Is<LigacaoLocalizacao>(l =>
             l.ArmazemId == 1 && l.LocalizacaoAId == 10 && l.LocalizacaoBId == 20)), Times.Once);
     }
 
+    [Trait("TestCase", "TC-UT-LOC-46013")]
     [Fact]
-    public async Task AssegurarLigacaoExistenteEIdempotente()
+    public async Task AssegurarAsync_ComLigacaoExistente_NaoCriaDuplicado()
     {
         ligacoes.Setup(r => r.ObterAsync(10, 20)).ReturnsAsync(LigacaoLocalizacao.Criar(a, b));
 
@@ -46,36 +49,40 @@ public class LigacaoServiceTests
         ligacoes.Verify(r => r.AdicionarAsync(It.IsAny<LigacaoLocalizacao>()), Times.Never);
     }
 
+    [Trait("TestCase", "TC-UT-LOC-46012")]
     [Theory]
     [InlineData(20, 10)]
     [InlineData(10, 10)]
     [InlineData(0, 10)]
-    public async Task ParNaoCanonicoRecusado(long localizacaoAId, long localizacaoBId)
+    public async Task AssegurarAsync_ComParNaoCanonico_Recusa(long localizacaoAId, long localizacaoBId)
     {
-        await Assert.ThrowsAsync<ArgumentException>(() => Service.AssegurarAsync(localizacaoAId, localizacaoBId));
+        await FluentActions.Awaiting(() => Service.AssegurarAsync(localizacaoAId, localizacaoBId)).Should().ThrowExactlyAsync<ArgumentException>();
         ligacoes.Verify(r => r.AdicionarAsync(It.IsAny<LigacaoLocalizacao>()), Times.Never);
     }
 
+    [Trait("TestCase", "TC-UT-LOC-46011")]
     [Fact]
-    public async Task ArmazensDiferentesRecusados()
+    public async Task AssegurarAsync_ComLocalizacoesDeArmazensDiferentes_Recusa()
     {
         locais.Setup(r => r.ObterPorIdAsync(20)).ReturnsAsync(Localizacao.Criar(2, "B", "Zona").ComId(20));
 
-        await Assert.ThrowsAsync<LigacaoInvalidaException>(() => Service.AssegurarAsync(10, 20));
+        await FluentActions.Awaiting(() => Service.AssegurarAsync(10, 20)).Should().ThrowExactlyAsync<PedidoInvalidoException>();
         ligacoes.Verify(r => r.AdicionarAsync(It.IsAny<LigacaoLocalizacao>()), Times.Never);
     }
 
+    [Trait("TestCase", "TC-UT-LOC-46010")]
     [Fact]
-    public async Task ArmazemInativoNaoPermiteLigacao()
+    public async Task AssegurarAsync_ComArmazemInativo_Recusa()
     {
         armazem.Inativar();
 
-        await Assert.ThrowsAsync<RecursoInativoException>(() => Service.AssegurarAsync(10, 20));
+        await FluentActions.Awaiting(() => Service.AssegurarAsync(10, 20)).Should().ThrowExactlyAsync<RecursoInativoException>();
         ligacoes.Verify(r => r.AdicionarAsync(It.IsAny<LigacaoLocalizacao>()), Times.Never);
     }
 
+    [Trait("TestCase", "TC-UT-LOC-46009")]
     [Fact]
-    public async Task RemoverLigacaoExistente()
+    public async Task RemoverAsync_ComLigacaoExistente_RemoveUmaVez()
     {
         var ligacao = LigacaoLocalizacao.Criar(a, b);
         ligacoes.Setup(r => r.ObterAsync(10, 20)).ReturnsAsync(ligacao);
@@ -86,9 +93,10 @@ public class LigacaoServiceTests
         ligacoes.Verify(r => r.RemoverAsync(ligacao), Times.Once);
     }
 
+    [Trait("TestCase", "TC-UT-LOC-46008")]
     [Fact]
-    public async Task RemoverLigacaoInexistenteRecusado()
+    public async Task RemoverAsync_ComLigacaoInexistente_Recusa()
     {
-        await Assert.ThrowsAsync<LigacaoNaoEncontradaException>(() => Service.RemoverAsync(10, 20));
+        await FluentActions.Awaiting(() => Service.RemoverAsync(10, 20)).Should().ThrowExactlyAsync<LigacaoNaoEncontradaException>();
     }
 }

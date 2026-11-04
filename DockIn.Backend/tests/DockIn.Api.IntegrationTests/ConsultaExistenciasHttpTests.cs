@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using FluentAssertions;
 
 namespace DockIn.Api.IntegrationTests;
 
@@ -18,33 +19,36 @@ public sealed class ConsultaExistenciasHttpTests(DockInApiFactory factory) : ICl
         return client;
     }
 
+    [Trait("TestCase", "TC-IT-API-47008")]
     [Theory]
     [InlineData("gestor-web", "stock")]
     [InlineData("gestor-mobile", "stock")]
     [InlineData("gestor-web", "adjacentes/stock")]
     [InlineData("gestor-mobile", "adjacentes/stock")]
-    public async Task GestorPodeConsultarNasDuasPlataformas(string token, string rota)
+    public async Task ConsultarStock_ComGestorNasDuasPlataformas_Devolve200(string token, string rota)
     {
         using var client = await Cliente(token);
         using var response = await client.GetAsync($"/localizacoes/101/{rota}");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
+    [Trait("TestCase", "TC-IT-API-47007")]
     [Theory]
     [InlineData(null, "stock")]
     [InlineData(null, "adjacentes/stock")]
     [InlineData("expirado", "stock")]
     [InlineData("revogado", "adjacentes/stock")]
-    public async Task SemSessaoValidaDevolve401(string? token, string rota)
+    public async Task Consultar_SemSessaoValida_Devolve401(string? token, string rota)
     {
         using var client = await Cliente(token);
         using var response = await client.GetAsync($"/localizacoes/101/{rota}");
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal("NAO_AUTENTICADO", json.RootElement.GetProperty("codigo")
-            .GetString());
+        (json.RootElement.GetProperty("codigo")
+            .GetString()).Should().Be("NAO_AUTENTICADO");
     }
 
+    [Trait("TestCase", "TC-IT-API-47006")]
     [Theory]
     [InlineData("operador-mobile", "stock", 403)]
     [InlineData("operador-mobile", "adjacentes/stock", 403)]
@@ -54,100 +58,113 @@ public sealed class ConsultaExistenciasHttpTests(DockInApiFactory factory) : ICl
     [InlineData("licitador-web", "adjacentes/stock", 403)]
     [InlineData("gestor-outra-plataforma", "stock", 401)]
     [InlineData("gestor-outra-plataforma", "adjacentes/stock", 401)]
-    public async Task PerfilOuPlataformaNaoPermitidosSaoRecusados(string token, string rota, int status)
+    public async Task ConsultarStock_ComPerfilOuPlataformaNaoPermitidos_RecusaAcesso(string token, string rota, int status)
     {
         using var client = await Cliente(token);
         using var response = await client.GetAsync($"/localizacoes/101/{rota}");
-        Assert.Equal(status, (int)response.StatusCode);
+        ((int)response.StatusCode).Should().Be(status);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal(status == 401 ? "NAO_AUTENTICADO" : "ACESSO_NEGADO", json.RootElement.GetProperty("codigo")
-            .GetString());
+        (json.RootElement.GetProperty("codigo")
+            .GetString()).Should().Be(status == 401 ? "NAO_AUTENTICADO" : "ACESSO_NEGADO");
     }
 
+    [Trait("TestCase", "TC-IT-API-47005")]
     [Fact]
-    public async Task ContratoUsaStringsSemPerderPrecisao()
+    public async Task ConsultarStock_ComIdsEQuantidades_PreservaPrecisaoEmStrings()
     {
         using var client = await Cliente("gestor-web");
         using var response = await client.GetAsync("/localizacoes/101/stock");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var local = json.RootElement;
-        Assert.Equal("101", local.GetProperty("localizacaoId")
-            .GetString());
-        Assert.Equal("10", local.GetProperty("armazemId")
-            .GetString());
+        (local.GetProperty("localizacaoId")
+            .GetString()).Should().Be("101");
+        (local.GetProperty("armazemId")
+            .GetString()).Should().Be("10");
         var linhas = local.GetProperty("existencias");
         var primeira = linhas[0];
-        Assert.Equal("9007199254740993", primeira.GetProperty("stockLocalizacaoId")
-            .GetString());
-        Assert.Equal("9007199254740993", primeira.GetProperty("versao")
-            .GetString());
-        Assert.Equal("100", primeira.GetProperty("artigoId")
-            .GetString());
-        Assert.Equal("200", primeira.GetProperty("loteId")
-            .GetString());
-        Assert.Equal("3", primeira.GetProperty("quantidade")
-            .GetString());
-        Assert.Equal("1.250", linhas[1]
+        (primeira.GetProperty("stockLocalizacaoId")
+            .GetString()).Should().Be("9007199254740993");
+        (primeira.GetProperty("versao")
+            .GetString()).Should().Be("9007199254740993");
+        (primeira.GetProperty("artigoId")
+            .GetString()).Should().Be("100");
+        (primeira.GetProperty("loteId")
+            .GetString()).Should().Be("200");
+        (primeira.GetProperty("quantidade")
+            .GetString()).Should().Be("3");
+        (linhas[1]
             .GetProperty("quantidade")
-            .GetString());
+            .GetString()).Should().Be("1.250");
     }
 
-    [Theory]
-    [InlineData(102, false, true)]
-    [InlineData(104, false, false)]
-    public async Task ZeroEVazioSaoDistintos(long id, bool stock, bool registos)
+    [Trait("TestCase", "TC-IT-API-47004")]
+    [Fact]
+    public async Task ConsultarStock_ComQuantidadeZero_TemRegistosSemStock()
     {
         using var client = await Cliente("gestor-web");
-        using var response = await client.GetAsync($"/localizacoes/{id}/stock");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var response = await client.GetAsync("/localizacoes/102/stock");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal(stock, json.RootElement.GetProperty("temStock")
-            .GetBoolean());
-        Assert.Equal(registos, json.RootElement.GetProperty("temRegistos")
-            .GetBoolean());
-        if (id == 102)
-        {
-            Assert.False(json.RootElement.GetProperty("ativa")
-                .GetBoolean());
-            Assert.Equal("0", json.RootElement.GetProperty("existencias")[0]
-                .GetProperty("quantidade")
-                .GetString());
-        }
+        (json.RootElement.GetProperty("temStock")
+            .GetBoolean()).Should().Be(false);
+        (json.RootElement.GetProperty("temRegistos")
+            .GetBoolean()).Should().Be(true);
+        (json.RootElement.GetProperty("ativa")
+            .GetBoolean()).Should().BeFalse();
+        (json.RootElement.GetProperty("existencias")[0]
+            .GetProperty("quantidade")
+            .GetString()).Should().Be("0");
     }
 
+    [Trait("TestCase", "TC-IT-API-47003")]
     [Fact]
-    public async Task AdjacenciasNaoIncluemSegundoSalto()
+    public async Task ConsultarStock_SemExistencias_NaoTemRegistosNemStock()
+    {
+        using var client = await Cliente("gestor-web");
+        using var response = await client.GetAsync("/localizacoes/104/stock");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        (json.RootElement.GetProperty("temStock")
+            .GetBoolean()).Should().Be(false);
+        (json.RootElement.GetProperty("temRegistos")
+            .GetBoolean()).Should().Be(false);
+    }
+
+    [Trait("TestCase", "TC-IT-API-47002")]
+    [Fact]
+    public async Task ConsultarAdjacentes_ComLigacoesEmCadeia_NaoIncluiSegundoSalto()
     {
         using var client = await Cliente("gestor-mobile");
         using var response = await client.GetAsync("/localizacoes/101/adjacentes/stock");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal("101", json.RootElement.GetProperty("localizacaoOrigemId")
-            .GetString());
+        (json.RootElement.GetProperty("localizacaoOrigemId")
+            .GetString()).Should().Be("101");
         var locais = json.RootElement.GetProperty("adjacentes");
-        Assert.Equal(1, locais.GetArrayLength());
-        Assert.Equal("102", locais[0]
+        locais.GetArrayLength().Should().Be(1);
+        (locais[0]
             .GetProperty("localizacaoId")
-            .GetString());
+            .GetString()).Should().Be("102");
     }
 
+    [Trait("TestCase", "TC-IT-API-47001")]
     [Theory]
     [InlineData(0, 400, "PEDIDO_INVALIDO")]
     [InlineData(-1, 400, "PEDIDO_INVALIDO")]
     [InlineData(999999, 404, "NAO_ENCONTRADO")]
-    public async Task ErrosSeguemContrato(long id, int status, string codigo)
+    public async Task ConsultarStock_ComIdentificadorInvalidoOuInexistente_DevolveProblema(long id, int status, string codigo)
     {
         using var client = await Cliente("gestor-web");
         using var response = await client.GetAsync($"/localizacoes/{id}/stock");
 
-        Assert.Equal(status, (int)response.StatusCode);
+        ((int)response.StatusCode).Should().Be(status);
 
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
 
-        Assert.Equal(codigo, json.RootElement.GetProperty("codigo")
-            .GetString());
-        Assert.False(string.IsNullOrWhiteSpace(json.RootElement.GetProperty("traceId")
-            .GetString()));
+        (json.RootElement.GetProperty("codigo")
+            .GetString()).Should().Be(codigo);
+        (string.IsNullOrWhiteSpace(json.RootElement.GetProperty("traceId")
+            .GetString())).Should().BeFalse();
     }
 }

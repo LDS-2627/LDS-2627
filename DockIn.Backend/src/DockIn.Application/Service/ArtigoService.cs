@@ -79,7 +79,7 @@ public sealed class ArtigoService : IArtigoService
             artigos,
             filtro.NumeroPagina,
             filtro.TamanhoPagina,
-            total.ToString(CultureInfo.InvariantCulture));
+            total);
     }
 
     public async Task<ArtigoDto> AtualizarAsync(
@@ -198,7 +198,7 @@ public sealed class ArtigoService : IArtigoService
             itens,
             1,
             30,
-            itens.Count.ToString(CultureInfo.InvariantCulture));
+            itens.Count);
     }
 
     private async Task<Artigo> ObterEntidadePorIdAsync(long id)

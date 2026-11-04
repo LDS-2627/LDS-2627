@@ -1,0 +1,1031 @@
+{
+  "info": {
+    "name": "DockIn I038 — histórico e participações (D02/D03)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Executar por ordem com base de dados dedicada preparada segundo README.md. Só consultas e login; sem criação/alteração de dados de negócio. Rotas alinhadas com D02: /minhas-participacoes e /minhas-participacoes/{id}."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000",
+      "type": "string"
+    },
+    {
+      "key": "emailGestor",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "passwordGestor",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "emailLicitadorA",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "passwordLicitadorA",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "emailLicitadorB",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "passwordLicitadorB",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "selecionadaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "semSelecaoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "outraSelecionadaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "abertaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "alheiaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "inexistenteId",
+      "value": "9223372036854775807",
+      "type": "string"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "['baseUrl','emailGestor','passwordGestor','emailLicitadorA','passwordLicitadorA','emailLicitadorB','passwordLicitadorB','selecionadaId','semSelecaoId','outraSelecionadaId','abertaId','alheiaId','inexistenteId'].forEach(k => {\n  if (!pm.variables.get(k)) throw new Error('Configurar variável ' + k + ' segundo README.md');\n});"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Sem sessão — histórico",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes/historico",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sem sessão — participações",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/minhas-participacoes",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sem sessão — detalhe",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/minhas-participacoes/{{selecionadaId}}",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login Gestor Web",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/sessoes",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{emailGestor}}\",\n  \"palavraPasse\": \"{{passwordGestor}}\",\n  \"plataforma\": \"Web\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Sessão criada', () => {\n  const sessao = pm.response.json();\n  pm.expect(sessao.accessToken).to.be.a('string').and.not.empty;\n  pm.collectionVariables.set('tokenGestor', sessao.accessToken);\n});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Gestor — histórico de encerradas",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes/historico?pagina=1&tamanho=100",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenGestor}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Histórico inclui os quatro processos encerrados, exclui aberto e não duplica', () => {\n    const p = pm.response.json();\n    const ids = p.itens.map(i => i.id);\n    const esperados = ['selecionadaId', 'semSelecaoId', 'outraSelecionadaId', 'alheiaId'].map(k => pm.variables.get(k));\n    pm.expect(p.total).to.eql('4');\n    pm.expect(ids).to.have.members(esperados);\n    pm.expect(ids).not.to.include(pm.variables.get('abertaId'));\n    pm.expect(new Set(ids).size).to.eql(ids.length);\n    p.itens.forEach(i => pm.expect(i.estado).to.eql('Encerrado'));\n    pm.collectionVariables.set('primeiroHistoricoId', ids[0]);\n  });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Gestor — primeira página",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes/historico?pagina=1&tamanho=1",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenGestor}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Paginação mantém total e ordem', () => {\n    const p = pm.response.json(); pm.expect(p.total).to.eql('4');\n    pm.expect(p.itens).to.have.lengthOf(1); pm.expect(p.numeroPagina).to.eql(1);\n    pm.expect(p.tamanhoPagina).to.eql(1);\n    pm.expect(p.itens[0].id).to.eql(pm.variables.get('primeiroHistoricoId'));\n  });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Gestor — página depois do fim",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes/historico?pagina=5&tamanho=1",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenGestor}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Página vazia mantém total', () => { const p = pm.response.json();\n    pm.expect(p.total).to.eql('4'); pm.expect(p.itens).to.eql([]); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Gestor — paginação inválida pagina=0",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes/historico?pagina=0",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenGestor}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 422', () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Gestor — paginação inválida pagina=-1",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes/historico?pagina=-1",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenGestor}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 422', () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Gestor — paginação inválida tamanho=0",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes/historico?tamanho=0",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenGestor}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 422', () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Gestor — paginação inválida tamanho=101",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes/historico?tamanho=101",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenGestor}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 422', () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Gestor — participações proibidas",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/minhas-participacoes",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenGestor}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Gestor — detalhe proibido",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/minhas-participacoes/{{selecionadaId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenGestor}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login LicitadorA Web",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/sessoes",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{emailLicitadorA}}\",\n  \"palavraPasse\": \"{{passwordLicitadorA}}\",\n  \"plataforma\": \"Web\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Sessão criada', () => {\n  const sessao = pm.response.json();\n  pm.expect(sessao.accessToken).to.be.a('string').and.not.empty;\n  pm.collectionVariables.set('tokenA', sessao.accessToken);\n});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A — participações documentadas",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/minhas-participacoes?numeroPagina=1&tamanhoPagina=100",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenA}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "function validarParticipacao(i) {\n  pm.expect(Object.keys(i).sort()).to.eql([\"algumaPropostaMinhaSelecionada\",\"artigoId\",\"dataEncerramento\",\"estado\",\"licitacaoId\",\"nomeArtigo\",\"prazoSubmissao\",\"quantidadePretendida\",\"unidade\"]);\n  pm.expect(i.estado).to.eql('Encerrado');\n  pm.expect(i.licitacaoId).to.be.a('string');\n  pm.expect(i.dataEncerramento).to.be.a('string');\n  pm.expect(i.algumaPropostaMinhaSelecionada).to.be.a('boolean');\n}\npm.test('Só as três participações encerradas de A, sem informação interna', () => {\n  const p = pm.response.json();\n  pm.expect(p.numeroPagina).to.eql(1);\n  pm.expect(p.tamanhoPagina).to.eql(100);\n  pm.expect(p.total).to.eql('3');\n  pm.expect(p.itens.map(i => i.licitacaoId)).to.have.members([\n    pm.variables.get('selecionadaId'), pm.variables.get('semSelecaoId'), pm.variables.get('outraSelecionadaId')]);\n  p.itens.forEach(i => {\n    validarParticipacao(i);\n    pm.expect(i.algumaPropostaMinhaSelecionada).to.eql(i.licitacaoId === pm.variables.get('selecionadaId'));\n  });\n});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A — primeira página",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/minhas-participacoes?numeroPagina=1&tamanhoPagina=1",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenA}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Uma participação sem perder total', () => { const p = pm.response.json();\n    pm.expect(p.total).to.eql('3'); pm.expect(p.itens).to.have.lengthOf(1);\n    pm.expect(p.numeroPagina).to.eql(1); pm.expect(p.tamanhoPagina).to.eql(1); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A — página depois do fim",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/minhas-participacoes?numeroPagina=4&tamanhoPagina=1",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenA}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Página vazia mantém total', () => { const p = pm.response.json();\n    pm.expect(p.total).to.eql('3'); pm.expect(p.itens).to.eql([]); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A — detalhe selecionadaId",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/minhas-participacoes/{{selecionadaId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenA}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "function validarParticipacao(i) {\n  pm.expect(Object.keys(i).sort()).to.eql([\"algumaPropostaMinhaSelecionada\",\"artigoId\",\"dataEncerramento\",\"estado\",\"licitacaoId\",\"nomeArtigo\",\"prazoSubmissao\",\"quantidadePretendida\",\"unidade\"]);\n  pm.expect(i.estado).to.eql('Encerrado');\n  pm.expect(i.licitacaoId).to.be.a('string');\n  pm.expect(i.dataEncerramento).to.be.a('string');\n  pm.expect(i.algumaPropostaMinhaSelecionada).to.be.a('boolean');\n}\npm.test('Resultado próprio e confidencialidade', () => { const i = pm.response.json();\n  validarParticipacao(i); pm.expect(i.licitacaoId).to.eql(pm.variables.get('selecionadaId'));\n  pm.expect(i.algumaPropostaMinhaSelecionada).to.eql(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A — detalhe semSelecaoId",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/minhas-participacoes/{{semSelecaoId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenA}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "function validarParticipacao(i) {\n  pm.expect(Object.keys(i).sort()).to.eql([\"algumaPropostaMinhaSelecionada\",\"artigoId\",\"dataEncerramento\",\"estado\",\"licitacaoId\",\"nomeArtigo\",\"prazoSubmissao\",\"quantidadePretendida\",\"unidade\"]);\n  pm.expect(i.estado).to.eql('Encerrado');\n  pm.expect(i.licitacaoId).to.be.a('string');\n  pm.expect(i.dataEncerramento).to.be.a('string');\n  pm.expect(i.algumaPropostaMinhaSelecionada).to.be.a('boolean');\n}\npm.test('Resultado próprio e confidencialidade', () => { const i = pm.response.json();\n  validarParticipacao(i); pm.expect(i.licitacaoId).to.eql(pm.variables.get('semSelecaoId'));\n  pm.expect(i.algumaPropostaMinhaSelecionada).to.eql(false); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A — detalhe outraSelecionadaId",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/minhas-participacoes/{{outraSelecionadaId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenA}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "function validarParticipacao(i) {\n  pm.expect(Object.keys(i).sort()).to.eql([\"algumaPropostaMinhaSelecionada\",\"artigoId\",\"dataEncerramento\",\"estado\",\"licitacaoId\",\"nomeArtigo\",\"prazoSubmissao\",\"quantidadePretendida\",\"unidade\"]);\n  pm.expect(i.estado).to.eql('Encerrado');\n  pm.expect(i.licitacaoId).to.be.a('string');\n  pm.expect(i.dataEncerramento).to.be.a('string');\n  pm.expect(i.algumaPropostaMinhaSelecionada).to.be.a('boolean');\n}\npm.test('Resultado próprio e confidencialidade', () => { const i = pm.response.json();\n  validarParticipacao(i); pm.expect(i.licitacaoId).to.eql(pm.variables.get('outraSelecionadaId'));\n  pm.expect(i.algumaPropostaMinhaSelecionada).to.eql(false); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A — detalhe inacessível abertaId",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/minhas-participacoes/{{abertaId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenA}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+              "pm.test('Erro sem revelar existência ou propriedade', () => pm.expect(pm.response.json().codigo).to.eql('NAO_ENCONTRADO'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A — detalhe inacessível alheiaId",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/minhas-participacoes/{{alheiaId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenA}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+              "pm.test('Erro sem revelar existência ou propriedade', () => pm.expect(pm.response.json().codigo).to.eql('NAO_ENCONTRADO'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A — detalhe inacessível inexistenteId",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/minhas-participacoes/{{inexistenteId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenA}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+              "pm.test('Erro sem revelar existência ou propriedade', () => pm.expect(pm.response.json().codigo).to.eql('NAO_ENCONTRADO'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A — paginação inválida numeroPagina=0",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/minhas-participacoes?numeroPagina=0",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenA}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A — paginação inválida numeroPagina=-1",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/minhas-participacoes?numeroPagina=-1",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenA}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A — paginação inválida tamanhoPagina=0",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/minhas-participacoes?tamanhoPagina=0",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenA}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A — paginação inválida tamanhoPagina=101",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/minhas-participacoes?tamanhoPagina=101",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenA}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A — paginação inválida numeroPagina=2147483647&tamanhoPagina=100",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/minhas-participacoes?numeroPagina=2147483647&tamanhoPagina=100",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenA}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A — histórico reservado ao gestor",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/licitacoes/historico",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenA}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login LicitadorB Web",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/sessoes",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{emailLicitadorB}}\",\n  \"palavraPasse\": \"{{passwordLicitadorB}}\",\n  \"plataforma\": \"Web\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Sessão criada', () => {\n  const sessao = pm.response.json();\n  pm.expect(sessao.accessToken).to.be.a('string').and.not.empty;\n  pm.collectionVariables.set('tokenB', sessao.accessToken);\n});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "B — seleção da sua proposta",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/minhas-participacoes/{{outraSelecionadaId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenB}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "function validarParticipacao(i) {\n  pm.expect(Object.keys(i).sort()).to.eql([\"algumaPropostaMinhaSelecionada\",\"artigoId\",\"dataEncerramento\",\"estado\",\"licitacaoId\",\"nomeArtigo\",\"prazoSubmissao\",\"quantidadePretendida\",\"unidade\"]);\n  pm.expect(i.estado).to.eql('Encerrado');\n  pm.expect(i.licitacaoId).to.be.a('string');\n  pm.expect(i.dataEncerramento).to.be.a('string');\n  pm.expect(i.algumaPropostaMinhaSelecionada).to.be.a('boolean');\n}\npm.test('Mesmo processo, resultado do utilizador autenticado', () => { const i = pm.response.json();\n  validarParticipacao(i); pm.expect(i.algumaPropostaMinhaSelecionada).to.eql(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "B — detalhe de participação de A proibido",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/minhas-participacoes/{{semSelecaoId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenB}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

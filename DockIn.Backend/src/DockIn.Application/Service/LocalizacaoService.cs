@@ -33,7 +33,15 @@ public class LocalizacaoService(ILocalizacaoRepository localizacoes, IArmazemRep
     public async Task<LocalizacaoDto> CriarAsync(CriarLocalizacaoDto dto)
     {
         await ExigirArmazemAtivo(dto.ArmazemId);
-        var localizacao = Localizacao.Criar(dto.ArmazemId, dto.Codigo, dto.Tipo);
+        Localizacao localizacao;
+        try
+        {
+            localizacao = Localizacao.Criar(dto.ArmazemId, dto.Codigo, dto.Tipo);
+        }
+        catch (LocalizacaoInvalidaException erro)
+        {
+            throw new PedidoInvalidoException(erro.Message);
+        }
         await ExigirCodigoLivre(localizacao.ArmazemId, localizacao.Codigo, null);
 
         await localizacoes.AdicionarAsync(localizacao);
@@ -45,7 +53,14 @@ public class LocalizacaoService(ILocalizacaoRepository localizacoes, IArmazemRep
     {
         var localizacao = await ExigirLocalizacao(id);
         await ExigirArmazemAtivo(localizacao.ArmazemId);
-        localizacao.AlterarDados(dto.Codigo, dto.Tipo);
+        try
+        {
+            localizacao.AlterarDados(dto.Codigo, dto.Tipo);
+        }
+        catch (LocalizacaoInvalidaException erro)
+        {
+            throw new PedidoInvalidoException(erro.Message);
+        }
         await ExigirCodigoLivre(localizacao.ArmazemId, localizacao.Codigo, id);
 
         await localizacoes.AtualizarAsync(localizacao);
@@ -82,7 +97,7 @@ public class LocalizacaoService(ILocalizacaoRepository localizacoes, IArmazemRep
     {
         if (await localizacoes.CodigoExisteAsync(armazemId, codigo, excluirId))
         {
-            throw new CodigoLocalizacaoDuplicadoException("O código já existe neste armazém.");
+            throw new ConflitoException("O código já existe neste armazém.", "REFERENCIA_DUPLICADA");
         }
     }
 

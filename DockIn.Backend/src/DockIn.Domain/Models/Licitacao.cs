@@ -5,6 +5,33 @@ namespace DockIn.Domain.Models;
 
 public sealed class Licitacao
 {
+    public long Id { get; private set; }
+
+    public long ArtigoId { get; private set; }
+    public Artigo Artigo { get; private set; } = null!;
+
+    public decimal QuantidadePretendida { get; private set; }
+
+    public long CriadaPorId { get; private set; }
+
+    public DateTimeOffset DataCriacao { get; private set; }
+
+    public DateTimeOffset PrazoSubmissao { get; private set; }
+
+    public EstadoLicitacao Estado { get; private set; }
+
+    public long? EncerradaPorId { get; private set; }
+
+    public DateTimeOffset? DataEncerramento { get; private set; }
+
+    public string? JustificacaoEncerramento { get; private set; }
+
+    public long? PropostaSelecionadaId { get; private set; }
+
+    private Licitacao()
+    {
+    }
+
     public bool PodeReceberProposta(DateTimeOffset agora)
     {
         return Estado == EstadoLicitacao.Aberto
@@ -35,31 +62,6 @@ public sealed class Licitacao
             agora);
     }
 
-    public long Id { get; private set; }
-
-    public long ArtigoId { get; private set; }
-
-    public decimal QuantidadePretendida { get; private set; }
-
-    public long CriadaPorId { get; private set; }
-
-    public DateTimeOffset DataCriacao { get; private set; }
-
-    public DateTimeOffset PrazoSubmissao { get; private set; }
-
-    public EstadoLicitacao Estado { get; private set; }
-
-    public long? EncerradaPorId { get; private set; }
-
-    public DateTimeOffset? DataEncerramento { get; private set; }
-
-    public string? JustificacaoEncerramento { get; private set; }
-
-    public long? PropostaSelecionadaId { get; private set; }
-
-    private Licitacao()
-    {
-    }
 
     public static Licitacao Criar(
         long artigoId,

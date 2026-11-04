@@ -40,7 +40,7 @@ public sealed class LicitacaoConsultaServiceTests
         int numeroPagina, int tamanhoPagina)
     {
         // Arrange
-        var esperado = new Pagina<LicitacaoPublica>([CriarResultado()], numeroPagina, tamanhoPagina, "1");
+        var esperado = new Pagina<LicitacaoPublica>([CriarResultado()], numeroPagina, tamanhoPagina, 1);
 
         _repository.Setup(r => r.ConsultarAbertasAsync(numeroPagina, tamanhoPagina)).ReturnsAsync(esperado);
 
@@ -107,7 +107,7 @@ public sealed class LicitacaoConsultaServiceTests
     {
         // Arrange
         _repository.Setup(r => r.ConsultarAbertasAsync(1, 30))
-            .ReturnsAsync(new Pagina<LicitacaoPublica>([], 1, 30, "0"));
+            .ReturnsAsync(new Pagina<LicitacaoPublica>([], 1, 30, 0));
 
         var service = new LicitacaoService(_repository.Object, new Mock<IAutorizacao>().Object);
         // Act
@@ -116,7 +116,7 @@ public sealed class LicitacaoConsultaServiceTests
         // Assert
 
         resultado.Itens.Should().BeEmpty();
-        resultado.Total.Should().Be("0");
+        resultado.Total.Should().Be(0L);
         resultado.NumeroPagina.Should().Be(1);
         resultado.TamanhoPagina.Should().Be(30);
 

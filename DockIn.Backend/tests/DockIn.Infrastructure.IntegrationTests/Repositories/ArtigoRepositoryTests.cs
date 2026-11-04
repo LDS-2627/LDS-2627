@@ -4,6 +4,7 @@ using DockIn.Domain.Models;
 using DockIn.Infrastructure.IntegrationTests.Fixtures;
 using DockIn.Infrastructure.Persistence;
 using DockIn.Infrastructure.Repositories;
+using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -27,10 +28,11 @@ public class ArtigoRepositoryTests(PostgreSqlFixture fixture)
         await _context.DisposeAsync();
     }
 
+    [Trait("TestCase", "TC-IT-ART-47005")]
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task CT_ART_08_AdicionarArtigo_PersisteNaBaseDados(bool requerValidade)
+    public async Task AdicionarAsync_ComArtigoValido_PersisteNaBaseDeDados(bool requerValidade)
     {
         // Arrange
         var artigo = CriarArtigo("Parafuso");
@@ -40,7 +42,7 @@ public class ArtigoRepositoryTests(PostgreSqlFixture fixture)
         await _repository.AdicionarAsync(artigo);
 
         // Assert
-        Assert.True(artigo.Id > 0);
+        (artigo.Id > 0).Should().BeTrue();
 
         _context.ChangeTracker.Clear();
 
@@ -48,14 +50,15 @@ public class ArtigoRepositoryTests(PostgreSqlFixture fixture)
             .AsNoTracking()
             .SingleAsync(a => a.Id == artigo.Id);
 
-        Assert.Equal("Parafuso", guardado.Nome);
-        Assert.Equal(UnidadeMedida.Unidade, guardado.Unidade);
-        Assert.True(guardado.Ativo);
-        Assert.Equal(requerValidade, guardado.RequerValidade);
+        guardado.Nome.Should().Be("Parafuso");
+        guardado.Unidade.Should().Be(UnidadeMedida.Unidade);
+        guardado.Ativo.Should().BeTrue();
+        guardado.RequerValidade.Should().Be(requerValidade);
     }
 
+    [Trait("TestCase", "TC-IT-ART-47004")]
     [Fact]
-    public async Task CT_ART_08_ListarArtigos_DevolvePaginaETotal()
+    public async Task ListarAsync_ComArtigosPersistidos_DevolvePaginaETotal()
     {
         // Arrange
         await _repository.AdicionarAsync(CriarArtigo("Parafuso"));
@@ -70,12 +73,13 @@ public class ArtigoRepositoryTests(PostgreSqlFixture fixture)
             null);
 
         // Assert
-        Assert.Equal(3, total);
-        Assert.Equal(2, itens.Count());
+        total.Should().Be(3);
+        itens.Count().Should().Be(2);
     }
 
+    [Trait("TestCase", "TC-IT-ART-47003")]
     [Fact]
-    public async Task CT_ART_08_FiltrarPorEstado_DevolveApenasAtivos()
+    public async Task ListarAsync_ComFiltroAtivo_DevolveApenasAtivos()
     {
         // Arrange
         var ativo = CriarArtigo("Parafuso");
@@ -94,13 +98,14 @@ public class ArtigoRepositoryTests(PostgreSqlFixture fixture)
             true);
 
         // Assert
-        Assert.Equal(1, total);
-        Assert.Single(itens);
-        Assert.All(itens, a => Assert.True(a.Ativo));
+        total.Should().Be(1);
+        itens.Should().ContainSingle();
+        itens.Should().AllSatisfy(a => a.Ativo.Should().BeTrue());
     }
 
+    [Trait("TestCase", "TC-IT-ART-47002")]
     [Fact]
-    public async Task CT_ART_15_PesquisarNome_IgnoraMaiusculas()
+    public async Task ListarAsync_ComPesquisaPorNome_IgnoraMaiusculas()
     {
         // Arrange
         await _repository.AdicionarAsync(
@@ -114,12 +119,13 @@ public class ArtigoRepositoryTests(PostgreSqlFixture fixture)
             null);
 
         // Assert
-        Assert.Equal(1, total);
-        Assert.Single(itens);
+        total.Should().Be(1);
+        itens.Should().ContainSingle();
     }
 
+    [Trait("TestCase", "TC-IT-ART-47001")]
     [Fact]
-    public async Task AtualizarEstado_PreservaRegisto()
+    public async Task AtualizarAsync_ComAlteracaoDeEstado_PreservaRegisto()
     {
         // Arrange
         var artigo = CriarArtigo("Parafuso");
@@ -134,10 +140,10 @@ public class ArtigoRepositoryTests(PostgreSqlFixture fixture)
         _context.ChangeTracker.Clear();
 
         // Assert
-        var guardado = await _repository.ObterPorIdAsync(artigo.Id);
+        var guardado = (await _repository.ObterPorIdAsync(artigo.Id))!;
 
-        Assert.NotNull(guardado);
-        Assert.False(guardado.Ativo);
+        guardado.Should().NotBeNull();
+        guardado.Ativo.Should().BeFalse();
     }
 
     [Fact]
@@ -153,7 +159,7 @@ public class ArtigoRepositoryTests(PostgreSqlFixture fixture)
         var temReferencias = await _repository.TemReferenciasAsync(artigo.Id);
 
         // Assert
-        Assert.False(temReferencias);
+        temReferencias.Should().BeFalse();
     }
 
     [Fact]
@@ -170,7 +176,7 @@ public class ArtigoRepositoryTests(PostgreSqlFixture fixture)
         var temReferencias = await _repository.TemReferenciasAsync(artigo.Id);
 
         // Assert
-        Assert.True(temReferencias);
+        temReferencias.Should().BeTrue();
     }
 
     [Fact]
@@ -187,7 +193,7 @@ public class ArtigoRepositoryTests(PostgreSqlFixture fixture)
         var temReferencias = await _repository.TemReferenciasAsync(artigo.Id);
 
         // Assert
-        Assert.True(temReferencias);
+        temReferencias.Should().BeTrue();
     }
 
     [Fact]
@@ -204,7 +210,7 @@ public class ArtigoRepositoryTests(PostgreSqlFixture fixture)
         var temLotes = await _repository.TemLotesAsync(artigo.Id);
 
         // Assert
-        Assert.False(temLotes);
+        temLotes.Should().BeFalse();
     }
 
     [Fact]
@@ -221,7 +227,7 @@ public class ArtigoRepositoryTests(PostgreSqlFixture fixture)
         var temLotes = await _repository.TemLotesAsync(artigo.Id);
 
         // Assert
-        Assert.True(temLotes);
+        temLotes.Should().BeTrue();
     }
 
     [Fact]
@@ -241,7 +247,7 @@ public class ArtigoRepositoryTests(PostgreSqlFixture fixture)
         var temReferencias = await _repository.TemReferenciasAsync(artigo.Id);
 
         // Assert
-        Assert.False(temReferencias);
+        temReferencias.Should().BeFalse();
     }
 
     private async Task CriarLoteAsync(Artigo artigo)

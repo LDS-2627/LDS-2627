@@ -1,58 +1,77 @@
 using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using DockIn.Api.Controllers;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using DockIn.Application.DTOs;
-using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
+using FluentAssertions;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
 
 namespace DockIn.Api.IntegrationTests;
 
-// Testes UNITÁRIOS: chamadas diretas, como no BookFlaz; não executam middleware.
-[Trait("Categoria", "Unitario")]
+[Trait("Categoria", "Integracao")]
 public class AuthControllerTests
 {
+    [Trait("TestCase", "TC-IT-API-47014")]
     [Fact]
     public async Task Login_ComCredenciaisValidas_Devolve200ComSessaoDoServico()
     {
         var dto = new LoginDTO { Email = "admin@dockin.local", PalavraPasse = "segredo", Plataforma = "Web" };
         var sessao = new SessaoRespostaDTO { AccessToken = "token-do-servico", TokenType = "Bearer" };
         var service = new Mock<IAuthService>(MockBehavior.Strict);
-        service.Setup(x => x.LoginAsync(dto)).ReturnsAsync(sessao);
-        var controller = new AuthController(service.Object);
+        service.Setup(x => x.LoginAsync(It.Is<LoginDTO>(d =>
+            d.Email == dto.Email && d.PalavraPasse == dto.PalavraPasse && d.Plataforma == dto.Plataforma)))
+            .ReturnsAsync(sessao);
+        using var factory = new DockInApiFactory();
+        using var app = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IAuthService>();
+            services.AddSingleton(service.Object);
+        }));
+        using var client = app.CreateClient();
 
-        var resultado = await controller.Login(dto);
+        using var response = await client.PostAsJsonAsync("/auth/sessoes", dto);
 
-        var ok = Assert.IsType<OkObjectResult>(resultado.Result);
-        Assert.Equal(200, ok.StatusCode);
-        Assert.Same(sessao, ok.Value);
-        service.Verify(x => x.LoginAsync(dto), Times.Once);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/json");
+        var resultado = await response.Content.ReadFromJsonAsync<SessaoRespostaDTO>();
+        resultado.Should().BeEquivalentTo(sessao);
+        service.Verify(x => x.LoginAsync(It.Is<LoginDTO>(d =>
+            d.Email == dto.Email && d.PalavraPasse == dto.PalavraPasse && d.Plataforma == dto.Plataforma)), Times.Once);
         service.VerifyNoOtherCalls();
     }
 
+    [Trait("TestCase", "TC-IT-API-47013")]
     [Fact]
-    public void Logout_ComJti_DelegaRevogacaoEDevolve204()
+    public async Task Logout_ComJti_DelegaRevogacaoEDevolve204()
     {
+        using var factory = new DockInApiFactory();
+        var token = await factory.CriarTokenAsync("administrador-web");
+        var jti = new JwtSecurityTokenHandler().ReadJwtToken(token).Id;
         var service = new Mock<IAuthService>(MockBehavior.Strict);
-        service.Setup(x => x.Logout("sessao-123"));
-        var controller = new AuthController(service.Object)
+        service.Setup(x => x.ValidarAsync(jti, 4)).ReturnsAsync(new SessaoAutenticada
         {
-            ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext
-                {
-                    User = new ClaimsPrincipal(new ClaimsIdentity(
-                        [new Claim(JwtRegisteredClaimNames.Jti, "sessao-123")], "Teste"))
-                }
-            }
-        };
+            UtilizadorId = 4,
+            Perfil = "Administrador",
+            Plataforma = "Web"
+        });
+        service.Setup(x => x.Logout(jti));
+        using var app = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IAuthService>();
+            services.AddSingleton(service.Object);
+        }));
+        using var client = app.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        var resultado = controller.Logout();
+        using var response = await client.DeleteAsync("/auth/sessao");
 
-        Assert.Equal(204, Assert.IsType<NoContentResult>(resultado).StatusCode);
-        service.Verify(x => x.Logout("sessao-123"), Times.Once);
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        service.Verify(x => x.ValidarAsync(jti, 4), Times.Once);
+        service.Verify(x => x.Logout(jti), Times.Once);
         service.VerifyNoOtherCalls();
     }
 }

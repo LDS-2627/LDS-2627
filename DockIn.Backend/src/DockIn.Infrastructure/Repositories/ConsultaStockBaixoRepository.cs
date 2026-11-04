@@ -43,7 +43,7 @@ public sealed class ConsultaStockBaixoRepository(ApplicationDbContext context) :
         if (deslocamento >= totalArtigos)
         {
             return new Pagina<StockBaixoResultado>([], filtro.NumeroPagina, filtro.TamanhoPagina,
-                totalArtigos.ToString(CultureInfo.InvariantCulture));
+                totalArtigos);
         }
 
         var pagina = query.OrderBy(x => x.Id)
@@ -61,6 +61,6 @@ public sealed class ConsultaStockBaixoRepository(ApplicationDbContext context) :
             .ToArrayAsync(cancellationToken);
 
         return new Pagina<StockBaixoResultado>(itens, filtro.NumeroPagina, filtro.TamanhoPagina,
-            totalArtigos.ToString(CultureInfo.InvariantCulture));
+            totalArtigos);
     }
 }

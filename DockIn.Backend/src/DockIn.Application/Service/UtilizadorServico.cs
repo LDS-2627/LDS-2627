@@ -57,9 +57,15 @@ public class UtilizadorServico : IUtilizadorServico
         return UtilizadorMapper.ParaUtilizadorRespostaDTO(user);
     }
 
-    public async Task<UtilizadorRespostaDTO> AlterarPerfil(long id, Perfil perfil)
+    public async Task<UtilizadorRespostaDTO> AlterarPerfil(long id, string? perfilPedido)
     {
         _autorizacao.ExigirGestaoUtilizadores();
+        if (string.IsNullOrWhiteSpace(perfilPedido) ||
+            !Enum.TryParse<Perfil>(perfilPedido, ignoreCase: true, out var perfil))
+        {
+            throw new PedidoInvalidoException("Perfil inválido.");
+        }
+
         ValidarPerfil(perfil);
         var user = await ObterEntidade(id);
         user.AtribuirPerfil(perfil);
