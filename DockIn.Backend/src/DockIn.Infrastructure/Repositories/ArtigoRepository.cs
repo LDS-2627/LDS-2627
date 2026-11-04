@@ -1,4 +1,5 @@
 using DockIn.Application.Interfaces;
+using DockIn.Application.Exceptions;
 using DockIn.Domain.Enums;
 using DockIn.Domain.Models;
 using DockIn.Infrastructure.Persistence;
@@ -68,8 +69,20 @@ public sealed class ArtigoRepository : IArtigoRepository
 
     public async Task AtualizarAsync(Artigo artigo)
     {
+        await using var transacao = await _context.Database.BeginTransactionAsync();
+        var atual = await ObterComBloqueioAsync(artigo.Id)
+                    ?? throw new NotFoundException("O artigo indicado não existe.");
+
+        // Revalidar sob bloqueio: podem ter surgido referências desde a leitura do serviço.
+        if (artigo.Unidade != atual.Unidade && await TemReferenciasAsync(artigo.Id))
+            throw new ConflitoException("Não é possível alterar a unidade de um artigo em uso.", "UNIDADE_EM_USO");
+        if (artigo.RequerValidade != atual.RequerValidade && await TemLotesAsync(artigo.Id))
+            throw new ConflitoException("Não é possível alterar a exigência de validade de um artigo com lotes.",
+                "VALIDADE_EM_USO");
+
         _context.Artigos.Update(artigo);
         await _context.SaveChangesAsync();
+        await transacao.CommitAsync();
     }
 
     public Task<IEnumerable<UnidadeMedida>> ListarUnidadesAsync()
@@ -97,7 +110,11 @@ public sealed class ArtigoRepository : IArtigoRepository
 
     public Task<Artigo?> ObterComBloqueioAsync(long id)
     {
-        throw new NotImplementedException(
-            "Falta implementar o bloqueio transacional do artigo em PostgreSQL.");
+        if (_context.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("O bloqueio exige uma transação ativa.");
+
+        return _context.Artigos.FromSqlInterpolated(
+                $"SELECT * FROM public.artigo WHERE id = {id} FOR UPDATE")
+            .AsNoTracking().SingleOrDefaultAsync();
     }
 }

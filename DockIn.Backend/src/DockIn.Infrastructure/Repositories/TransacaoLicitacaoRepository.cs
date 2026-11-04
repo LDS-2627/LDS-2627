@@ -48,9 +48,12 @@ internal sealed class TransacaoLicitacao : ITransacaoLicitacao
 
     public Task<Artigo?> ObterArtigoAsync(long artigoId)
     {
-        return _context.Artigos
+        // A criação usa a unidade lida até ao commit; a alteração do artigo
+        // usa o mesmo bloqueio antes de verificar lotes e licitações.
+        return _context.Artigos.FromSqlInterpolated(
+                $"SELECT * FROM public.artigo WHERE id = {artigoId} FOR UPDATE")
             .AsNoTracking()
-            .FirstOrDefaultAsync(artigo => artigo.Id == artigoId);
+            .SingleOrDefaultAsync();
     }
 
     public async Task GuardarAsync(Licitacao licitacao)
