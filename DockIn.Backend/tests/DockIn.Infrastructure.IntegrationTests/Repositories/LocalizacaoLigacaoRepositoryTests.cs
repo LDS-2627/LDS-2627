@@ -65,7 +65,7 @@ public sealed class LocalizacaoLigacaoRepositoryTests(PostgreSqlFixture fixture)
 
         (await repository.CodigoExisteAsync(armazem.Id, "A")).Should().BeTrue();
         (await repository.CodigoExisteAsync(armazem.Id, "a")).Should().BeFalse();
-        await FluentActions.Awaiting(() => repository.AdicionarAsync(Localizacao.Criar(armazem.Id, "A", "Piso"))).Should().ThrowExactlyAsync<CodigoLocalizacaoDuplicadoException>();
+        (await FluentActions.Awaiting(() => repository.AdicionarAsync(Localizacao.Criar(armazem.Id, "A", "Piso"))).Should().ThrowExactlyAsync<ConflitoException>()).Which.Codigo.Should().Be("REFERENCIA_DUPLICADA");
     }
 
     [Trait("TestCase", "TC-IT-LOC-47002")]

@@ -1,6 +1,5 @@
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
-using DockIn.Domain.Exceptions;
 using DockIn.Domain.Models;
 using DockIn.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -78,7 +77,7 @@ public sealed class LocalizacaoRepository(ApplicationDbContext context) : ILocal
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            throw new CodigoLocalizacaoDuplicadoException("O código já existe neste armazém.");
+            throw new ConflitoException("O código já existe neste armazém.", "REFERENCIA_DUPLICADA", ex);
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
         {

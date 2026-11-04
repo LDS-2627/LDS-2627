@@ -41,7 +41,7 @@ public class LocalizacaoServiceTests
     {
         locais.Setup(r => r.CodigoExisteAsync(1, "A", null)).ReturnsAsync(true);
 
-        await FluentActions.Awaiting(() => Service.CriarAsync(new(1, " A ", "Rack"))).Should().ThrowExactlyAsync<CodigoLocalizacaoDuplicadoException>();
+        (await FluentActions.Awaiting(() => Service.CriarAsync(new(1, " A ", "Rack"))).Should().ThrowExactlyAsync<ConflitoException>()).Which.Codigo.Should().Be("REFERENCIA_DUPLICADA");
         locais.Verify(r => r.AdicionarAsync(It.IsAny<Localizacao>()), Times.Never);
     }
 
@@ -96,7 +96,7 @@ public class LocalizacaoServiceTests
         locais.Setup(r => r.ObterPorIdAsync(20)).ReturnsAsync(Localizacao.Criar(1, "B", "Piso").ComId(20));
         locais.Setup(r => r.CodigoExisteAsync(1, "A", 20)).ReturnsAsync(true);
 
-        await FluentActions.Awaiting(() => Service.AlterarAsync(20, new("A", "Zona"))).Should().ThrowExactlyAsync<CodigoLocalizacaoDuplicadoException>();
+        (await FluentActions.Awaiting(() => Service.AlterarAsync(20, new("A", "Zona"))).Should().ThrowExactlyAsync<ConflitoException>()).Which.Codigo.Should().Be("REFERENCIA_DUPLICADA");
         locais.Verify(r => r.AtualizarAsync(It.IsAny<Localizacao>()), Times.Never);
     }
 
@@ -118,5 +118,39 @@ public class LocalizacaoServiceTests
     {
         await FluentActions.Awaiting(() => Service.ListarAsync(pagina, tamanho, null, null)).Should().ThrowExactlyAsync<ArgumentException>();
         locais.Verify(r => r.ListarAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<long?>(), It.IsAny<bool?>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData("", "Rack")]
+    [InlineData("A", "")]
+    [Trait("TestCase", "TC-UT-STK-9803"), Trait("Area", "STK")]
+    public async Task CriarAsync_ComDadosInvalidos_TraduzErroDeDominioSemPersistir(string codigo, string tipo)
+    {
+        // Arrange
+        var service = Service;
+
+        // Act
+        Func<Task> act = () => service.CriarAsync(new(1, codigo, tipo));
+
+        // Assert
+        await act.Should().ThrowAsync<PedidoInvalidoException>();
+        locais.Verify(r => r.AdicionarAsync(It.IsAny<Localizacao>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData("", "Rack")]
+    [InlineData("A", "")]
+    [Trait("TestCase", "TC-UT-STK-9804"), Trait("Area", "STK")]
+    public async Task AlterarAsync_ComDadosInvalidos_TraduzErroDeDominioSemPersistir(string codigo, string tipo)
+    {
+        // Arrange
+        locais.Setup(r => r.ObterPorIdAsync(20)).ReturnsAsync(Localizacao.Criar(1, "B", "Piso").ComId(20));
+
+        // Act
+        Func<Task> act = () => Service.AlterarAsync(20, new(codigo, tipo));
+
+        // Assert
+        await act.Should().ThrowAsync<PedidoInvalidoException>();
+        locais.Verify(r => r.AtualizarAsync(It.IsAny<Localizacao>()), Times.Never);
     }
 }

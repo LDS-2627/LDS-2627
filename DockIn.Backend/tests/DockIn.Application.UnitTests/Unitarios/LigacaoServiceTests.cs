@@ -66,7 +66,7 @@ public class LigacaoServiceTests
     {
         locais.Setup(r => r.ObterPorIdAsync(20)).ReturnsAsync(Localizacao.Criar(2, "B", "Zona").ComId(20));
 
-        await FluentActions.Awaiting(() => Service.AssegurarAsync(10, 20)).Should().ThrowExactlyAsync<LigacaoInvalidaException>();
+        await FluentActions.Awaiting(() => Service.AssegurarAsync(10, 20)).Should().ThrowExactlyAsync<PedidoInvalidoException>();
         ligacoes.Verify(r => r.AdicionarAsync(It.IsAny<LigacaoLocalizacao>()), Times.Never);
     }
 
