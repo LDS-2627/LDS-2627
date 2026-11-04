@@ -1,4 +1,5 @@
 using DockIn.Application.Dtos.Licitacoes;
+using DockIn.Application.Dtos;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Mappers;
 using DockIn.Application.Models;
@@ -12,6 +13,14 @@ namespace DockIn.Api.Controllers;
 [Produces("application/json")]
 public sealed class PropostasController(SubmeterProposta submissao, ConsultaPropostas consulta) : ControllerBase
 {
+    [HttpGet("minhas-participacoes")]
+    [Authorize(Policy = "LicitadorWeb")]
+    public async Task<ActionResult<Pagina<ParticipacaoLicitacaoResultado>>> ParticipacoesAsync(
+        [FromQuery] int numeroPagina = 1, [FromQuery] int tamanhoPagina = 30)
+    {
+        return Ok(await consulta.ConsultarParticipacoesAsync(numeroPagina, tamanhoPagina));
+    }
+
     [HttpPost("licitacoes/{id}/propostas")]
     [Authorize(Policy = "LicitadorWeb")]
     public async Task<ActionResult<PropostaResultado>> SubmeterAsync(long id, [FromBody] SubmeterPropostaDto pedido)
