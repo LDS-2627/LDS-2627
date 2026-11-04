@@ -17,4 +17,5 @@ public interface ILicitacaoService
 
     Task<LicitacaoDto> ObterAsync(long licitacaoId);
 
+    Task<Pagina<LicitacaoPublica>> HistoricoConsultas(FiltrarHistoricoConsultas filtro);
 }

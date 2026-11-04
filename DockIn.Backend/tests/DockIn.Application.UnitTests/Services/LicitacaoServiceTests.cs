@@ -341,9 +341,44 @@ public sealed class LicitacaoServiceTests
         }
     }
 
+    [Theory, Trait("TestCase", "TC-UT-LIC-9802"), Trait("Area", "LIC")]
+    [InlineData(1)]
+    [InlineData(30)]
+    [InlineData(100)]
+    public async Task HistoricoConsultas_ComTamanhoDentroDosLimites_ConsultaApenasLicitacoesEncerradas(int tamanho)
+    {
+        // Arrange
+        var esperada = new Pagina<LicitacaoPublica>([], 1, tamanho, 0);
+        _repository
+            .Setup(r => r.HistoricoLicitacoes(EstadoLicitacao.Encerrado, 1, tamanho))
+            .ReturnsAsync(esperada);
 
+        // Act
+        var resultado = await _service.HistoricoConsultas(new FiltrarHistoricoConsultas(1, tamanho));
 
+        // Assert
+        resultado.Should().BeSameAs(esperada);
+        _repository.Verify(r => r.HistoricoLicitacoes(EstadoLicitacao.Encerrado, 1, tamanho), Times.Once);
+    }
 
+    [Theory, Trait("TestCase", "TC-UT-LIC-9803"), Trait("Area", "LIC")]
+    [InlineData(0, 30)]
+    [InlineData(1, 0)]
+    [InlineData(1, 101)]
+    public async Task HistoricoConsultas_ComPaginacaoForaDosLimites_RecusaSemConsultar(int pagina, int tamanho)
+    {
+        // Arrange
+        var filtro = new FiltrarHistoricoConsultas(pagina, tamanho);
+
+        // Act
+        Func<Task> act = () => _service.HistoricoConsultas(filtro);
+
+        // Assert
+        await act.Should().ThrowAsync<PedidoInvalidoException>();
+        _repository.Verify(
+            r => r.HistoricoLicitacoes(It.IsAny<EstadoLicitacao>(), It.IsAny<int>(), It.IsAny<int>()),
+            Times.Never);
+    }
 
     [Fact, Trait("TestCase", "TC-UT-LIC-9801"), Trait("Area", "LIC")]
     public async Task EncerrarAsync_ComLicitacaoEncerrada_LancaConflitoAplicacionalSemGravar()

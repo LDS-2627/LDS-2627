@@ -30,6 +30,11 @@ public sealed class LicitacoesController : ControllerBase
             licitacao);
     }
 
+    [HttpGet("historico")]
+    public async Task<ActionResult<Pagina<LicitacaoPublica>>> HistoricoConsulta([FromQuery] FiltrarHistoricoConsultas filtro)
+    {
+        return Ok(await _service.HistoricoConsultas(filtro));
+    }
 
     [HttpGet("{id}")]
     public async Task<ActionResult<LicitacaoDto>> ObterAsync(long id)

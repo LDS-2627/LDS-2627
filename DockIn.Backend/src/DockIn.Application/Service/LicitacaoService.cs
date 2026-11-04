@@ -31,7 +31,17 @@ public sealed class LicitacaoService : ILicitacaoService
         _relogio = relogio ?? TimeProvider.System;
     }
 
+    public async Task<Pagina<LicitacaoPublica>> HistoricoConsultas(FiltrarHistoricoConsultas filtro)
+    {
+        _autorizacao.ExigirGestaoLicitacoes();
 
+        if (filtro is null || filtro.pagina <= 0 || filtro.tamanho <= 0 || filtro.tamanho > 100)
+        {
+            throw new PedidoInvalidoException("Rever parâmetros de filtragem.");
+        }
+
+        return await _repository.HistoricoLicitacoes(EstadoLicitacao.Encerrado, filtro.pagina, filtro.tamanho);
+    }
 
     public Task<Pagina<LicitacaoPublica>> ConsultarAbertasAsync(int numeroPagina = 1, int tamanhoPagina = 30)
     {
