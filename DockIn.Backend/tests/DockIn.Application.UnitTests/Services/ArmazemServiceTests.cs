@@ -374,7 +374,7 @@ public sealed class ArmazemServiceTests
 
         resultado.NumeroPagina.Should().Be(2);
         resultado.TamanhoPagina.Should().Be(30);
-        resultado.Total.Should().Be("65");
+        resultado.Total.Should().Be(65L);
 
         var item = resultado.Itens.Should().ContainSingle().Which;
 
@@ -422,7 +422,7 @@ public sealed class ArmazemServiceTests
 
         resultado.NumeroPagina.Should().Be(2);
         resultado.TamanhoPagina.Should().Be(30);
-        resultado.Total.Should().Be("65");
+        resultado.Total.Should().Be(65L);
 
         var item = resultado.Itens.Should().ContainSingle().Which;
 
@@ -472,7 +472,7 @@ public sealed class ArmazemServiceTests
 
         resultado.NumeroPagina.Should().Be(2);
         resultado.TamanhoPagina.Should().Be(30);
-        resultado.Total.Should().Be("65");
+        resultado.Total.Should().Be(65L);
 
         var item = resultado.Itens.Should().ContainSingle().Which;
 
@@ -491,11 +491,11 @@ public sealed class ArmazemServiceTests
 
     [Trait("TestCase", "TC-UT-ARM-46032")]
     [Theory]
-    [InlineData(0L, "0")]
-    [InlineData(65L, "65")]
+    [InlineData(0L, 0L)]
+    [InlineData(65L, 65L)]
     public async Task ListarAsync_ComPaginaVazia_DevePreservarTotal(
         long total,
-        string totalEsperado)
+        long totalEsperado)
     {
         IEnumerable<Armazem> entidades = Array.Empty<Armazem>();
 
@@ -548,7 +548,7 @@ public sealed class ArmazemServiceTests
 
         resultado.NumeroPagina.Should().Be(1);
         resultado.TamanhoPagina.Should().Be(30);
-        resultado.Total.Should().Be("0");
+        resultado.Total.Should().Be(0L);
         resultado.Itens.Should().BeEmpty();
 
         repository.Verify(

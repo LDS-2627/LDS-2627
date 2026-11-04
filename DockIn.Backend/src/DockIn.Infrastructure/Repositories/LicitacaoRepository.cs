@@ -25,7 +25,7 @@ public sealed class LicitacaoRepository : ILicitacaoRepository
 
         if (deslocamento >= total)
             return new Pagina<LicitacaoPublica>([], numeroPagina, tamanhoPagina,
-                total.ToString(CultureInfo.InvariantCulture));
+                total);
 
         // Skip aceita int. Subconsultas mantêm os deslocamentos maiores
         // na base de dados, sem conversões inseguras ou somas int no SQL.
@@ -47,7 +47,7 @@ public sealed class LicitacaoRepository : ILicitacaoRepository
 
         return new Pagina<LicitacaoPublica>(
             resultados.Select(r => r.Licitacao.ParaPublica(r.Nome, r.Unidade)).ToArray(),
-            numeroPagina, tamanhoPagina, total.ToString(CultureInfo.InvariantCulture));
+            numeroPagina, tamanhoPagina, total);
     }
 
     public async Task<LicitacaoPublica?> ObterAbertaAsync(long id)

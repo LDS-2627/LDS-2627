@@ -24,7 +24,7 @@ public class LocalizacaoController(LocalizacaoService service) : ControllerBase
         var (itens, total) = await service.ListarAsync(numeroPagina, tamanhoPagina, armazemId, ativa);
 
         return Ok(new Pagina<LocalizacaoDto>(itens, numeroPagina, tamanhoPagina,
-            total.ToString(CultureInfo.InvariantCulture)));
+            total));
     }
 
     [HttpGet("{id}")]

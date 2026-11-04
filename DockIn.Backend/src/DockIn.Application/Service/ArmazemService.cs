@@ -151,7 +151,7 @@ public sealed class ArmazemService : IArmazemService
             armazens,
             filtro.NumeroPagina,
             filtro.TamanhoPagina,
-            total.ToString(CultureInfo.InvariantCulture));
+            total);
     }
 
     private async Task<Armazem> ObterEntidadePorIdAsync(long id)

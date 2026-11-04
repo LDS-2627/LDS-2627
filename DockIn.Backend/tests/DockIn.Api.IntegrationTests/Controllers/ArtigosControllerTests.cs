@@ -139,7 +139,7 @@ public sealed class ArtigosControllerTests : IClassFixture<DockInApiFactory>
             unidades,
             1,
             30,
-            "4");
+            4L);
 
         _factory.ArtigoServiceMock
             .Setup(s => s.ListarUnidadesAsync())
