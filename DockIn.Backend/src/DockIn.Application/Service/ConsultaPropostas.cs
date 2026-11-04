@@ -17,6 +17,13 @@ public sealed class ConsultaPropostas(IConsultaPropostasRepository repository, I
         return repository.ObterParticipacoesAsync(licitadorId, numeroPagina, tamanhoPagina);
     }
 
+    public Task<ParticipacaoLicitacaoResultado?> ConsultarParticipacaoAsync(long licitacaoId)
+    {
+        var licitadorId = autorizacao.ExigirLicitador();
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(licitacaoId);
+        return repository.ObterParticipacaoPorIdAsync(licitacaoId, licitadorId);
+    }
+
     public async Task<IReadOnlyList<PropostaResultado>> ConsultarMinhasAsync()
     {
         long licitadorId = autorizacao.ExigirLicitador();

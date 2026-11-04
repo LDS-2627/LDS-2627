@@ -12,5 +12,4 @@ public sealed record ParticipacaoLicitacaoResultado(
     DateTimeOffset PrazoSubmissao,
     EstadoLicitacao Estado,
     DateTimeOffset? DataEncerramento,
-    string? JustificacaoEncerramento,
-    bool PropostaPropriaSelecionada);
+    bool AlgumaPropostaMinhaSelecionada);

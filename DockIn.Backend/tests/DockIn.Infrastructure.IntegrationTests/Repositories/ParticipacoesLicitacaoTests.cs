@@ -30,16 +30,19 @@ public sealed class ParticipacoesLicitacaoTests(PostgreSqlFixture fixture) : ICl
         await context.SaveChangesAsync();
         var licitacao = Licitacao.Criar(artigo.Id, artigo.Unidade, 10m, gestor.Id, Agora, Agora.AddDays(1));
         var reservada = Licitacao.Criar(artigo.Id, artigo.Unidade, 20m, gestor.Id, Agora, Agora.AddDays(1));
-        context.AddRange(licitacao, reservada);
+        var aberta = Licitacao.Criar(artigo.Id, artigo.Unidade, 30m, gestor.Id, Agora, Agora.AddDays(1));
+        context.AddRange(licitacao, reservada, aberta);
         await context.SaveChangesAsync();
         var proposta = licitacao.ReceberProposta(proprio.Id, 20m, 1, Agora);
         var segundaPropria = licitacao.ReceberProposta(proprio.Id, 21m, 2, Agora);
         var propostaOutro = licitacao.ReceberProposta(outro.Id, 19m, 3, Agora);
         context.AddRange(proposta, segundaPropria, propostaOutro,
-            reservada.ReceberProposta(outro.Id, 30m, 4, Agora));
+            reservada.ReceberProposta(outro.Id, 30m, 4, Agora),
+            aberta.ReceberProposta(proprio.Id, 40m, 5, Agora));
         await context.SaveChangesAsync();
         var escolhas = new Dictionary<int, Proposta?> { [0] = null, [1] = proposta, [2] = propostaOutro };
         licitacao.Encerrar(escolhas[selecao], "Decisão registada", gestor.Id, Agora.AddHours(1));
+        reservada.Encerrar(null, "Decisão reservada", gestor.Id, Agora.AddHours(1));
         await context.SaveChangesAsync();
         var repository = new ConsultaPropostasRepository(context);
 
@@ -52,7 +55,10 @@ public sealed class ParticipacoesLicitacaoTests(PostgreSqlFixture fixture) : ICl
         participacao.LicitacaoId.Should().Be(licitacao.Id);
         participacao.Estado.Should().Be(EstadoLicitacao.Encerrado);
         participacao.DataEncerramento.Should().Be(Agora.AddHours(1));
-        participacao.JustificacaoEncerramento.Should().Be("Decisão registada");
-        participacao.PropostaPropriaSelecionada.Should().Be(selecionada);
+        participacao.AlgumaPropostaMinhaSelecionada.Should().Be(selecionada);
+        (await repository.ObterParticipacaoPorIdAsync(licitacao.Id, proprio.Id)).Should().Be(participacao);
+        (await repository.ObterParticipacaoPorIdAsync(reservada.Id, proprio.Id)).Should().BeNull();
+        (await repository.ObterParticipacaoPorIdAsync(aberta.Id, proprio.Id)).Should().BeNull();
+        (await repository.ObterParticipacaoPorIdAsync(long.MaxValue, proprio.Id)).Should().BeNull();
     }
 }

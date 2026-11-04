@@ -21,6 +21,14 @@ public sealed class PropostasController(SubmeterProposta submissao, ConsultaProp
         return Ok(await consulta.ConsultarParticipacoesAsync(numeroPagina, tamanhoPagina));
     }
 
+    [HttpGet("minhas-participacoes/{id}")]
+    [Authorize(Policy = "LicitadorWeb")]
+    public async Task<ActionResult<ParticipacaoLicitacaoResultado>> ParticipacaoAsync(long id)
+    {
+        return Ok(await consulta.ConsultarParticipacaoAsync(id)
+                  ?? throw new NotFoundException("A participação não existe."));
+    }
+
     [HttpPost("licitacoes/{id}/propostas")]
     [Authorize(Policy = "LicitadorWeb")]
     public async Task<ActionResult<PropostaResultado>> SubmeterAsync(long id, [FromBody] SubmeterPropostaDto pedido)

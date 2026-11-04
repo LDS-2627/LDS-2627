@@ -2,6 +2,7 @@ using DockIn.Application.Dtos;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Models;
 using DockIn.Domain.Models;
+using DockIn.Domain.Enums;
 using DockIn.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,19 +13,29 @@ public sealed class ConsultaPropostasRepository(ApplicationDbContext context) : 
     public async Task<Pagina<ParticipacaoLicitacaoResultado>> ObterParticipacoesAsync(
         long licitadorId, int numeroPagina, int tamanhoPagina)
     {
-        var query = context.Licitacoes.AsNoTracking()
-            .Where(l => context.Propostas.Any(p => p.LicitacaoId == l.Id && p.LicitadorId == licitadorId));
+        var query = ParticipacoesDoLicitador(licitadorId);
         var total = await query.LongCountAsync();
-        var itens = await query.OrderByDescending(l => l.Id)
-            .Skip(checked((numeroPagina - 1) * tamanhoPagina)).Take(tamanhoPagina)
-            .Select(l => new ParticipacaoLicitacaoResultado(l.Id, l.ArtigoId, l.Artigo.Nome, l.Artigo.Unidade,
-                l.QuantidadePretendida, l.PrazoSubmissao, l.Estado, l.DataEncerramento,
-                l.JustificacaoEncerramento,
-                context.Propostas.Any(p => p.LicitacaoId == l.Id && p.LicitadorId == licitadorId &&
-                                          p.Id == l.PropostaSelecionadaId)))
+        var itens = await ProjetarParticipacoes(query.OrderByDescending(l => l.Id)
+                .Skip(checked((numeroPagina - 1) * tamanhoPagina)).Take(tamanhoPagina), licitadorId)
             .ToArrayAsync();
         return new Pagina<ParticipacaoLicitacaoResultado>(itens, numeroPagina, tamanhoPagina, total);
     }
+
+    public Task<ParticipacaoLicitacaoResultado?> ObterParticipacaoPorIdAsync(long licitacaoId, long licitadorId) =>
+        ProjetarParticipacoes(ParticipacoesDoLicitador(licitadorId).Where(l => l.Id == licitacaoId), licitadorId)
+            .SingleOrDefaultAsync();
+
+    private IQueryable<Licitacao> ParticipacoesDoLicitador(long licitadorId) =>
+        context.Licitacoes.AsNoTracking()
+            .Where(l => l.Estado == EstadoLicitacao.Encerrado &&
+                        context.Propostas.Any(p => p.LicitacaoId == l.Id && p.LicitadorId == licitadorId));
+
+    private IQueryable<ParticipacaoLicitacaoResultado> ProjetarParticipacoes(
+        IQueryable<Licitacao> query, long licitadorId) => query
+        .Select(l => new ParticipacaoLicitacaoResultado(l.Id, l.ArtigoId, l.Artigo.Nome, l.Artigo.Unidade,
+            l.QuantidadePretendida, l.PrazoSubmissao, l.Estado, l.DataEncerramento,
+            context.Propostas.Any(p => p.LicitacaoId == l.Id && p.LicitadorId == licitadorId &&
+                                      p.Id == l.PropostaSelecionadaId)));
 
     private IQueryable<Proposta> Propostas => context.Set<Proposta>()
         .AsNoTracking();

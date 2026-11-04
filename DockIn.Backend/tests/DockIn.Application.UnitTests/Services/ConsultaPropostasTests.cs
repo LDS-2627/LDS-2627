@@ -15,6 +15,38 @@ public sealed class ConsultaPropostasTests
     private static readonly PropostaResultado Propria = new(101, 42, 9, 100m, 5,
         new DateTimeOffset(2026, 11, 1, 12, 0, 0, TimeSpan.Zero), false);
 
+    [Fact, Trait("TestCase", "TC-UT-LIC-3801")]
+    public async Task ConsultarParticipacaoAsync_ComId_UsaIdentidadeDaSessao()
+    {
+        // Arrange
+        _autorizacao.Setup(a => a.ExigirLicitador()).Returns(9);
+        _repository.Setup(r => r.ObterParticipacaoPorIdAsync(42, 9))
+            .ReturnsAsync((ParticipacaoLicitacaoResultado?)null);
+        var service = new ConsultaPropostas(_repository.Object, _autorizacao.Object);
+        // Act
+        var resultado = await service.ConsultarParticipacaoAsync(42);
+        // Assert
+        resultado.Should().BeNull();
+        _autorizacao.Verify(a => a.ExigirLicitador(), Times.Once);
+        _repository.Verify(r => r.ObterParticipacaoPorIdAsync(42, 9), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Theory, Trait("TestCase", "TC-UT-LIC-3802")]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task ConsultarParticipacaoAsync_ComIdInvalido_NaoConsultaRepository(long id)
+    {
+        // Arrange
+        _autorizacao.Setup(a => a.ExigirLicitador()).Returns(9);
+        var service = new ConsultaPropostas(_repository.Object, _autorizacao.Object);
+        // Act
+        Func<Task> act = () => service.ConsultarParticipacaoAsync(id);
+        // Assert
+        await act.Should().ThrowAsync<ArgumentOutOfRangeException>();
+        _repository.VerifyNoOtherCalls();
+    }
+
     [Fact, Trait("TestCase", "TC-UT-LIC-3620")]
     public async Task ConsultarMinhasAsync_ComLicitador_FiltraPelaIdentidadeAutenticada()
     {
