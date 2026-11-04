@@ -1,5 +1,4 @@
-using System.Globalization;
-using System.Security.Claims;
+using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Licitacoes;
 using DockIn.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -24,28 +23,13 @@ public sealed class LicitacoesController : ControllerBase
     public async Task<ActionResult<LicitacaoDto>> CriarAsync(
         [FromBody] CriarLicitacaoDto pedido)
     {
-        string? identificador = User.FindFirstValue(
-            ClaimTypes.NameIdentifier);
-
-        if (!long.TryParse(
-                identificador,
-                NumberStyles.None,
-                CultureInfo.InvariantCulture,
-                out long criadaPorId) ||
-            criadaPorId <= 0)
-        {
-            throw new UnauthorizedAccessException(
-                "Não foi possível identificar o utilizador autenticado.");
-        }
-
-        var licitacao = await _service.CriarAsync(
-            pedido,
-            criadaPorId);
+        var licitacao = await _service.CriarAsync(pedido);
 
         return StatusCode(
             StatusCodes.Status201Created,
             licitacao);
     }
+
 
     [HttpGet("{id}")]
     public async Task<ActionResult<LicitacaoDto>> ObterAsync(long id)

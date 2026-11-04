@@ -50,7 +50,7 @@ public sealed class LicitacoesControllerTests : IDisposable
 
     [Trait("TestCase", "TC-IT-API-47020")]
     [Fact]
-    public async Task Criar_ComGestorWeb_Devolve201EAutorDaSessao()
+    public async Task Criar_ComGestorWeb_Devolve201ComLicitacaoCriada()
     {
         var esperado = new LicitacaoDto(
             42,
@@ -65,8 +65,7 @@ public sealed class LicitacoesControllerTests : IDisposable
 
         _service
             .Setup(service => service.CriarAsync(
-                It.IsAny<CriarLicitacaoDto>(),
-                1))
+                It.IsAny<CriarLicitacaoDto>()))
             .ReturnsAsync(esperado);
 
         using var client = await CriarClienteAsync(
@@ -89,8 +88,7 @@ public sealed class LicitacoesControllerTests : IDisposable
             It.Is<CriarLicitacaoDto>(pedido =>
                 pedido.ArtigoId == 5 &&
                 pedido.QuantidadePretendida == 12.500m &&
-                pedido.PrazoSubmissao == DateTimeOffset.Parse("2027-01-01T12:00:00Z", CultureInfo.InvariantCulture)),
-            1),
+                pedido.PrazoSubmissao == DateTimeOffset.Parse("2027-01-01T12:00:00Z", CultureInfo.InvariantCulture))),
             Times.Once);
     }
 
@@ -178,8 +176,7 @@ public sealed class LicitacoesControllerTests : IDisposable
 
         _service
             .Setup(service => service.CriarAsync(
-                It.IsAny<CriarLicitacaoDto>(),
-                It.IsAny<long>()))
+                It.IsAny<CriarLicitacaoDto>()))
             .ThrowsAsync(erro);
 
         using var client = await CriarClienteAsync(
@@ -358,7 +355,7 @@ public sealed class LicitacoesControllerTests : IDisposable
         // Arrange
         _service
             .Setup(s => s.EncerrarAsync(42L, It.IsAny<EncerrarLicitacaoDto>()))
-            .ThrowsAsync(new LicitacaoEncerradaException());
+            .ThrowsAsync(new ConflitoException("A licitação está encerrada.", "LICITACAO_ENCERRADA"));
 
         using var client = await CriarClienteAsync(
             "gestor-web",
@@ -501,8 +498,7 @@ public sealed class LicitacoesControllerTests : IDisposable
     private void VerificarServicoNaoChamado()
     {
         _service.Verify(service => service.CriarAsync(
-            It.IsAny<CriarLicitacaoDto>(),
-            It.IsAny<long>()),
+            It.IsAny<CriarLicitacaoDto>()),
             Times.Never);
     }
 

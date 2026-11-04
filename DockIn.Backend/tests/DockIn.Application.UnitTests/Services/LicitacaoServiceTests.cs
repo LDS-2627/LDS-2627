@@ -1,4 +1,5 @@
 using System.Globalization;
+using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Licitacoes;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
@@ -19,10 +20,14 @@ public sealed class LicitacaoServiceTests
     private readonly Mock<ILicitacaoRepository> _repository = new();
     private readonly Mock<ITransacaoLicitacao> _transacao = new();
 
+    private readonly Mock<IAutorizacao> _autorizacao = new();
+
     private readonly LicitacaoService _service;
 
     public LicitacaoServiceTests()
     {
+        _autorizacao.Setup(a => a.ExigirGestaoLicitacoes()).Returns(7);
+
         _repository
             .Setup(repository => repository.IniciarAsync())
             .ReturnsAsync(_transacao.Object);
@@ -51,7 +56,7 @@ public sealed class LicitacaoServiceTests
 
         _service = new LicitacaoService(
             _repository.Object,
-            new Mock<IAutorizacao>().Object,
+            _autorizacao.Object,
             new RelogioFixo(Agora));
     }
 
@@ -89,7 +94,7 @@ public sealed class LicitacaoServiceTests
 
         var pedido = new CriarLicitacaoDto(5, 12.500m, DateTimeOffset.Parse("2026-10-21T12:00:00Z", CultureInfo.InvariantCulture));
 
-        var resposta = await _service.CriarAsync(pedido, 7);
+        var resposta = await _service.CriarAsync(pedido);
 
         operacoes.Should().Equal(new[] { "guardar", "confirmar", "terminar" });
 
@@ -112,21 +117,21 @@ public sealed class LicitacaoServiceTests
         resposta.Estado.Should().Be(EstadoLicitacao.Aberto);
     }
 
-    [Trait("TestCase", "TC-UT-LIC-46017")]
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    public async Task CriarAsync_ComAutorInvalido_NaoIniciaTransacao(
-        long criadaPorId)
+    [Fact, Trait("TestCase", "TC-UT-LIC-3510"), Trait("Area", "LIC")]
+    public async Task CriarAsync_QuandoAutorizacaoRecusaSessao_NaoIniciaTransacao()
     {
-        var pedido = new CriarLicitacaoDto(5, 1m, DateTimeOffset.Parse("2026-10-21T12:00:00Z", CultureInfo.InvariantCulture));
+        // Arrange
+        _autorizacao
+            .Setup(autorizacao => autorizacao.ExigirGestaoLicitacoes())
+            .Throws(new AcessoNegadoException("A gestão de licitações exige GestorStock na Web."));
+        var pedido = new CriarLicitacaoDto(5, 1m, Agora.AddDays(1));
 
-        await FluentActions.Awaiting(() =>
-            _service.CriarAsync(pedido, criadaPorId)).Should().ThrowExactlyAsync<UnauthorizedAccessException>();
+        // Act
+        Func<Task> act = () => _service.CriarAsync(pedido);
 
-        _repository.Verify(
-            repository => repository.IniciarAsync(),
-            Times.Never);
+        // Assert
+        await act.Should().ThrowAsync<AcessoNegadoException>();
+        _repository.Verify(repository => repository.IniciarAsync(), Times.Never);
     }
 
     [Trait("TestCase", "TC-UT-LIC-46016")]
@@ -140,7 +145,7 @@ public sealed class LicitacaoServiceTests
         var pedido = new CriarLicitacaoDto(5, 1m, DateTimeOffset.Parse("2026-10-21T12:00:00Z", CultureInfo.InvariantCulture));
 
         await FluentActions.Awaiting(() =>
-            _service.CriarAsync(pedido, 7)).Should().ThrowExactlyAsync<KeyNotFoundException>();
+            _service.CriarAsync(pedido)).Should().ThrowExactlyAsync<KeyNotFoundException>();
 
         VerificarRejeicaoSemGravacao();
     }
@@ -165,7 +170,7 @@ public sealed class LicitacaoServiceTests
         var pedido = new CriarLicitacaoDto(5, 1m, DateTimeOffset.Parse("2026-10-21T12:00:00Z", CultureInfo.InvariantCulture));
 
         await FluentActions.Awaiting(() =>
-            _service.CriarAsync(pedido, 7)).Should().ThrowExactlyAsync<PedidoInvalidoException>();
+            _service.CriarAsync(pedido)).Should().ThrowExactlyAsync<PedidoInvalidoException>();
 
         VerificarRejeicaoSemGravacao();
     }
@@ -193,7 +198,7 @@ public sealed class LicitacaoServiceTests
             5, decimal.Parse(quantidade, CultureInfo.InvariantCulture), DateTimeOffset.Parse("2026-10-21T12:00:00Z", CultureInfo.InvariantCulture));
 
         await FluentActions.Awaiting(() =>
-            _service.CriarAsync(pedido, 7)).Should().ThrowExactlyAsync<PedidoInvalidoException>();
+            _service.CriarAsync(pedido)).Should().ThrowExactlyAsync<PedidoInvalidoException>();
 
         VerificarRejeicaoSemGravacao();
     }
@@ -208,7 +213,7 @@ public sealed class LicitacaoServiceTests
         var pedido = new CriarLicitacaoDto(5, 1m, DateTimeOffset.Parse(prazo, CultureInfo.InvariantCulture));
 
         await FluentActions.Awaiting(() =>
-            _service.CriarAsync(pedido, 7)).Should().ThrowExactlyAsync<PedidoInvalidoException>();
+            _service.CriarAsync(pedido)).Should().ThrowExactlyAsync<PedidoInvalidoException>();
 
         VerificarRejeicaoSemGravacao();
     }
@@ -219,7 +224,7 @@ public sealed class LicitacaoServiceTests
     {
         var pedido = new CriarLicitacaoDto(5, 0.001m, DateTimeOffset.Parse("2026-10-20T12:00:01Z", CultureInfo.InvariantCulture));
 
-        var resposta = await _service.CriarAsync(pedido, 7);
+        var resposta = await _service.CriarAsync(pedido);
 
         resposta.QuantidadePretendida.Should().Be(0.001m);
         resposta.PrazoSubmissao.Should().Be(Agora.AddSeconds(1));
@@ -242,7 +247,7 @@ public sealed class LicitacaoServiceTests
 
         var pedido = new CriarLicitacaoDto(5, 1m, DateTimeOffset.Parse("2026-10-21T12:00:00Z", CultureInfo.InvariantCulture));
 
-        var erro = (await FluentActions.Awaiting(() => _service.CriarAsync(pedido, 7)).Should().ThrowExactlyAsync<InvalidOperationException>()).Which;
+        var erro = (await FluentActions.Awaiting(() => _service.CriarAsync(pedido)).Should().ThrowExactlyAsync<InvalidOperationException>()).Which;
 
         erro.Should().BeSameAs(falha);
 
@@ -263,7 +268,7 @@ public sealed class LicitacaoServiceTests
 
         var pedido = new CriarLicitacaoDto(5, 1m, DateTimeOffset.Parse("2026-10-21T12:00:00Z", CultureInfo.InvariantCulture));
 
-        var erro = (await FluentActions.Awaiting(() => _service.CriarAsync(pedido, 7)).Should().ThrowExactlyAsync<InvalidOperationException>()).Which;
+        var erro = (await FluentActions.Awaiting(() => _service.CriarAsync(pedido)).Should().ThrowExactlyAsync<InvalidOperationException>()).Which;
 
         erro.Should().BeSameAs(falha);
 
@@ -289,7 +294,7 @@ public sealed class LicitacaoServiceTests
 
         var pedido = new CriarLicitacaoDto(5, 1m, DateTimeOffset.Parse("2026-10-21T12:00:00Z", CultureInfo.InvariantCulture));
 
-        var erro = (await FluentActions.Awaiting(() => _service.CriarAsync(pedido, 7)).Should().ThrowExactlyAsync<InvalidOperationException>()).Which;
+        var erro = (await FluentActions.Awaiting(() => _service.CriarAsync(pedido)).Should().ThrowExactlyAsync<InvalidOperationException>()).Which;
 
         erro.Should().BeSameAs(falha);
 
@@ -334,5 +339,26 @@ public sealed class LicitacaoServiceTests
         {
             return _agora;
         }
+    }
+
+
+
+
+
+    [Fact, Trait("TestCase", "TC-UT-LIC-9801"), Trait("Area", "LIC")]
+    public async Task EncerrarAsync_ComLicitacaoEncerrada_LancaConflitoAplicacionalSemGravar()
+    {
+        // Arrange
+        var licitacao = Licitacao.Criar(5, UnidadeMedida.Quilograma, 10m, 7, Agora, Agora.AddDays(1));
+        licitacao.Encerrar(null, "Encerrada sem seleção.", 7, Agora.AddHours(1));
+        _transacao.Setup(t => t.ObterLicitacaoComBloqueioAsync(42)).ReturnsAsync(licitacao);
+
+        // Act
+        Func<Task> act = () => _service.EncerrarAsync(42, new("Encerrar novamente."));
+
+        // Assert
+        (await act.Should().ThrowAsync<ConflitoException>()).Which.Codigo.Should().Be("LICITACAO_ENCERRADA");
+        _transacao.Verify(t => t.GuardarAsync(It.IsAny<Licitacao>()), Times.Never);
+        _transacao.Verify(t => t.ConfirmarAsync(), Times.Never);
     }
 }
