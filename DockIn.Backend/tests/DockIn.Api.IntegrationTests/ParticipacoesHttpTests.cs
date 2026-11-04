@@ -134,6 +134,32 @@ public sealed class ParticipacoesHttpTests(HistoricoLicitacoesApiFactory factory
             "prazoSubmissao", "estado", "dataEncerramento", "algumaPropostaMinhaSelecionada");
     }
 
+    [Fact, Trait("TestCase", "TC-IT-LIC-3809")]
+    public async Task Participacoes_ComLicitadorEGestor_ExpoeJustificacaoApenasAoGestor()
+    {
+        // Arrange
+        using var licitador = await factory.ClienteAsync("licitador-web");
+        using var gestor = await factory.ClienteAsync("outro-gestor-web");
+        // Act
+        using var respostaLicitador = await licitador.GetAsync("/minhas-participacoes");
+        using var respostaGestor = await gestor.GetAsync($"/licitacoes/{factory.SelecionadaId}");
+        // Assert
+        respostaLicitador.StatusCode.Should().Be(HttpStatusCode.OK);
+        respostaGestor.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var jsonLicitador = JsonDocument.Parse(await respostaLicitador.Content.ReadAsStringAsync());
+        using var jsonGestor = JsonDocument.Parse(await respostaGestor.Content.ReadAsStringAsync());
+        var itens = jsonLicitador.RootElement.GetProperty("itens").EnumerateArray().ToArray();
+        itens.SelectMany(i => i.EnumerateObject().Select(p => p.Name))
+            .Should().NotContain("justificacaoEncerramento");
+        var participacao = itens.Single(i => i.GetProperty("licitacaoId").GetString() == factory.SelecionadaId.ToString());
+        participacao.GetProperty("estado").GetString().Should().Be("Encerrado");
+        participacao.GetProperty("dataEncerramento").GetString()
+            .Should().Be(jsonGestor.RootElement.GetProperty("dataEncerramento").GetString());
+        participacao.GetProperty("algumaPropostaMinhaSelecionada").GetBoolean().Should().BeTrue();
+        jsonGestor.RootElement.GetProperty("justificacaoEncerramento").GetString()
+            .Should().Be("Justificação interna reservada");
+    }
+
     [Theory, Trait("TestCase", "TC-IT-LIC-3803")]
     [InlineData("alheia")]
     [InlineData("aberta")]
