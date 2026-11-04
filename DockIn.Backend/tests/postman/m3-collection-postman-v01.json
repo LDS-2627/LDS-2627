@@ -1385,6 +1385,66 @@
       "key": "I055_versaoObservada",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "I038_emailGestor",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "I038_passwordGestor",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "I038_emailLicitadorA",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "I038_passwordLicitadorA",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "I038_emailLicitadorB",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "I038_passwordLicitadorB",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "I038_selecionadaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "I038_semSelecaoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "I038_outraSelecionadaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "I038_abertaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "I038_alheiaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "I038_inexistenteId",
+      "value": "9223372036854775807",
+      "type": "string"
     }
   ],
   "item": [
@@ -24742,6 +24802,1941 @@
               " collectionVariables:{value:store},environment:{value:store},variables:{value:local}",
               "});",
               "})(pm));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "I038 — Histórico e participações",
+      "description": "Coleção I038 fornecida, preservando testes de paginação, autorização, detalhe e confidencialidade. Executar depois da I037: reutiliza artigo e sessões administrativas, cria dois licitadores exclusivos e cinco processos (quatro encerrados). O total histórico soma quatro ao total anterior, sem pressupor base vazia. Requer API com as rotas /licitacoes/historico, /minhas-participacoes e /minhas-participacoes/{id}; a preparação falha explicitamente se estiverem indisponíveis. Se a verificação inicial confirmar rota ausente (404/405 ou binding inválido de id para historico), a I038 é marcada como NÃO EXECUTADA e o Runner segue para I055. Falhas 401/403/500 continuam a ser erros. A verificação é repetida em cada execução completa; não altera nem simula a API.",
+      "item": [
+        {
+          "name": "00 — Preparação dos cenários I038",
+          "item": [
+            {
+              "name": "Verificar API I038 e guardar total histórico anterior",
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/licitacoes/historico?pagina=1&tamanho=1",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I037_tokenGestorWeb}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "for(const key of Object.keys(pm.collectionVariables.toObject()))if(key.startsWith('I038_')){pm.collectionVariables.unset(key);pm.variables.unset(key);}",
+                      "const run=pm.variables.replaceIn('{{$guid}}');",
+                      "const values={emailGestor:pm.environment.get('gestorWebEmail'),passwordGestor:pm.environment.get('gestorWebPassword'),emailLicitadorA:'i038-a-'+run+'@example.test',emailLicitadorB:'i038-b-'+run+'@example.test',passwordLicitadorA:'I038!'+run,passwordLicitadorB:'I038!'+run,inexistenteId:'9223372036854775807',prazoFuturo:new Date(Date.now()+7*86400000).toISOString(),artigoId:pm.collectionVariables.get('I037_artigoAtivoId')};",
+                      "for(const [k,v] of Object.entries(values)){if(!v){pm.execution.setNextRequest(null);throw new Error('Executar a coleção desde os logins e I037: falta '+k);}pm.collectionVariables.set('I038_'+k,v);pm.variables.set('I038_'+k,v);}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(function(){",
+                      "let body={};try{body=pm.response.json();}catch(_){}",
+                      "const missing=[404,405].includes(pm.response.code)||(pm.response.code===400&&body.erros&&Object.keys(body.erros).some(k=>k.toLowerCase()==='id'));",
+                      "if(missing){const message='I038 NÃO EXECUTADA: a API selecionada não expõe a rota de histórico necessária. Os 32 testes ficam pendentes; continuar com I055.';pm.collectionVariables.set('I038_indisponivel','true');pm.collectionVariables.set('I038_estadoExecucao',message);pm.variables.set('I038_indisponivel','true');console.warn(message);pm.test.skip('I038 não executada — rotas indisponíveis nesta API',()=>{});pm.execution.setNextRequest('Preparar armazém I055');return;}",
+                      "pm.collectionVariables.set('I038_indisponivel','false');pm.variables.set('I038_indisponivel','false');",
+                      "pm.test('Rota de histórico disponível — HTTP 200',()=>pm.response.to.have.status(200));",
+                      "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw new Error('I038: a rota respondeu com erro de autenticação, autorização ou execução. Consultar a resposta; não classificado como rota ausente.');}",
+                      "const total=String(body.total);pm.test('Total histórico é inteiro em string',()=>pm.expect(total).to.match(/^\\d+$/));if(!/^\\d+$/.test(total)){pm.execution.setNextRequest(null);throw new Error('Contrato de histórico inválido.');}",
+                      "pm.collectionVariables.set('I038_estadoExecucao','Disponível — testes I038 em execução');pm.collectionVariables.set('I038_totalHistoricoInicial',total);pm.variables.set('I038_totalHistoricoInicial',total);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Criar Licitador A exclusivo do histórico",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/utilizadores",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I037_tokenAdministradorWeb}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nome\": \"Licitador I038 A\",\n  \"email\": \"{{I038_emailLicitadorA}}\",\n  \"palavraPasse\": \"{{I038_passwordLicitadorA}}\",\n  \"perfil\": \"Licitador\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201',()=>pm.response.to.have.status(201));",
+                      "if(pm.response.code!==201){pm.execution.setNextRequest(null);throw new Error('Preparação I038 falhou: consultar a resposta. As rotas de histórico e participações exigem a API I038 atualizada.');}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Preparar sessão Licitador A",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/auth/sessoes",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{I038_emailLicitadorA}}\",\n  \"palavraPasse\": \"{{I038_passwordLicitadorA}}\",\n  \"plataforma\": \"Web\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+                      "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw new Error('Preparação I038 falhou: consultar a resposta. As rotas de histórico e participações exigem a API I038 atualizada.');}",
+                      "const value=String(pm.response.json().accessToken);",
+                      "pm.test('Identificador ou token válido',()=>pm.expect(value).to.be.a('string').and.not.empty);",
+                      "pm.collectionVariables.set('I038_tokenA',value);pm.variables.set('I038_tokenA',value);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Criar Licitador B exclusivo do histórico",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/utilizadores",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I037_tokenAdministradorWeb}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nome\": \"Licitador I038 B\",\n  \"email\": \"{{I038_emailLicitadorB}}\",\n  \"palavraPasse\": \"{{I038_passwordLicitadorB}}\",\n  \"perfil\": \"Licitador\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201',()=>pm.response.to.have.status(201));",
+                      "if(pm.response.code!==201){pm.execution.setNextRequest(null);throw new Error('Preparação I038 falhou: consultar a resposta. As rotas de histórico e participações exigem a API I038 atualizada.');}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Preparar sessão Licitador B",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/auth/sessoes",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{I038_emailLicitadorB}}\",\n  \"palavraPasse\": \"{{I038_passwordLicitadorB}}\",\n  \"plataforma\": \"Web\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+                      "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw new Error('Preparação I038 falhou: consultar a resposta. As rotas de histórico e participações exigem a API I038 atualizada.');}",
+                      "const value=String(pm.response.json().accessToken);",
+                      "pm.test('Identificador ou token válido',()=>pm.expect(value).to.be.a('string').and.not.empty);",
+                      "pm.collectionVariables.set('I038_tokenB',value);pm.variables.set('I038_tokenB',value);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Criar processo seleção de A",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/licitacoes",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I037_tokenGestorWeb}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"artigoId\": \"{{I038_artigoId}}\",\n  \"quantidadePretendida\": \"12\",\n  \"prazoSubmissao\": \"{{I038_prazoFuturo}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201',()=>pm.response.to.have.status(201));",
+                      "if(pm.response.code!==201){pm.execution.setNextRequest(null);throw new Error('Preparação I038 falhou: consultar a resposta. As rotas de histórico e participações exigem a API I038 atualizada.');}",
+                      "const value=String(pm.response.json().id);",
+                      "pm.test('Identificador ou token válido',()=>pm.expect(value).to.be.a('string').and.not.empty);",
+                      "pm.collectionVariables.set('I038_selecionadaId',value);pm.variables.set('I038_selecionadaId',value);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Criar processo sem seleção",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/licitacoes",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I037_tokenGestorWeb}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"artigoId\": \"{{I038_artigoId}}\",\n  \"quantidadePretendida\": \"12\",\n  \"prazoSubmissao\": \"{{I038_prazoFuturo}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201',()=>pm.response.to.have.status(201));",
+                      "if(pm.response.code!==201){pm.execution.setNextRequest(null);throw new Error('Preparação I038 falhou: consultar a resposta. As rotas de histórico e participações exigem a API I038 atualizada.');}",
+                      "const value=String(pm.response.json().id);",
+                      "pm.test('Identificador ou token válido',()=>pm.expect(value).to.be.a('string').and.not.empty);",
+                      "pm.collectionVariables.set('I038_semSelecaoId',value);pm.variables.set('I038_semSelecaoId',value);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Criar processo seleção de B",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/licitacoes",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I037_tokenGestorWeb}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"artigoId\": \"{{I038_artigoId}}\",\n  \"quantidadePretendida\": \"12\",\n  \"prazoSubmissao\": \"{{I038_prazoFuturo}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201',()=>pm.response.to.have.status(201));",
+                      "if(pm.response.code!==201){pm.execution.setNextRequest(null);throw new Error('Preparação I038 falhou: consultar a resposta. As rotas de histórico e participações exigem a API I038 atualizada.');}",
+                      "const value=String(pm.response.json().id);",
+                      "pm.test('Identificador ou token válido',()=>pm.expect(value).to.be.a('string').and.not.empty);",
+                      "pm.collectionVariables.set('I038_outraSelecionadaId',value);pm.variables.set('I038_outraSelecionadaId',value);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Criar processo a manter aberto",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/licitacoes",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I037_tokenGestorWeb}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"artigoId\": \"{{I038_artigoId}}\",\n  \"quantidadePretendida\": \"12\",\n  \"prazoSubmissao\": \"{{I038_prazoFuturo}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201',()=>pm.response.to.have.status(201));",
+                      "if(pm.response.code!==201){pm.execution.setNextRequest(null);throw new Error('Preparação I038 falhou: consultar a resposta. As rotas de histórico e participações exigem a API I038 atualizada.');}",
+                      "const value=String(pm.response.json().id);",
+                      "pm.test('Identificador ou token válido',()=>pm.expect(value).to.be.a('string').and.not.empty);",
+                      "pm.collectionVariables.set('I038_abertaId',value);pm.variables.set('I038_abertaId',value);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Criar processo exclusivo de B",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/licitacoes",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I037_tokenGestorWeb}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"artigoId\": \"{{I038_artigoId}}\",\n  \"quantidadePretendida\": \"12\",\n  \"prazoSubmissao\": \"{{I038_prazoFuturo}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201',()=>pm.response.to.have.status(201));",
+                      "if(pm.response.code!==201){pm.execution.setNextRequest(null);throw new Error('Preparação I038 falhou: consultar a resposta. As rotas de histórico e participações exigem a API I038 atualizada.');}",
+                      "const value=String(pm.response.json().id);",
+                      "pm.test('Identificador ou token válido',()=>pm.expect(value).to.be.a('string').and.not.empty);",
+                      "pm.collectionVariables.set('I038_alheiaId',value);pm.variables.set('I038_alheiaId',value);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Submeter proposta propostaSelecionadaA",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/licitacoes/{{I038_selecionadaId}}/propostas",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenA}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"valorTotal\": \"150.50\",\n  \"prazoEntregaDias\": 5\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201',()=>pm.response.to.have.status(201));",
+                      "if(pm.response.code!==201){pm.execution.setNextRequest(null);throw new Error('Preparação I038 falhou: consultar a resposta. As rotas de histórico e participações exigem a API I038 atualizada.');}",
+                      "const value=String(pm.response.json().id);",
+                      "pm.test('Identificador ou token válido',()=>pm.expect(value).to.be.a('string').and.not.empty);",
+                      "pm.collectionVariables.set('I038_propostaSelecionadaA',value);pm.variables.set('I038_propostaSelecionadaA',value);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Submeter proposta segundaPropostaA",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/licitacoes/{{I038_selecionadaId}}/propostas",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenA}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"valorTotal\": \"150.50\",\n  \"prazoEntregaDias\": 5\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201',()=>pm.response.to.have.status(201));",
+                      "if(pm.response.code!==201){pm.execution.setNextRequest(null);throw new Error('Preparação I038 falhou: consultar a resposta. As rotas de histórico e participações exigem a API I038 atualizada.');}",
+                      "const value=String(pm.response.json().id);",
+                      "pm.test('Identificador ou token válido',()=>pm.expect(value).to.be.a('string').and.not.empty);",
+                      "pm.collectionVariables.set('I038_segundaPropostaA',value);pm.variables.set('I038_segundaPropostaA',value);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Submeter proposta propostaSemSelecao",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/licitacoes/{{I038_semSelecaoId}}/propostas",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenA}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"valorTotal\": \"150.50\",\n  \"prazoEntregaDias\": 5\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201',()=>pm.response.to.have.status(201));",
+                      "if(pm.response.code!==201){pm.execution.setNextRequest(null);throw new Error('Preparação I038 falhou: consultar a resposta. As rotas de histórico e participações exigem a API I038 atualizada.');}",
+                      "const value=String(pm.response.json().id);",
+                      "pm.test('Identificador ou token válido',()=>pm.expect(value).to.be.a('string').and.not.empty);",
+                      "pm.collectionVariables.set('I038_propostaSemSelecao',value);pm.variables.set('I038_propostaSemSelecao',value);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Submeter proposta propostaNaoSelecionadaA",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/licitacoes/{{I038_outraSelecionadaId}}/propostas",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenA}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"valorTotal\": \"150.50\",\n  \"prazoEntregaDias\": 5\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201',()=>pm.response.to.have.status(201));",
+                      "if(pm.response.code!==201){pm.execution.setNextRequest(null);throw new Error('Preparação I038 falhou: consultar a resposta. As rotas de histórico e participações exigem a API I038 atualizada.');}",
+                      "const value=String(pm.response.json().id);",
+                      "pm.test('Identificador ou token válido',()=>pm.expect(value).to.be.a('string').and.not.empty);",
+                      "pm.collectionVariables.set('I038_propostaNaoSelecionadaA',value);pm.variables.set('I038_propostaNaoSelecionadaA',value);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Submeter proposta propostaSelecionadaB",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/licitacoes/{{I038_outraSelecionadaId}}/propostas",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenB}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"valorTotal\": \"150.50\",\n  \"prazoEntregaDias\": 5\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201',()=>pm.response.to.have.status(201));",
+                      "if(pm.response.code!==201){pm.execution.setNextRequest(null);throw new Error('Preparação I038 falhou: consultar a resposta. As rotas de histórico e participações exigem a API I038 atualizada.');}",
+                      "const value=String(pm.response.json().id);",
+                      "pm.test('Identificador ou token válido',()=>pm.expect(value).to.be.a('string').and.not.empty);",
+                      "pm.collectionVariables.set('I038_propostaSelecionadaB',value);pm.variables.set('I038_propostaSelecionadaB',value);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Submeter proposta propostaAberta",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/licitacoes/{{I038_abertaId}}/propostas",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenA}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"valorTotal\": \"150.50\",\n  \"prazoEntregaDias\": 5\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201',()=>pm.response.to.have.status(201));",
+                      "if(pm.response.code!==201){pm.execution.setNextRequest(null);throw new Error('Preparação I038 falhou: consultar a resposta. As rotas de histórico e participações exigem a API I038 atualizada.');}",
+                      "const value=String(pm.response.json().id);",
+                      "pm.test('Identificador ou token válido',()=>pm.expect(value).to.be.a('string').and.not.empty);",
+                      "pm.collectionVariables.set('I038_propostaAberta',value);pm.variables.set('I038_propostaAberta',value);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Submeter proposta propostaAlheia",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/licitacoes/{{I038_alheiaId}}/propostas",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenB}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"valorTotal\": \"150.50\",\n  \"prazoEntregaDias\": 5\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201',()=>pm.response.to.have.status(201));",
+                      "if(pm.response.code!==201){pm.execution.setNextRequest(null);throw new Error('Preparação I038 falhou: consultar a resposta. As rotas de histórico e participações exigem a API I038 atualizada.');}",
+                      "const value=String(pm.response.json().id);",
+                      "pm.test('Identificador ou token válido',()=>pm.expect(value).to.be.a('string').and.not.empty);",
+                      "pm.collectionVariables.set('I038_propostaAlheia',value);pm.variables.set('I038_propostaAlheia',value);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Encerrar processo selecionadaId",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/licitacoes/{{I038_selecionadaId}}/encerramento",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I037_tokenGestorWeb}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"justificacao\": \"Cenário de histórico e confidencialidade I038\",\n  \"propostaSelecionadaId\": \"{{I038_propostaSelecionadaA}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+                      "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw new Error('Preparação I038 falhou: consultar a resposta. As rotas de histórico e participações exigem a API I038 atualizada.');}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Encerrar processo semSelecaoId",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/licitacoes/{{I038_semSelecaoId}}/encerramento",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I037_tokenGestorWeb}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"justificacao\": \"Cenário de histórico e confidencialidade I038\",\n  \"propostaSelecionadaId\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+                      "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw new Error('Preparação I038 falhou: consultar a resposta. As rotas de histórico e participações exigem a API I038 atualizada.');}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Encerrar processo outraSelecionadaId",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/licitacoes/{{I038_outraSelecionadaId}}/encerramento",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I037_tokenGestorWeb}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"justificacao\": \"Cenário de histórico e confidencialidade I038\",\n  \"propostaSelecionadaId\": \"{{I038_propostaSelecionadaB}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+                      "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw new Error('Preparação I038 falhou: consultar a resposta. As rotas de histórico e participações exigem a API I038 atualizada.');}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Encerrar processo alheiaId",
+              "request": {
+                "method": "POST",
+                "url": "{{baseUrl}}/licitacoes/{{I038_alheiaId}}/encerramento",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I037_tokenGestorWeb}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"justificacao\": \"Cenário de histórico e confidencialidade I038\",\n  \"propostaSelecionadaId\": \"{{I038_propostaAlheia}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+                      "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw new Error('Preparação I038 falhou: consultar a resposta. As rotas de histórico e participações exigem a API I038 atualizada.');}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "01 — Testes I038 fornecidos",
+          "item": [
+            {
+              "name": "Sem sessão — histórico",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/licitacoes/historico",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Sem sessão — participações",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/minhas-participacoes",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Sem sessão — detalhe",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/minhas-participacoes/{{I038_selecionadaId}}",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login Gestor Web",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/sessoes",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{I038_emailGestor}}\",\n  \"palavraPasse\": \"{{I038_passwordGestor}}\",\n  \"plataforma\": \"Web\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Sessão criada', () => {\n  const sessao = pm.response.json();\n  pm.expect(sessao.accessToken).to.be.a('string').and.not.empty;\n  pm.collectionVariables.set('I038_tokenGestor', sessao.accessToken);\n});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Gestor — histórico de encerradas",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/licitacoes/historico?pagina=1&tamanho=100",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenGestor}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+                      "if(pm.response.code!==200){pm.execution.setNextRequest(null);throw new Error('Consulta histórica falhou.');}",
+                      "const p=pm.response.json();const total=BigInt(p.total);const expected=BigInt(pm.collectionVariables.get('I038_totalHistoricoInicial'))+4n;",
+                      "pm.test('Quatro novos processos encerrados acrescem ao histórico existente',()=>pm.expect(total.toString()).to.eql(expected.toString()));",
+                      "pm.collectionVariables.set('I038_totalHistoricoEsperado',expected.toString());pm.variables.set('I038_totalHistoricoEsperado',expected.toString());",
+                      "pm.collectionVariables.set('I038_paginaHistoricoDepoisFim',(expected+1n).toString());pm.variables.set('I038_paginaHistoricoDepoisFim',(expected+1n).toString());",
+                      "pm.collectionVariables.set('I038_primeiroHistoricoId',p.itens[0]?.id);pm.variables.set('I038_primeiroHistoricoId',p.itens[0]?.id);",
+                      "const collected=[];function read(page,number){collected.push(...page.itens);if(BigInt(collected.length)<total){if(number>=10000)throw new Error('Histórico excede o limite de paginação de verificação.');pm.sendRequest({url:pm.variables.replaceIn('{{baseUrl}}')+'/licitacoes/historico?pagina='+(number+1)+'&tamanho=100',method:'GET',header:{Authorization:'Bearer '+pm.variables.get('I038_tokenGestor')}},(err,res)=>{pm.test('Página histórica adicional HTTP 200',()=>{pm.expect(err).to.eql(null);pm.expect(res.code).to.eql(200);});if(!err&&res.code===200)read(res.json(),number+1);});return;}pm.test('Histórico inclui os quatro cenários, exclui aberto e não duplica',()=>{const ids=collected.map(i=>i.id);const expectedIds=['selecionadaId','semSelecaoId','outraSelecionadaId','alheiaId'].map(k=>pm.variables.get('I038_'+k));pm.expect(ids).to.include.members(expectedIds);pm.expect(ids).not.to.include(pm.variables.get('I038_abertaId'));pm.expect(new Set(ids).size).to.eql(ids.length);pm.expect(BigInt(ids.length).toString()).to.eql(total.toString());collected.forEach(i=>pm.expect(i.estado).to.eql('Encerrado'));});}read(p,1);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Gestor — primeira página",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/licitacoes/historico?pagina=1&tamanho=1",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenGestor}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Paginação mantém total e ordem', () => {\n    const p = pm.response.json(); pm.expect(p.total).to.eql(pm.variables.get('I038_totalHistoricoEsperado'));\n    pm.expect(p.itens).to.have.lengthOf(1); pm.expect(p.numeroPagina).to.eql(1);\n    pm.expect(p.tamanhoPagina).to.eql(1);\n    pm.expect(p.itens[0].id).to.eql(pm.variables.get('I038_primeiroHistoricoId'));\n  });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Gestor — página depois do fim",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/licitacoes/historico?pagina={{I038_paginaHistoricoDepoisFim}}&tamanho=1",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenGestor}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Página vazia mantém total', () => { const p = pm.response.json();\n    pm.expect(p.total).to.eql(pm.variables.get('I038_totalHistoricoEsperado')); pm.expect(p.itens).to.eql([]); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Gestor — paginação inválida pagina=0",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/licitacoes/historico?pagina=0",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenGestor}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 422', () => pm.response.to.have.status(422));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Gestor — paginação inválida pagina=-1",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/licitacoes/historico?pagina=-1",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenGestor}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 422', () => pm.response.to.have.status(422));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Gestor — paginação inválida tamanho=0",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/licitacoes/historico?tamanho=0",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenGestor}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 422', () => pm.response.to.have.status(422));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Gestor — paginação inválida tamanho=101",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/licitacoes/historico?tamanho=101",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenGestor}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 422', () => pm.response.to.have.status(422));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Gestor — participações proibidas",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/minhas-participacoes",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenGestor}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Gestor — detalhe proibido",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/minhas-participacoes/{{I038_selecionadaId}}",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenGestor}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login LicitadorA Web",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/sessoes",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{I038_emailLicitadorA}}\",\n  \"palavraPasse\": \"{{I038_passwordLicitadorA}}\",\n  \"plataforma\": \"Web\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Sessão criada', () => {\n  const sessao = pm.response.json();\n  pm.expect(sessao.accessToken).to.be.a('string').and.not.empty;\n  pm.collectionVariables.set('I038_tokenA', sessao.accessToken);\n});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "A — participações documentadas",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/minhas-participacoes?numeroPagina=1&tamanhoPagina=100",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenA}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "function validarParticipacao(i) {\n  pm.expect(Object.keys(i).sort()).to.eql([\"algumaPropostaMinhaSelecionada\",\"artigoId\",\"dataEncerramento\",\"estado\",\"licitacaoId\",\"nomeArtigo\",\"prazoSubmissao\",\"quantidadePretendida\",\"unidade\"]);\n  pm.expect(i.estado).to.eql('Encerrado');\n  pm.expect(i.licitacaoId).to.be.a('string');\n  pm.expect(i.dataEncerramento).to.be.a('string');\n  pm.expect(i.algumaPropostaMinhaSelecionada).to.be.a('boolean');\n}\npm.test('Só as três participações encerradas de A, sem informação interna', () => {\n  const p = pm.response.json();\n  pm.expect(p.numeroPagina).to.eql(1);\n  pm.expect(p.tamanhoPagina).to.eql(100);\n  pm.expect(p.total).to.eql('3');\n  pm.expect(p.itens.map(i => i.licitacaoId)).to.have.members([\n    pm.variables.get('I038_selecionadaId'), pm.variables.get('I038_semSelecaoId'), pm.variables.get('I038_outraSelecionadaId')]);\n  p.itens.forEach(i => {\n    validarParticipacao(i);\n    pm.expect(i.algumaPropostaMinhaSelecionada).to.eql(i.licitacaoId === pm.variables.get('I038_selecionadaId'));\n  });\n});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "A — primeira página",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/minhas-participacoes?numeroPagina=1&tamanhoPagina=1",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenA}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Uma participação sem perder total', () => { const p = pm.response.json();\n    pm.expect(p.total).to.eql('3'); pm.expect(p.itens).to.have.lengthOf(1);\n    pm.expect(p.numeroPagina).to.eql(1); pm.expect(p.tamanhoPagina).to.eql(1); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "A — página depois do fim",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/minhas-participacoes?numeroPagina=4&tamanhoPagina=1",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenA}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Página vazia mantém total', () => { const p = pm.response.json();\n    pm.expect(p.total).to.eql('3'); pm.expect(p.itens).to.eql([]); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "A — detalhe selecionadaId",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/minhas-participacoes/{{I038_selecionadaId}}",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenA}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "function validarParticipacao(i) {\n  pm.expect(Object.keys(i).sort()).to.eql([\"algumaPropostaMinhaSelecionada\",\"artigoId\",\"dataEncerramento\",\"estado\",\"licitacaoId\",\"nomeArtigo\",\"prazoSubmissao\",\"quantidadePretendida\",\"unidade\"]);\n  pm.expect(i.estado).to.eql('Encerrado');\n  pm.expect(i.licitacaoId).to.be.a('string');\n  pm.expect(i.dataEncerramento).to.be.a('string');\n  pm.expect(i.algumaPropostaMinhaSelecionada).to.be.a('boolean');\n}\npm.test('Resultado próprio e confidencialidade', () => { const i = pm.response.json();\n  validarParticipacao(i); pm.expect(i.licitacaoId).to.eql(pm.variables.get('I038_selecionadaId'));\n  pm.expect(i.algumaPropostaMinhaSelecionada).to.eql(true); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "A — detalhe semSelecaoId",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/minhas-participacoes/{{I038_semSelecaoId}}",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenA}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "function validarParticipacao(i) {\n  pm.expect(Object.keys(i).sort()).to.eql([\"algumaPropostaMinhaSelecionada\",\"artigoId\",\"dataEncerramento\",\"estado\",\"licitacaoId\",\"nomeArtigo\",\"prazoSubmissao\",\"quantidadePretendida\",\"unidade\"]);\n  pm.expect(i.estado).to.eql('Encerrado');\n  pm.expect(i.licitacaoId).to.be.a('string');\n  pm.expect(i.dataEncerramento).to.be.a('string');\n  pm.expect(i.algumaPropostaMinhaSelecionada).to.be.a('boolean');\n}\npm.test('Resultado próprio e confidencialidade', () => { const i = pm.response.json();\n  validarParticipacao(i); pm.expect(i.licitacaoId).to.eql(pm.variables.get('I038_semSelecaoId'));\n  pm.expect(i.algumaPropostaMinhaSelecionada).to.eql(false); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "A — detalhe outraSelecionadaId",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/minhas-participacoes/{{I038_outraSelecionadaId}}",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenA}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "function validarParticipacao(i) {\n  pm.expect(Object.keys(i).sort()).to.eql([\"algumaPropostaMinhaSelecionada\",\"artigoId\",\"dataEncerramento\",\"estado\",\"licitacaoId\",\"nomeArtigo\",\"prazoSubmissao\",\"quantidadePretendida\",\"unidade\"]);\n  pm.expect(i.estado).to.eql('Encerrado');\n  pm.expect(i.licitacaoId).to.be.a('string');\n  pm.expect(i.dataEncerramento).to.be.a('string');\n  pm.expect(i.algumaPropostaMinhaSelecionada).to.be.a('boolean');\n}\npm.test('Resultado próprio e confidencialidade', () => { const i = pm.response.json();\n  validarParticipacao(i); pm.expect(i.licitacaoId).to.eql(pm.variables.get('I038_outraSelecionadaId'));\n  pm.expect(i.algumaPropostaMinhaSelecionada).to.eql(false); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "A — detalhe inacessível abertaId",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/minhas-participacoes/{{I038_abertaId}}",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenA}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Erro sem revelar existência ou propriedade', () => pm.expect(pm.response.json().codigo).to.eql('NAO_ENCONTRADO'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "A — detalhe inacessível alheiaId",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/minhas-participacoes/{{I038_alheiaId}}",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenA}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Erro sem revelar existência ou propriedade', () => pm.expect(pm.response.json().codigo).to.eql('NAO_ENCONTRADO'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "A — detalhe inacessível inexistenteId",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/minhas-participacoes/{{I038_inexistenteId}}",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenA}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Erro sem revelar existência ou propriedade', () => pm.expect(pm.response.json().codigo).to.eql('NAO_ENCONTRADO'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "A — paginação inválida numeroPagina=0",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/minhas-participacoes?numeroPagina=0",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenA}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "A — paginação inválida numeroPagina=-1",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/minhas-participacoes?numeroPagina=-1",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenA}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "A — paginação inválida tamanhoPagina=0",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/minhas-participacoes?tamanhoPagina=0",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenA}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "A — paginação inválida tamanhoPagina=101",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/minhas-participacoes?tamanhoPagina=101",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenA}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "A — paginação inválida numeroPagina=2147483647&tamanhoPagina=100",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/minhas-participacoes?numeroPagina=2147483647&tamanhoPagina=100",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenA}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "A — histórico reservado ao gestor",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/licitacoes/historico",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenA}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login LicitadorB Web",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/auth/sessoes",
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{I038_emailLicitadorB}}\",\n  \"palavraPasse\": \"{{I038_passwordLicitadorB}}\",\n  \"plataforma\": \"Web\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Sessão criada', () => {\n  const sessao = pm.response.json();\n  pm.expect(sessao.accessToken).to.be.a('string').and.not.empty;\n  pm.collectionVariables.set('I038_tokenB', sessao.accessToken);\n});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "B — seleção da sua proposta",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/minhas-participacoes/{{I038_outraSelecionadaId}}",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenB}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "function validarParticipacao(i) {\n  pm.expect(Object.keys(i).sort()).to.eql([\"algumaPropostaMinhaSelecionada\",\"artigoId\",\"dataEncerramento\",\"estado\",\"licitacaoId\",\"nomeArtigo\",\"prazoSubmissao\",\"quantidadePretendida\",\"unidade\"]);\n  pm.expect(i.estado).to.eql('Encerrado');\n  pm.expect(i.licitacaoId).to.be.a('string');\n  pm.expect(i.dataEncerramento).to.be.a('string');\n  pm.expect(i.algumaPropostaMinhaSelecionada).to.be.a('boolean');\n}\npm.test('Mesmo processo, resultado do utilizador autenticado', () => { const i = pm.response.json();\n  validarParticipacao(i); pm.expect(i.algumaPropostaMinhaSelecionada).to.eql(true); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "B — detalhe de participação de A proibido",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/minhas-participacoes/{{I038_semSelecaoId}}",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{I038_tokenB}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.info.requestName!=='Verificar API I038 e guardar total histórico anterior'&&pm.collectionVariables.get('I038_indisponivel')==='true'){console.warn(pm.collectionVariables.get('I038_estadoExecucao'));pm.execution.skipRequest();}"
             ]
           }
         }
