@@ -30,7 +30,8 @@ public sealed class HistoricoLicitacoesApiFactory : WebApplicationFactory<Progra
         builder.ConfigureHostConfiguration(config => config.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Jwt:Key"] = DockInApiFactory.ChaveTeste,
-            ["Jwt:Issuer"] = "TesteI038", ["Jwt:Audience"] = "TesteI038",
+            ["Jwt:Issuer"] = "TesteI038",
+            ["Jwt:Audience"] = "TesteI038",
             ["BootstrapAdmin:Enabled"] = "false",
             ["ConnectionStrings:DockIn"] = container.GetConnectionString()
         }));
@@ -104,7 +105,8 @@ public sealed class HistoricoLicitacoesApiFactory : WebApplicationFactory<Progra
         var client = CreateClient();
         using var login = await client.PostAsJsonAsync("/auth/sessoes", new LoginDTO
         {
-            Email = nome + "@i038.test", PalavraPasse = "SegredoTeste!2026",
+            Email = nome + "@i038.test",
+            PalavraPasse = "SegredoTeste!2026",
             Plataforma = nome.EndsWith("mobile", StringComparison.Ordinal) ? "Mobile" : "Web"
         });
         login.EnsureSuccessStatusCode();

@@ -144,7 +144,9 @@ public sealed class ParticipacoesHttpTests(HistoricoLicitacoesApiFactory factory
         using var client = await factory.ClienteAsync("licitador-web");
         var ids = new Dictionary<string, long>
         {
-            ["alheia"] = factory.AlheiaId, ["aberta"] = factory.AbertaId, ["inexistente"] = long.MaxValue
+            ["alheia"] = factory.AlheiaId,
+            ["aberta"] = factory.AbertaId,
+            ["inexistente"] = long.MaxValue
         };
         // Act
         using var resposta = await client.GetAsync($"/minhas-participacoes/{ids[cenario]}");
