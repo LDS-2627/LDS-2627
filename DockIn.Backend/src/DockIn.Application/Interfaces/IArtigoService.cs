@@ -1,0 +1,21 @@
+using DockIn.Application.Dtos;
+using DockIn.Application.Dtos.Artigos;
+
+namespace DockIn.Application.Interfaces;
+
+public interface IArtigoService
+{
+    Task<ArtigoDto> CriarAsync(CriarArtigoDto dto);
+
+    Task<ArtigoDto> ObterPorIdAsync(long id);
+
+    Task<Pagina<ArtigoDto>> ListarAsync(FiltroArtigosDto filtro);
+
+    Task<ArtigoDto> AtualizarAsync(long id, AtualizarArtigoDto dto);
+
+    Task<ArtigoDto> AlterarEstadoAsync(
+        long id,
+        AlterarEstadoArtigoDto dto);
+
+    Task<Pagina<UnidadeMedidaDto>> ListarUnidadesAsync();
+}

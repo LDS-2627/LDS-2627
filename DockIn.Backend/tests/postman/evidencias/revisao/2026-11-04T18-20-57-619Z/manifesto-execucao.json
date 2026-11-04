@@ -1,0 +1,93 @@
+{
+  "execution": "I049-2026-11-04T18-20-57-619Z",
+  "started": "2026-11-04T18:20:57.626Z",
+  "branch": "feature/I049-Produzir-a-collection-Postmand-da-API-do-backend",
+  "commit": "e9d291851d510fbb1b15ad0abc8750e113b16f1a",
+  "development": "842096fb1bb26abbb4b354a8d223a538adce18a8",
+  "releaseClaim": "m3-v01: correspondência formal por confirmar; não existe tag local",
+  "collectionSha256": "ea2a078fdd3bbc4d441f7edd8541b35b3aa33fd82259f21d71b28f630fa1aa59",
+  "environmentSha256": "83dfbaa7a0cbb8b779724bf00bc2dc26672a6865168a075934bb3b82bb111eb9",
+  "collectionName": "DockIn — Todas as coleções fornecidas — I049",
+  "expectedRequests": 491,
+  "newman": "6.2.3",
+  "baseUrl": "http://localhost:5000",
+  "finished": "2026-11-04T18:22:46.664Z",
+  "stats": {
+    "iterations": {
+      "total": 1,
+      "pending": 0,
+      "failed": 0
+    },
+    "items": {
+      "total": 491,
+      "pending": 0,
+      "failed": 0
+    },
+    "scripts": {
+      "total": 2194,
+      "pending": 0,
+      "failed": 0
+    },
+    "prerequests": {
+      "total": 491,
+      "pending": 0,
+      "failed": 0
+    },
+    "requests": {
+      "total": 491,
+      "pending": 0,
+      "failed": 0
+    },
+    "tests": {
+      "total": 491,
+      "pending": 0,
+      "failed": 0
+    },
+    "assertions": {
+      "total": 1068,
+      "pending": 0,
+      "failed": 0
+    },
+    "testScripts": {
+      "total": 576,
+      "pending": 0,
+      "failed": 0
+    },
+    "prerequestScripts": {
+      "total": 1618,
+      "pending": 0,
+      "failed": 0
+    }
+  },
+  "skippedAssertions": 0,
+  "completeCollectionPassed": true,
+  "error": null,
+  "failures": [],
+  "notice": "491 corresponde a pedidos, não ao número de asserções. Não comprova m3-v01 sem correspondência formal do commit. Credenciais e tokens foram ocultados no export.",
+  "deliveryFiles": {
+    "collection": "m3-collection-postman-v01.json",
+    "environment": "m3-environment-postman-v01.json",
+    "instructions": "README.md"
+  },
+  "D02": {
+    "officialEnvironmentFilename": true,
+    "credentialsAndVariableValuesPreserved": true
+  },
+  "D03": {
+    "mode": "Execução integrada desde a pasta 00",
+    "prerequisitesDocumented": true,
+    "isolatedUnpreparedFolderBlockedBeforeSending": true,
+    "preparedFolderAllowed": true,
+    "guardCheck": "Validado com contexto ausente e contexto preparado; regressão integral executada"
+  },
+  "evidenceFiles": [
+    {
+      "name": "newman-execucao.json",
+      "sha256": "ed694cf563c0b1f2924b5fd6a51893f388f76c9d394d443484f5303efd15c99f"
+    },
+    {
+      "name": "newman-execucao.html",
+      "sha256": "46d93cd72faa4c653690a4f5fde5a6535dc2239edb25c2cc18950ca7d801303a"
+    }
+  ]
+}

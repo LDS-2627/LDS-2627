@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <RunConfiguration>
+    <TreatNoTestsAsError>true</TreatNoTestsAsError>
+  </RunConfiguration>
+  <LoggerRunSettings>
+    <Loggers>
+      <Logger friendlyName="trx" enabled="true" />
+    </Loggers>
+  </LoggerRunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat Code Coverage">
+        <Configuration>
+          <Format>cobertura,opencover</Format>
+          <Include>[DockIn.Domain]*,[DockIn.Application]*,[DockIn.Infrastructure]*,[DockIn.Api]*</Include>
+          <Exclude>[*.UnitTests]*,[*.IntegrationTests]*</Exclude>
+          <ExcludeByFile>**/DockIn.Infrastructure/Persistence/Migrations/**/*.cs,**/obj/**/*.cs,**/*.g.cs,**/*.g.i.cs,**/*.generated.cs,**/DockIn.Api/Program.cs,**/DockIn.Infrastructure/DependencyInjection.cs,**/DockIn.Infrastructure/Persistence/ApplicationDbContext.cs</ExcludeByFile>
+          <ExcludeByAttribute>GeneratedCodeAttribute</ExcludeByAttribute>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>

@@ -1,93 +1,251 @@
-# LDS 2526
+# DockIn — Monorepositório
 
+Repositório de implementação do DockIn, organizado por componente. O backend inclui o catálogo de artigos da I023 e segue a arquitetura definida em m2.
 
+## Organização do repositório
 
-## Getting started
+| Diretório | Componente | Estado atual |
+|---|---|---|
+| `DockIn.Backend/` | Backend ASP.NET Core/.NET 10, solução e testes | Catálogo de artigos implementado, com limitações de integração descritas abaixo. |
+| `DockIn.Web/` | Frontend Angular | Previsto; diretório e projeto ainda não criados. |
+| `DockIn.Mobile/` | Aplicação Android/Kotlin | Previsto; diretório e projeto ainda não criados. |
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+O `.gitignore` da raiz abrange os três componentes. Cada componente terá a sua
+configuração de ferramentas; o `global.json` pertence ao backend.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+A opção por um único repositório deve ficar refletida na secção 10.1 do
+Regulamento Interno, cuja v02 ainda identifica repositórios separados. Este
+README descreve a organização técnica adotada e não substitui esse registo formal.
 
-## Add your files
+Este guia de implementação complementa o README cumulativo de submissão,
+conservado em `00-indice-e-submissao` na estrutura documental do projeto.
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+## Backend: projetos e dependências
 
+| Projeto | Responsabilidade | Referências diretas |
+|---|---|---|
+| DockIn.Domain | Entidades e regras de negócio | Nenhuma |
+| DockIn.Application | Casos de uso e contratos de persistência | Domain |
+| DockIn.Infrastructure | Persistência e serviços técnicos | Application, Domain |
+| DockIn.Api | Entrada HTTP e configuração da aplicação | Application, Infrastructure |
+
+Os projetos encontram-se em `DockIn.Backend/src/` e pertencem à solução
+`DockIn.Backend/DockIn.Backend.sln`. A pasta `tests/` fica ao lado de `src/`
+e contém os projetos xUnit preparados para as Issues de implementação.
+
+```text
+DockIn.Backend/
+├── DockIn.Backend.sln
+├── global.json
+├── src/
+│   ├── DockIn.Api/
+│   ├── DockIn.Application/
+│   ├── DockIn.Domain/
+│   └── DockIn.Infrastructure/
+└── tests/
+    ├── DockIn.Domain.UnitTests/
+    ├── DockIn.Application.UnitTests/
+    ├── DockIn.Infrastructure.IntegrationTests/
+    └── DockIn.Api.IntegrationTests/
 ```
-cd existing_repo
-git remote add origin https://gitlab.estg.ipp.pt/lds_8240128_8230153_8230256/LDS-2526.git
-git branch -M master
-git push -uf origin master
+
+A Api referencia Infrastructure para configurar as implementações através de
+injeção de dependências. Application utiliza os contratos que Infrastructure
+implementa. Domain permanece independente dos restantes projetos.
+
+## Backend: convenção de organização interna
+
+A documentação de arquitetura m2, secção 6, define as fronteiras e dependências
+dos quatro projetos e declara que não impõe uma estrutura de pastas ou classes
+além dessas fronteiras. A organização abaixo é uma convenção de implementação
+para orientar as Issues; não corresponde a uma estrutura já prescrita em m2.
+
+Criar subpastas quando existirem ficheiros para colocar nelas. O Executor de
+cada Issue organiza os ficheiros que implementa segundo esta convenção e os
+modelos de classes aplicáveis; o Revisor verifica a localização e as dependências.
+
+| Projeto | Subpastas, quando necessárias | Conteúdo |
+|---|---|---|
+| DockIn.Domain | `Entities/`, `Enums/`, `ValueObjects/`, `Exceptions/` | Entidades, estados, objetos de valor e exceções de negócio. |
+| DockIn.Application | `Abstractions/`, `Features/<Area>/` | Interfaces de persistência/serviços técnicos e casos de uso agrupados por área funcional, com os respetivos pedidos e resultados. |
+| DockIn.Infrastructure | `Persistence/`, `Services/` | Acesso a dados, configurações e implementações dos contratos técnicos definidos na Application. |
+| DockIn.Api | `Contracts/<Area>/`, `Middleware/`, `Controllers/` ou `Endpoints/` | Pedidos/respostas HTTP, middleware e operações expostas. Escolher a abordagem HTTP na implementação e mantê-la consistente. |
+| Projetos de testes | Subpastas por área funcional | Testes agrupados pelas regras e casos de uso que verificam. |
+
+Dentro das pastas que crescerem, agrupar por área funcional, como `Stock`,
+`Transferencias` ou `Licitacoes`, mantendo os nomes das classes definidos nos
+modelos técnicos. Os namespaces acompanham o projeto e a organização das pastas.
+
+### Localização dos objetos e serviços
+
+- Entidades de negócio pertencem a Domain. Evitar uma pasta genérica `Models/`
+  para misturar entidades, contratos HTTP e objetos de persistência.
+- Enums de negócio pertencem a Domain; enums específicos de transporte ou de
+  infraestrutura ficam na camada a que pertencem.
+- Pedidos e resultados de casos de uso pertencem à respetiva área em Application.
+  Se houver vários DTOs nessa área, podem ser agrupados numa subpasta `Dtos/`.
+- DTOs de pedidos e respostas HTTP pertencem a `Api/Contracts/<Area>/`. Não expor
+  diretamente entidades do domínio ou detalhes de persistência no contrato HTTP.
+- Interfaces de persistência e serviços técnicos utilizados pelos casos de uso
+  pertencem a Application/Abstractions; as implementações pertencem a Infrastructure.
+- Serviços que coordenam casos de uso pertencem à respetiva área de Application;
+  uma pasta chamada `Services` não altera a responsabilidade ou a camada do serviço.
+- Exceções de negócio pertencem a Domain quando fizerem parte do modelo aprovado.
+  Tratamento HTTP de exceções pertence a Api; detalhes de erros de persistência
+  pertencem a Infrastructure.
+
+A separação em pastas não cria novos projetos nem autoriza referências contrárias
+à arquitetura. Não acrescentar abstrações, DTOs, exceções ou serviços sem uma
+necessidade concreta da Issue e dos modelos aplicáveis.
+
+## Backend: compilar e executar
+
+Requer um SDK .NET 10 estável. O `DockIn.Backend/global.json` permite utilizar as versões
+atualizadas do SDK 10.0, incluindo novas feature bands.
+
+Entrar na pasta do backend antes de executar os comandos, para que a seleção
+do SDK respeite o global.json:
+
+```powershell
+cd DockIn.Backend
+dotnet restore DockIn.Backend.sln
+dotnet build DockIn.Backend.sln --no-restore
+dotnet run --project src/DockIn.Api --no-launch-profile --urls http://localhost:5040
 ```
 
-## Integrate with your tools
+A API expõe as operações do catálogo descritas abaixo. A raiz `/` não tem
+endpoint definido; HTTP 404 nessa rota não indica que o catálogo esteja indisponível.
 
-- [ ] [Set up project integrations](https://gitlab.estg.ipp.pt/lds_8240128_8230153_8230256/LDS-2526/-/settings/integrations)
+## Backend: catálogo de artigos — I023
 
-## Collaborate with your team
+| Método | Rota | Operação |
+|---|---|---|
+| GET | `/catalogo/artigos` | Listar artigos, com pesquisa, filtro de estado e paginação. |
+| GET | `/catalogo/artigos/{id}` | Consultar um artigo pelo identificador. |
+| POST | `/catalogo/artigos` | Criar um artigo, inicialmente ativo. |
+| PUT | `/catalogo/artigos/{id}` | Atualizar nome, descrição, unidade e nível mínimo de stock, sujeito às limitações abaixo. |
+| PUT | `/catalogo/artigos/{id}/estado` | Ativar ou desativar um artigo sem o eliminar. |
+| GET | `/catalogo/unidades` | Consultar unidades e respetiva precisão. |
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+A listagem aceita `numeroPagina` (mínimo 1), `tamanhoPagina` (1 a 100),
+`pesquisa` e `ativo`. Os valores por omissão são página 1 e tamanho 30.
 
-## Test and Deploy
+Exemplo de corpo JSON para criar um artigo:
 
-Use the built-in continuous integration in GitLab.
+```json
+{
+  "nome": "Parafuso",
+  "descricao": "Parafuso de aço",
+  "unidade": "Unidade",
+  "nivelMinimoStock": "10"
+}
+```
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+O nível mínimo é enviado como texto decimal, com ponto como separador quando
+necessário (por exemplo, `"1.500"`). As unidades aceites são `Unidade`, `Caixa`,
+`Quilograma` e `Litro`, com essa capitalização. Unidade/Caixa admitem valores
+inteiros; Quilograma/Litro admitem até três casas decimais. O mínimo deve ser
+maior ou igual a zero e inferior a 10^15, sem arredondamento ou conversão de unidades.
 
-***
+Para desativar um artigo, enviar `{"ativo": false}` para
+`PUT /catalogo/artigos/{id}/estado`; para reativar, enviar `{"ativo": true}`.
+A desativação altera o estado e conserva o registo.
 
-# Editing this README
+### Limitações e dependências de integração
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+- **D01 — consulta de referências:** conforme o acordo da equipa comunicado pelo
+  executor, a implementação desta consulta fica fora das correções a realizar
+  nesta entrega da I023 e será tratada na integração das dependências. As entidades
+  `Lote` e `ArtigoLicitacao` e os respetivos mapeamentos ainda não estão presentes
+  nesta branch. `ArtigoRepository.TemReferenciasAsync` continua por implementar:
+  uma atualização que altere a unidade chama esse método e lança
+  `NotImplementedException`. Assim, a alteração de unidade ainda não está
+  operacional nesta versão. A regra de impedir alterações quando existem
+  referências mantém-se; esta dependência não é apresentada como defeito resolvido.
+- **D03 — unidade e mínimo:** o fluxo atual ainda aplica `AlterarUnidade` antes de
+  `DefinirMinimo`. Depois de integrada a consulta de referências, esta ordem pode
+  rejeitar uma atualização válida ao validar o mínimo antigo na nova unidade.
+- **D04 — estado na edição:** o DTO de atualização ainda contém `Ativo`, mas o
+  serviço ignora esse campo. Utilizar a rota `/estado` para alterar o estado.
+- A tradução das exceções de negócio para respostas HTTP e as condições de
+  autorização devem ser verificadas na integração da API; a existência de
+  validações no serviço não comprova, por si só, os códigos HTTP esperados.
 
-## Suggestions for a good README
+A coleção de pedidos e as instruções de utilização encontram-se em
+[`tests/postman/artigo/`](DockIn.Backend/tests/postman/artigo/README.md).
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+## Backend: testes
 
-## Name
-Choose a self-explaining name for your project.
+| Projeto | Finalidade | Referência direta |
+|---|---|---|
+| DockIn.Domain.UnitTests | Regras e invariantes sem I/O | Domain |
+| DockIn.Application.UnitTests | Casos de uso com dependências substituídas | Application |
+| DockIn.Infrastructure.IntegrationTests | Persistência e transações | Infrastructure |
+| DockIn.Api.IntegrationTests | Contratos HTTP e integração da API | Api |
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+Os quatro projetos usam xUnit, Microsoft.NET.Test.Sdk e coverlet.collector.
+Domain concede acesso aos seus tipos e membros internal exclusivamente a
+DockIn.Domain.UnitTests através de InternalsVisibleTo. Isto permite testar
+construtores ou fábricas internal quando implementados, sem os tornar públicos.
+Membros private continuam privados; as regras e invariantes continuam aplicáveis.
+O projeto da Api inclui Microsoft.AspNetCore.Mvc.Testing e a classe
+DockInApiFactory, que inicia a aplicação no ambiente Testing.
+Existem testes do domínio, serviço, repositório e controller do catálogo.
+Os testes de persistência de `ArtigoRepository` usam PostgreSQL 18 através de
+Testcontainers e requerem Docker disponível. Os testes com dependências
+substituídas não comprovam a integração da consulta de referências do D01.
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+Este README identifica os testes existentes e os comandos para os executar;
+não declara uma execução bem-sucedida. Registar resultados, cobertura e commit
+testado nas evidências da entrega. Uma execução sem testes descobertos não
+demonstra qualidade das funcionalidades.
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Na pasta `DockIn.Backend/`:
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+```powershell
+dotnet test DockIn.Backend.sln
+dotnet test tests/DockIn.Domain.UnitTests
+dotnet test tests/DockIn.Application.UnitTests
+dotnet test tests/DockIn.Infrastructure.IntegrationTests
+dotnet test tests/DockIn.Api.IntegrationTests
+```
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+A cobertura pode ser recolhida com
+`dotnet test DockIn.Backend.sln --collect:"XPlat Code Coverage"`.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+## Backend: configuração local
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+O appsettings.json versionado contém apenas configuração não sensível.
+Fornecer segredos e parâmetros específicos do ambiente através de variáveis
+de ambiente ou User Secrets quando configurados na Issue correspondente.
+A configuração atual regista o contexto em `Program.cs` e em
+`DependencyInjection.cs`, utilizando, respetivamente, `ConnectionStrings__DockIn`
+e `ConnectionStrings__DefaultConnection`. Até à harmonização destes registos,
+configurar ambas para a mesma base PostgreSQL acessível. Não colocar credenciais
+reais nos ficheiros versionados. Em Development, a aplicação chama
+`EnsureCreatedAsync`; isso não integra automaticamente entidades ausentes do
+modelo nem substitui a gestão do esquema completo.
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+O .gitignore exclui resultados de compilação, caches de editores, relatórios
+gerados, ficheiros .env, configuração local, certificados privados e dados
+locais de PostgreSQL. Ficheiros .env.example podem ser versionados desde
+que contenham apenas valores fictícios.
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+## Fluxo de trabalho
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+As branches permanentes são master e development. As branches de trabalho
+seguem <tipo>/<numero-issue>-<descricao-curta>, com feature ou bugfix.
+A integração passa por Merge Request e pelo fluxo de revisão, auditoria,
+autorização e aceitação definido nos regulamentos.
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+## Backend: tratamento de erros e observabilidade — I041
 
-## License
-For open source projects, say how it is licensed.
+O backend utiliza `ExcecoesMiddleware` para converter exceções conhecidas em respostas HTTP adequadas, no formato `Problema`, com `codigo`, `mensagem`, `traceId` e, quando aplicável, `erros`. Os principais estados são 400 para pedidos inválidos, 401/403 para autenticação e autorização, 404 para recursos inexistentes, 409 para conflitos, 422 para validações semânticas e 500/503 para falhas internas ou indisponibilidade. As respostas 500/503 apresentam mensagens genéricas.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+`LoggingPedidosMiddleware` regista método, caminho, estado HTTP e duração. O `TraceId` permite relacionar os logs com as respostas de erro. A configuração está em `ConfiguracaoErros`: os logs são emitidos em JSON com instante UTC e a saída de consola fica desativada no ambiente `Testing`. Os níveis de logging são configuráveis pela secção `Logging:LogLevel`, com possibilidade de substituição por ambiente. Não devem ser incluídos tokens, palavras-passe ou outros segredos nas mensagens e exceções registadas.
+
+Os testes `LogTests` destinam-se a verificar a proteção da resposta de erro 500 e os registos de observabilidade. Para os executar, dentro de `DockIn.Backend`:
+
+```powershell
+dotnet test tests/DockIn.Api.IntegrationTests --filter "FullyQualifiedName~LogTests"
+```
