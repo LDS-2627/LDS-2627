@@ -3,8 +3,8 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using DockIn.Domain.Models;
-using Moq;
 using FluentAssertions;
+using Moq;
 
 namespace DockIn.Api.IntegrationTests;
 

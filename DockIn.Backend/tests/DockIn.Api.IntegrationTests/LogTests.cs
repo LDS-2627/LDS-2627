@@ -1,8 +1,8 @@
 using System.Text.Json;
 using DockIn.Api.Middleware;
+using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
-using FluentAssertions;
 
 namespace DockIn.Api.IntegrationTests;
 

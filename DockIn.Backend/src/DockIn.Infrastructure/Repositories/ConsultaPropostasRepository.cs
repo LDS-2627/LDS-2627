@@ -1,6 +1,6 @@
+using DockIn.Application.Dtos;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Models;
-using DockIn.Application.Dtos;
 using DockIn.Domain.Models;
 using DockIn.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;

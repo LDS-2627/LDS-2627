@@ -5,9 +5,9 @@ using DockIn.Application.Service;
 using DockIn.Domain.Enums;
 using DockIn.Domain.Exceptions;
 using DockIn.Domain.Models;
+using FluentAssertions;
 using Moq;
 using Xunit;
-using FluentAssertions;
 
 namespace DockIn.Application.UnitTests.Services;
 

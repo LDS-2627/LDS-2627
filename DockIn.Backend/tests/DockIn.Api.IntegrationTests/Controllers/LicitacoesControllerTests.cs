@@ -10,13 +10,13 @@ using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Domain.Enums;
 using DockIn.Domain.Exceptions;
+using FluentAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
 using Xunit;
-using FluentAssertions;
 
 namespace DockIn.Api.IntegrationTests.Controllers;
 

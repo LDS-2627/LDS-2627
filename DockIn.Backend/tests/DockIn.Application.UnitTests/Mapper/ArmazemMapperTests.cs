@@ -1,8 +1,8 @@
 using DockIn.Application.Dtos.Armazem;
 using DockIn.Application.Mappers;
 using DockIn.Domain.Models;
-using Xunit;
 using FluentAssertions;
+using Xunit;
 
 namespace DockIn.Application.UnitTests.Mapper;
 

@@ -3,8 +3,8 @@ using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Service;
 using DockIn.Domain.Models;
-using Moq;
 using FluentAssertions;
+using Moq;
 
 namespace DockIn.Application.UnitTests.Services;
 

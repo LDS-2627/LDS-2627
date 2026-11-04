@@ -1,9 +1,8 @@
 using DockIn.Domain.Exceptions;
 namespace Domain.Tests;
 
-using FluentAssertions;
-
 using DockIn.Domain.Models;
+using FluentAssertions;
 using Xunit;
 
 public class LocalizacaoTests

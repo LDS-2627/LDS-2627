@@ -50,10 +50,10 @@ public sealed class LicitacaoRepository : ILicitacaoRepository
             .Take(tamanhoPagina);
 
         var resultados = await (from licitacao in pagina
-                join artigo in _context.Artigos.AsNoTracking()
-                    on licitacao.ArtigoId equals artigo.Id
-                orderby licitacao.Id
-                select new { Licitacao = licitacao, artigo.Nome, artigo.Unidade })
+                                join artigo in _context.Artigos.AsNoTracking()
+                                    on licitacao.ArtigoId equals artigo.Id
+                                orderby licitacao.Id
+                                select new { Licitacao = licitacao, artigo.Nome, artigo.Unidade })
             .ToListAsync();
 
         return new Pagina<LicitacaoPublica>(
@@ -67,10 +67,10 @@ public sealed class LicitacaoRepository : ILicitacaoRepository
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(id);
 
         var resultado = await (from licitacao in _context.Licitacoes.AsNoTracking()
-                join artigo in _context.Artigos.AsNoTracking()
-                    on licitacao.ArtigoId equals artigo.Id
-                where licitacao.Id == id && licitacao.Estado == EstadoLicitacao.Aberto
-                select new { Licitacao = licitacao, artigo.Nome, artigo.Unidade })
+                               join artigo in _context.Artigos.AsNoTracking()
+                                   on licitacao.ArtigoId equals artigo.Id
+                               where licitacao.Id == id && licitacao.Estado == EstadoLicitacao.Aberto
+                               select new { Licitacao = licitacao, artigo.Nome, artigo.Unidade })
             .SingleOrDefaultAsync();
 
         return resultado?.Licitacao.ParaPublica(resultado.Nome, resultado.Unidade);

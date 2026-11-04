@@ -3,10 +3,10 @@ using DockIn.Domain.Exceptions;
 using DockIn.Domain.Models;
 using DockIn.Infrastructure.IntegrationTests.Fixtures;
 using DockIn.Infrastructure.Repositories;
+using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Xunit;
-using FluentAssertions;
 
 namespace DockIn.Infrastructure.IntegrationTests.Repositories;
 

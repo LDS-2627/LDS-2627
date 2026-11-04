@@ -5,8 +5,8 @@ using DockIn.Domain.Models;
 using DockIn.Infrastructure.IntegrationTests.Fixtures;
 using DockIn.Infrastructure.Persistence;
 using DockIn.Infrastructure.Repositories;
-using Microsoft.EntityFrameworkCore;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 
 namespace DockIn.Infrastructure.IntegrationTests.Repositories;
 

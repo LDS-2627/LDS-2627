@@ -3,9 +3,9 @@ using DockIn.Domain.Enums;
 using DockIn.Domain.Models;
 using DockIn.Infrastructure.IntegrationTests.Fixtures;
 using DockIn.Infrastructure.Repositories;
+using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
-using FluentAssertions;
 
 namespace DockIn.Infrastructure.IntegrationTests.Repositories;
 

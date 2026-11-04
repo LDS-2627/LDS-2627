@@ -1,7 +1,7 @@
+using DockIn.Application.Dtos;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Models;
-using DockIn.Application.Dtos;
 
 namespace DockIn.Application.Service;
 

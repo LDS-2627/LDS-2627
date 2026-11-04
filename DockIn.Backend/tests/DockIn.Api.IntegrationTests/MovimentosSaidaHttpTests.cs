@@ -5,8 +5,8 @@ using System.Text.Json;
 using DockIn.Application.DTOs;
 using DockIn.Application.Exceptions;
 using DockIn.Domain.Enums;
-using Moq;
 using FluentAssertions;
+using Moq;
 
 namespace DockIn.Api.IntegrationTests;
 

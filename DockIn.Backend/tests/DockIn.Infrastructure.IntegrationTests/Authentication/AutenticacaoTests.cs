@@ -7,10 +7,10 @@ using DockIn.Application.Interfaces.Auth;
 using DockIn.Domain.Entidades;
 using DockIn.Domain.Enums;
 using DockIn.Infrastructure.Authentication;
+using FluentAssertions;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
-using FluentAssertions;
 
 namespace DockIn.Infrastructure.IntegrationTests.Authentication;
 

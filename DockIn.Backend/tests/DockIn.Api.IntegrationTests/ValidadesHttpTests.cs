@@ -5,12 +5,12 @@ using DockIn.Application.Dtos.Alertas;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Models;
 using DockIn.Application.Models.Consultas;
+using FluentAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
-using FluentAssertions;
 
 namespace DockIn.Api.IntegrationTests;
 

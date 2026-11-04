@@ -2,8 +2,8 @@ using System.Globalization;
 using DockIn.Domain.Enums;
 using DockIn.Domain.Exceptions;
 using DockIn.Domain.Models;
-using Xunit;
 using FluentAssertions;
+using Xunit;
 
 namespace DockIn.Domain.UnitTests.Models;
 

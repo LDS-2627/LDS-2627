@@ -1,5 +1,5 @@
-using DockIn.Application.Dtos.Licitacoes;
 using DockIn.Application.Dtos;
+using DockIn.Application.Dtos.Licitacoes;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Mappers;
 using DockIn.Application.Models;

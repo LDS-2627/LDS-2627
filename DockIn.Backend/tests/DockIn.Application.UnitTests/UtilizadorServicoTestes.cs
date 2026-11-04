@@ -5,8 +5,8 @@ using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Servicos;
 using DockIn.Domain.Entidades;
 using DockIn.Domain.Enums;
-using Moq;
 using FluentAssertions;
+using Moq;
 
 namespace DockIn.Application.UnitTests;
 

@@ -5,8 +5,8 @@ using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Models;
 using DockIn.Application.Models.Consultas;
 using DockIn.Application.Service;
-using Moq;
 using FluentAssertions;
+using Moq;
 
 namespace DockIn.Application.UnitTests;
 

@@ -1,6 +1,6 @@
 using DockIn.Domain.Models;
-using Xunit;
 using FluentAssertions;
+using Xunit;
 
 namespace DockIn.Domain.UnitTests.Models;
 

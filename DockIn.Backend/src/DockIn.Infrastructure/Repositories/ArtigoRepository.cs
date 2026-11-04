@@ -1,5 +1,5 @@
-using DockIn.Application.Interfaces;
 using DockIn.Application.Exceptions;
+using DockIn.Application.Interfaces;
 using DockIn.Domain.Enums;
 using DockIn.Domain.Models;
 using DockIn.Infrastructure.Persistence;

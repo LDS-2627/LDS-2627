@@ -1,5 +1,5 @@
-using DockIn.Application.Models;
 using DockIn.Application.Dtos;
+using DockIn.Application.Models;
 
 namespace DockIn.Application.Interfaces;
 

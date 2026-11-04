@@ -4,9 +4,9 @@ using System.Net.Http.Json;
 using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Artigos;
 using DockIn.Application.Interfaces;
+using FluentAssertions;
 using Moq;
 using Xunit;
-using FluentAssertions;
 
 namespace DockIn.Api.IntegrationTests.Controllers;
 
