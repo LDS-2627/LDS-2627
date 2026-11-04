@@ -1,4 +1,6 @@
 using DockIn.Application.Interfaces;
+using DockIn.Application.Dtos;
+using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Models;
 using DockIn.Application.Service;
@@ -14,6 +16,57 @@ public sealed class ConsultaPropostasTests
     private readonly Mock<IAutorizacao> _autorizacao = new(MockBehavior.Strict);
     private static readonly PropostaResultado Propria = new(101, 42, 9, 100m, 5,
         new DateTimeOffset(2026, 11, 1, 12, 0, 0, TimeSpan.Zero), false);
+
+    [Fact, Trait("TestCase", "TC-UT-LIC-3803")]
+    public async Task ConsultarParticipacoesAsync_ComLicitador_UsaIdentidadeDaSessaoEPaginacao()
+    {
+        // Arrange
+        var pagina = new Pagina<ParticipacaoLicitacaoResultado>([], 2, 10, 0);
+        _autorizacao.Setup(a => a.ExigirLicitador()).Returns(9);
+        _repository.Setup(r => r.ObterParticipacoesAsync(9, 2, 10)).ReturnsAsync(pagina);
+        var service = new ConsultaPropostas(_repository.Object, _autorizacao.Object);
+        // Act
+        var resultado = await service.ConsultarParticipacoesAsync(2, 10);
+        // Assert
+        resultado.Should().BeSameAs(pagina);
+        _autorizacao.Verify(a => a.ExigirLicitador(), Times.Once);
+        _repository.Verify(r => r.ObterParticipacoesAsync(9, 2, 10), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact, Trait("TestCase", "TC-UT-LIC-3804")]
+    public async Task ConsultarParticipacoesAsync_ComAutorizacaoRecusada_NaoConsultaRepository()
+    {
+        // Arrange
+        _autorizacao.Setup(a => a.ExigirLicitador()).Throws(new AcessoNegadoException("Acesso recusado."));
+        var service = new ConsultaPropostas(_repository.Object, _autorizacao.Object);
+        // Act
+        Func<Task> act = () => service.ConsultarParticipacoesAsync();
+        // Assert
+        await act.Should().ThrowAsync<AcessoNegadoException>();
+        _autorizacao.Verify(a => a.ExigirLicitador(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Theory, Trait("TestCase", "TC-UT-LIC-3805")]
+    [InlineData(0, 30)]
+    [InlineData(-1, 30)]
+    [InlineData(1, 0)]
+    [InlineData(1, -1)]
+    [InlineData(1, 101)]
+    [InlineData(int.MaxValue, 100)]
+    public async Task ConsultarParticipacoesAsync_ComPaginacaoInvalida_NaoConsultaRepository(int numero, int tamanho)
+    {
+        // Arrange
+        _autorizacao.Setup(a => a.ExigirLicitador()).Returns(9);
+        var service = new ConsultaPropostas(_repository.Object, _autorizacao.Object);
+        // Act
+        Func<Task> act = () => service.ConsultarParticipacoesAsync(numero, tamanho);
+        // Assert
+        await act.Should().ThrowAsync<ArgumentException>();
+        _autorizacao.Verify(a => a.ExigirLicitador(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
 
     [Fact, Trait("TestCase", "TC-UT-LIC-3801")]
     public async Task ConsultarParticipacaoAsync_ComId_UsaIdentidadeDaSessao()

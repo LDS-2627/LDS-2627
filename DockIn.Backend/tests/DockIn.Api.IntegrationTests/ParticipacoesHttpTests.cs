@@ -9,6 +9,90 @@ namespace DockIn.Api.IntegrationTests;
 public sealed class ParticipacoesHttpTests(HistoricoLicitacoesApiFactory factory)
     : IClassFixture<HistoricoLicitacoesApiFactory>
 {
+    [Theory, Trait("TestCase", "TC-IT-LIC-3804")]
+    [InlineData("/minhas-participacoes")]
+    [InlineData("/minhas-participacoes/1")]
+    public async Task Participacoes_SemSessao_Devolve401(string rota)
+    {
+        // Arrange
+        using var client = factory.CreateClient();
+        // Act
+        using var resposta = await client.GetAsync(rota);
+        // Assert
+        resposta.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Theory, Trait("TestCase", "TC-IT-LIC-3805")]
+    [InlineData("gestor-web", "/minhas-participacoes")]
+    [InlineData("administrador-web", "/minhas-participacoes")]
+    [InlineData("operador-mobile", "/minhas-participacoes")]
+    [InlineData("gestor-mobile", "/minhas-participacoes")]
+    [InlineData("gestor-web", "/minhas-participacoes/1")]
+    public async Task Participacoes_ComPerfilOuPlataformaSemPermissao_Devolve403(string conta, string rota)
+    {
+        // Arrange
+        using var client = await factory.ClienteAsync(conta);
+        // Act
+        using var resposta = await client.GetAsync(rota);
+        // Assert
+        resposta.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Theory, Trait("TestCase", "TC-IT-LIC-3806")]
+    [InlineData("numeroPagina=0")]
+    [InlineData("numeroPagina=-1")]
+    [InlineData("tamanhoPagina=0")]
+    [InlineData("tamanhoPagina=-1")]
+    [InlineData("tamanhoPagina=101")]
+    [InlineData("numeroPagina=2147483647&tamanhoPagina=100")]
+    public async Task Participacoes_ComPaginacaoInvalida_Devolve400(string query)
+    {
+        // Arrange
+        using var client = await factory.ClienteAsync("licitador-web");
+        // Act
+        using var resposta = await client.GetAsync("/minhas-participacoes?" + query);
+        // Assert
+        resposta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Theory, Trait("TestCase", "TC-IT-LIC-3807")]
+    [InlineData(1, 1, 1)]
+    [InlineData(2, 1, 1)]
+    [InlineData(4, 1, 0)]
+    [InlineData(1, 100, 3)]
+    public async Task Participacoes_ComPaginacaoValida_PreservaTotalEOrdem(int numero, int tamanho, int quantidade)
+    {
+        // Arrange
+        using var client = await factory.ClienteAsync("licitador-web");
+        var esperados = new[] { factory.OutraSelecionadaId, factory.SemSelecaoId, factory.SelecionadaId }
+            .Skip((numero - 1) * tamanho).Take(tamanho).Select(id => id.ToString()).ToArray();
+        // Act
+        using var resposta = await client.GetAsync($"/minhas-participacoes?numeroPagina={numero}&tamanhoPagina={tamanho}");
+        // Assert
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var json = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        json.RootElement.GetProperty("total").GetString().Should().Be("3");
+        json.RootElement.GetProperty("numeroPagina").GetInt32().Should().Be(numero);
+        json.RootElement.GetProperty("tamanhoPagina").GetInt32().Should().Be(tamanho);
+        var itens = json.RootElement.GetProperty("itens").EnumerateArray().ToArray();
+        itens.Should().HaveCount(quantidade);
+        itens.Select(i => i.GetProperty("licitacaoId").GetString()).Should().Equal(esperados);
+    }
+
+    [Fact, Trait("TestCase", "TC-IT-LIC-3808")]
+    public async Task Participacoes_ComContaSemParticipacoes_DevolvePaginaVazia()
+    {
+        // Arrange
+        using var client = await factory.ClienteAsync("sem-participacoes-web");
+        // Act
+        using var resposta = await client.GetAsync("/minhas-participacoes");
+        // Assert
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var json = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        json.RootElement.GetProperty("total").GetString().Should().Be("0");
+        json.RootElement.GetProperty("itens").GetArrayLength().Should().Be(0);
+    }
+
     [Fact, Trait("TestCase", "TC-IT-LIC-3801")]
     public async Task Participacoes_ComLicitador_DevolveApenasEncerradasPropriasSemDadosInternos()
     {
