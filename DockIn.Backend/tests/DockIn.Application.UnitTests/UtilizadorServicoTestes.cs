@@ -142,7 +142,7 @@ public class UtilizadorServicoTestes
 
         _repo.Setup(r => r.ObterUserId(1)).ReturnsAsync(user);
 
-        var dto = await Sut().AlterarPerfil(1, Perfil.GestorStock);
+        var dto = await Sut().AlterarPerfil(1, "GestorStock");
 
         dto.Perfil.Should().Be(Perfil.GestorStock);
         dto.Ativo.Should().BeTrue();

@@ -41,10 +41,9 @@ public class UtilizadoresController(IUtilizadorServico servico)
         return Ok(await servico.AlterarEstado(id, dto.Ativo!.Value));
     }
 
-    // Extensão da API v01 para satisfazer a alteração de perfil da I020.
     [HttpPut("{id}/perfil")]
     public async Task<ActionResult<UtilizadorRespostaDTO>> AlterarPerfil(long id, AlterarPerfilDTO dto)
     {
-        return Ok(await servico.AlterarPerfil(id, dto.Perfil!.Value));
+        return Ok(await servico.AlterarPerfil(id, dto.Perfil));
     }
 }

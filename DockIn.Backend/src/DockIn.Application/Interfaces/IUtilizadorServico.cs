@@ -1,5 +1,4 @@
 using DockIn.Application.DTOs;
-using DockIn.Domain.Enums;
 
 namespace DockIn.Application.Interfaces;
 
@@ -10,7 +9,7 @@ public interface IUtilizadorServico
     Task<UtilizadorRespostaDTO> EditarUtilizador(
         long id, EditarUtilizadorDTO dto);
 
-    Task<UtilizadorRespostaDTO> AlterarPerfil(long id, Perfil perfil);
+    Task<UtilizadorRespostaDTO> AlterarPerfil(long id, string? perfil);
 
     Task<UtilizadorRespostaDTO> AlterarEstado(long id, bool ativo);
 

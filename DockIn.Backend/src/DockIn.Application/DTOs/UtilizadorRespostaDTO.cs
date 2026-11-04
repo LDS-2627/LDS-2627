@@ -29,7 +29,7 @@ public class AlterarEstadoDTO
 
 public class AlterarPerfilDTO
 {
-    [Required] public Perfil? Perfil { get; set; }
+    [Required] public string? Perfil { get; set; }
 }
 
 public class UtilizadorRespostaDTO
