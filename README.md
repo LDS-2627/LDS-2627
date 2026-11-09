@@ -8,7 +8,7 @@ Repositório de implementação do DockIn, organizado por componente. O backend 
 |---|---|---|
 | `DockIn.Backend/` | Backend ASP.NET Core/.NET 10, solução e testes | Catálogo de artigos implementado, com limitações de integração descritas abaixo. |
 | `DockIn.Web/` | Frontend Angular | Previsto; diretório e projeto ainda não criados. |
-| `DockIn.Mobile/` | Aplicação Android/Kotlin | Previsto; diretório e projeto ainda não criados. |
+| `DockIn.Mobile/` | Aplicação Android/Kotlin | Base estrutural e configuração Gradle da I057 criadas; sem implementação funcional. |
 
 O `.gitignore` da raiz abrange os três componentes. Cada componente terá a sua
 configuração de ferramentas; o `global.json` pertence ao backend.
@@ -230,6 +230,130 @@ O .gitignore exclui resultados de compilação, caches de editores, relatórios
 gerados, ficheiros .env, configuração local, certificados privados e dados
 locais de PostgreSQL. Ficheiros .env.example podem ser versionados desde
 que contenham apenas valores fictícios.
+
+## Mobile: estrutura base Android — I057
+
+O projeto `DockIn.Mobile` contém apenas o módulo de aplicação Android `:app`,
+configurado com Kotlin DSL e preparado para Jetpack Compose. O namespace e o
+`applicationId` são `pt.ipp.estg.dockin`. Ainda não existem classes Kotlin/Java,
+Activities, ecrãs, ViewModels, implementações de repositories, DTOs, navegação
+ou lógica funcional. O `AndroidManifest.xml` contém apenas uma aplicação vazia,
+sem Activity ou permissões de funcionalidades.
+
+```text
+DockIn.Mobile/
+├── .gitattributes
+├── app/
+│   ├── build.gradle.kts
+│   └── src/main/
+│       ├── AndroidManifest.xml
+│       ├── java/pt/ipp/estg/dockin/
+│       │   ├── app/di/
+│       │   ├── core/
+│       │   │   ├── config/
+│       │   │   ├── network/
+│       │   │   ├── connectivity/
+│       │   │   └── session/
+│       │   ├── domain/
+│       │   │   ├── model/
+│       │   │   └── repository/
+│       │   ├── data/
+│       │   │   ├── remote/
+│       │   │   │   ├── api/
+│       │   │   │   ├── dto/
+│       │   │   │   └── mapper/
+│       │   │   └── repository/
+│       │   └── ui/
+│       │       ├── navigation/
+│       │       ├── components/
+│       │       ├── theme/
+│       │       └── features/
+│       │           ├── operador/
+│       │           └── gestorstock/
+│       └── res/
+│           ├── drawable/
+│           ├── mipmap/
+│           └── values/
+├── gradle/
+│   ├── libs.versions.toml
+│   └── wrapper/
+│       ├── gradle-wrapper.jar
+│       └── gradle-wrapper.properties
+├── build.gradle.kts
+├── settings.gradle.kts
+├── gradle.properties
+├── gradlew
+└── gradlew.bat
+```
+
+As 19 pastas vazias contêm `.gitkeep` para serem conservadas no Git. As
+implementações e as dependências das funcionalidades serão acrescentadas nas
+respetivas Issues.
+
+### Versões e dependências
+
+A seleção respeita a indicação de Kotlin 2.0 do Regulamento Interno v04,
+aprovado em 04/11/2026, secção 11.2. As versões dos plugins, bibliotecas e
+parâmetros de compatibilidade estão centralizadas em
+[`gradle/libs.versions.toml`](DockIn.Mobile/gradle/libs.versions.toml).
+
+| Configuração | Versão ou valor |
+|---|---|
+| Kotlin e plugin do compilador Compose | 2.0.21 |
+| Android Gradle Plugin | 8.5.2 |
+| Gradle Wrapper | 8.7 |
+| Compatibilidade Java/Kotlin JVM | 17 |
+| compileSdk / minSdk / targetSdk | 34 / 24 / 34 |
+| AndroidX Core KTX | 1.13.1 |
+| Activity Compose | 1.9.3 |
+| Compose BOM | 2024.09.03 |
+
+As dependências diretas limitam-se a Core KTX, Activity Compose, Compose UI e
+Material 3, com as versões Compose coordenadas pelo BOM. O Wrapper foi gerado
+pela tarefa oficial do Gradle, inclui o JAR real e verifica o SHA-256 da
+distribuição. O `gradlew` tem modo executável `100755` e finais de linha LF.
+
+### Preparação local e validação
+
+Selecionar um JDK 17 através de `JAVA_HOME` ou da configuração de Gradle JDK do
+Android Studio. Instalar Android SDK Platform 34 e SDK Build Tools 34.0.0 através
+do SDK Manager. Indicar a localização do SDK através de `ANDROID_HOME` ou do
+`local.properties` gerado pelo Android Studio. Este ficheiro é configuração
+local e está excluído do Git, tal como as caches e os resultados de compilação.
+Não versionar caminhos absolutos da máquina nem credenciais.
+
+Na raiz do repositório, em PowerShell:
+
+```powershell
+cd DockIn.Mobile
+.\gradlew.bat --version
+.\gradlew.bat projects :app:tasks --all --no-daemon --console=plain
+.\gradlew.bat :app:dependencies --configuration debugRuntimeClasspath --no-daemon --console=plain
+.\gradlew.bat :app:checkDebugAarMetadata '-Pandroid.builder.sdkDownload=false' --offline --no-daemon --console=plain
+```
+
+Em Linux/macOS, usar `./gradlew` em vez de `.\gradlew.bat`. A última verificação
+desativa a instalação automática de componentes do SDK e usa as dependências
+já presentes na cache.
+
+Na validação da base I057, realizada em 09/11/2026:
+
+- O Wrapper executou Gradle 8.7 com um JDK 17.0.21 temporário; o ambiente tinha
+  apenas JDK 25 antes dessa preparação.
+- `projects :app:tasks --all` terminou com sucesso, reconhecendo `DockIn.Mobile`
+  e o módulo `:app`, incluindo as tarefas Android/Kotlin.
+- `:app:dependencies --configuration debugRuntimeClasspath` terminou com sucesso,
+  sem dependências por resolver. Uma tarefa temporária de validação, fora dos
+  ficheiros versionados, confirmou também a resolução de 55 artefactos de runtime.
+- `:app:checkDebugAarMetadata` ficou bloqueado por não encontrar `android-34`.
+  O SDK local tinha Platform 37 e Build Tools 36.0.0. Foi também emitido um aviso
+  sobre versões diferentes do XML do SDK (v4/v3). Não foram instalados componentes
+  Android durante esta verificação.
+- O acesso aos repositórios e à distribuição oficial funcionou fora da sandbox;
+  a primeira geração do Wrapper tinha sido bloqueada pelo acesso à rede na sandbox.
+
+Estes resultados validam a configuração e a resolução das dependências da base.
+Não foi validada uma compilação Android completa nem uma aplicação funcional.
 
 ## Fluxo de trabalho
 
