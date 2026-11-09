@@ -7,7 +7,7 @@ import {
 } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
-import { Config } from './core/config';
+import { Config } from './services/config';
 
 export const appConfig: ApplicationConfig = {
   providers: [

@@ -65,14 +65,25 @@ A URL base da API está em `public/config.json`, lido no arranque da aplicação
 
 ```text
 src/app/
-├── core/
-│   ├── config.ts       # lê config.json (apiBaseUrl)
-│   └── api-client.ts   # cliente HTTP único para a API
-├── shared/             # componentes reutilizáveis
-└── features/           # uma pasta por área funcional (lazy loading)
+├── core/          # guards (e interceptors)
+│   └── perfil-guard.ts       # só deixa entrar nas rotas do perfil
+├── services/
+│   ├── config.ts             # lê config.json (apiBaseUrl)
+│   ├── api-client.ts         # cliente HTTP único; converte falhas em ErroApi
+│   └── auth.ts               # utilizador autenticado (preenchido pelo login, outra issue)
+├── models/
+│   ├── perfil.ts, utilizador.ts
+│   ├── erro-api.ts           # formato único de erro (Problema da API)
+│   └── tipos-api.ts          # Id, Quantidade, Instante (string), Pagina<T>, Problema
+├── shared/mensagem-erro/     # apresenta um ErroApi
+├── layout/shell/             # barra de navegação e menu por perfil
+└── features/                 # página inicial de cada perfil (lazy loading)
 ```
 
-## Convenções
+## Convenções para as próximas funcionalidades
 
-- Pedidos à API sempre pelo `ApiClient`, com caminhos relativos (ex.: `this.api.get<ArtigoDto[]>('/catalogo/artigos')`). Nunca construir a URL completa nem usar `HttpClient` diretamente.
-- Uma nova área acrescenta a sua pasta em `features/` e a rota em `app.routes.ts`.
+- Pedidos à API sempre pelo `ApiClient`, com caminhos relativos (ex.: `this.api.get<Pagina<ArtigoDto>>('/catalogo/artigos')`). Nunca construir a URL completa nem usar `HttpClient` diretamente.
+- IDs, versões e quantidades são `string` (`Id`, `Quantidade`). Não converter para `number`: os IDs são de 64 bits.
+- Os erros chegam como `ErroApi`; mostrar com `<app-mensagem-erro [erro]="erro()" />`.
+- Uma nova área acrescenta a rota em `app.routes.ts` (com `perfilGuard` e `data.perfis`) e a entrada de menu em `layout/shell/shell.ts`, só nos perfis autorizados.
+- Esconder opções no frontend não substitui a autorização: o backend valida sempre o perfil e a plataforma.

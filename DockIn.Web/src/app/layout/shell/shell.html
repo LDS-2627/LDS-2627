@@ -1,0 +1,23 @@
+<nav class="navbar navbar-expand navbar-dark bg-dark">
+  <div class="container-fluid">
+    <span class="navbar-brand fw-semibold">DockIn</span>
+
+    <ul class="navbar-nav me-auto">
+      @for (item of menu(); track item.rota) {
+        <li class="nav-item">
+          <a class="nav-link" [routerLink]="item.rota" routerLinkActive="active">{{ item.rotulo }}</a>
+        </li>
+      }
+    </ul>
+
+    @if (utilizador(); as u) {
+      <span class="navbar-text me-3">
+        {{ u.nome }} <span class="badge text-bg-secondary ms-1">{{ nomePerfil() }}</span>
+      </span>
+    }
+  </div>
+</nav>
+
+<main class="container py-4">
+  <router-outlet />
+</main>
