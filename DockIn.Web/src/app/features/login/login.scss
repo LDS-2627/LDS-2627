@@ -1,0 +1,113 @@
+// Medidas tiradas do ecrã W-ACC-01 do protótipo (quadro Web de 1440×900).
+$cinza-fundo: #f1f1f1;
+$cinza-borda: #c4c4c4;
+$texto: #222;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  color: $texto;
+}
+
+.barra-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  padding: 0 30px;
+  background: $cinza-fundo;
+  border: 1px solid $cinza-borda;
+}
+
+.marca {
+  font-size: 1.25rem;
+}
+
+.contexto {
+  margin-right: 200px;
+}
+
+.corpo {
+  display: flex;
+  flex: 1;
+}
+
+.menu-lateral {
+  width: 228px;
+  flex-shrink: 0;
+  background: $cinza-fundo;
+  border: 1px solid $cinza-borda;
+  border-top: 0;
+}
+
+.conteudo {
+  flex: 1;
+  padding: 32px 40px;
+}
+
+.titulo {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 400;
+}
+
+.painel {
+  max-width: 436px;
+  margin: 56px 0 0 228px;
+}
+
+.subtitulo {
+  margin-bottom: 24px;
+  font-size: 1.35rem;
+  font-weight: 400;
+}
+
+.campo {
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin-bottom: 18px;
+  padding: 0 10px;
+  color: $texto;
+  background: #fff;
+  border: 1px solid $cinza-borda;
+
+  &::placeholder {
+    color: $texto;
+  }
+}
+
+.botao-entrar {
+  width: 169px;
+  height: 38px;
+  margin-top: 6px;
+  padding: 0 10px;
+  color: $texto;
+  text-align: left;
+  background: $cinza-fundo;
+  border: 1px solid $texto;
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+.nota {
+  margin-top: 28px;
+}
+
+// Em ecrãs estreitos o menu lateral desaparece e o painel ocupa a largura toda.
+@media (max-width: 991px) {
+  .menu-lateral {
+    display: none;
+  }
+
+  .contexto {
+    margin-right: 0;
+  }
+
+  .painel {
+    margin-left: 0;
+  }
+}
