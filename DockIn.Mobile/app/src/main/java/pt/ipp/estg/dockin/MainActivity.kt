@@ -4,11 +4,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
-import pt.ipp.estg.dockin.ui.navigation.HomeScreen
+import pt.ipp.estg.dockin.ui.navigation.DockInApp
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { HomeScreen() } }
+        setContent { MaterialTheme { DockInApp() } }
     }
 }
