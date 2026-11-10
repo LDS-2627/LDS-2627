@@ -1,0 +1,14 @@
+<!-- Ecrã W-GS-01 — Existências — Consulta (protótipo de baixa fidelidade m2 v01, secção 3.3). -->
+<h2 class="mb-4">Existências — Consulta</h2>
+
+<form class="row g-2 mb-4" (ngSubmit)="consultar()" novalidate>
+    <div class="col-md-8">
+        <label class="visually-hidden" for="pesquisa">Pesquisar artigo / lote / localização</label>
+        <input id="pesquisa" name="pesquisa" type="search" class="form-control"
+            placeholder="Pesquisar artigo / lote / localização" [(ngModel)]="pesquisa" />
+    </div>
+
+    <div class="col-md-auto">
+        <button id="consultar" type="submit" class="btn btn-primary">Consultar</button>
+    </div>
+</form>
