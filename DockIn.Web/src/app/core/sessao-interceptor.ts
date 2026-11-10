@@ -9,6 +9,7 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { from, lastValueFrom } from 'rxjs';
 import { AuthService } from '../services/auth';
+import { ROTA_LOGIN } from './rota-inicial';
 
 // Passa por todos os pedidos HTTP: acrescenta o token da sessão e, se a API
 // responder 401 (token expirado ou revogado), termina a sessão local e volta ao login.
@@ -41,7 +42,7 @@ async function enviarComSessao(
   } catch (erro) {
     if (erro instanceof HttpErrorResponse && erro.status === 401) {
       auth.terminarSessaoLocal('revogada');
-      await router.navigateByUrl('/login');
+      await router.navigateByUrl(ROTA_LOGIN);
     }
 
     // O erro continua a chegar a quem fez o pedido, para mostrar a mensagem.
