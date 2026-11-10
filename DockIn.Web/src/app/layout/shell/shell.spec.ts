@@ -1,0 +1,80 @@
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { Utilizador } from '../../models/utilizador';
+import { AuthService } from '../../services/auth';
+import { ShellComponent } from './shell';
+
+const GESTOR: Utilizador = {
+  id: '7',
+  nome: 'Gestor',
+  email: 'gestor@dockin.local',
+  perfil: 'GestorStock',
+  ativo: true,
+};
+
+describe('ShellComponent', () => {
+  const utilizador = signal<Utilizador | null>(null);
+  let auth: {
+    utilizador: typeof utilizador;
+    autenticado: () => boolean;
+    terminarSessao: ReturnType<typeof vi.fn>;
+  };
+  let navegar: ReturnType<typeof vi.spyOn>;
+  let fixture: ComponentFixture<ShellComponent>;
+  let pagina: HTMLElement;
+
+  beforeEach(async () => {
+    utilizador.set(GESTOR);
+    auth = {
+      utilizador,
+      autenticado: () => utilizador() !== null,
+      terminarSessao: vi.fn().mockResolvedValue(undefined),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [ShellComponent],
+      providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
+    }).compileComponents();
+
+    navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+    fixture = TestBed.createComponent(ShellComponent);
+    pagina = fixture.nativeElement as HTMLElement;
+    await fixture.whenStable();
+  });
+
+  function botao(): HTMLButtonElement | null {
+    return pagina.querySelector<HTMLButtonElement>('#terminar-sessao');
+  }
+
+  it('com sessão mostra o nome, o perfil e o botão de terminar sessão', () => {
+    expect(pagina.textContent).toContain('Gestor de Stock');
+    expect(botao()).not.toBeNull();
+    expect(navegar).not.toHaveBeenCalled();
+  });
+
+  it('o botão pede ao AuthService para terminar a sessão', async () => {
+    botao()!.click();
+    await fixture.whenStable();
+
+    expect(auth.terminarSessao).toHaveBeenCalledTimes(1);
+  });
+
+  it('continua a funcionar se o pedido de fim de sessão falhar', async () => {
+    auth.terminarSessao.mockRejectedValue(new Error('Sem ligação'));
+
+    botao()!.click();
+    await fixture.whenStable();
+
+    expect(auth.terminarSessao).toHaveBeenCalledTimes(1);
+  });
+
+  it('quando a sessão acaba esconde o botão e abre o login', async () => {
+    utilizador.set(null);
+    await fixture.whenStable();
+
+    expect(botao()).toBeNull();
+    expect(navegar).toHaveBeenCalledWith('/login');
+  });
+});
