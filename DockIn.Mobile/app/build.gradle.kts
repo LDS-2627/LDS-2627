@@ -16,7 +16,7 @@ android {
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1
         versionName = "1.0"
-        resValue("string", "api_base_url", providers.gradleProperty("dockinApiUrl").orElse("http://10.0.2.2:5040/").get())
+        resValue("string", "api_base_url", providers.gradleProperty("dockinApiUrl").orElse("http://10.0.2.2:5088/").get())
     }
 
     compileOptions {
@@ -41,4 +41,6 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
 }

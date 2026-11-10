@@ -110,7 +110,7 @@ do SDK respeite o global.json:
 cd DockIn.Backend
 dotnet restore DockIn.Backend.sln
 dotnet build DockIn.Backend.sln --no-restore
-dotnet run --project src/DockIn.Api --no-launch-profile --urls http://localhost:5040
+dotnet run --project src/DockIn.Api --no-launch-profile --urls http://0.0.0.0:5088
 ```
 
 A API expõe as operações do catálogo descritas abaixo. A raiz `/` não tem
@@ -235,11 +235,11 @@ que contenham apenas valores fictícios.
 
 O projeto `DockIn.Mobile` contém o módulo Android `:app`, configurado com Kotlin
 DSL e Jetpack Compose. O namespace e o `applicationId` são `pt.ipp.estg.dockin`.
-A `MainActivity` oferece uma demonstração de navegação separada para Operador e
-Gestor de Stock. O cliente HTTP comum aceita um token opcional, lê as mensagens
-e códigos de erro da API e apresenta uma indicação quando falta ligação. A
-autenticação real e a associação do perfil à sessão pertencem à I058; a seleção
-de perfil atual é apenas para demonstrar a navegação da I057.
+A `MainActivity` inicia o `HomeScreen` em Compose, com navegação demonstrativa
+para Operador e Gestor de Stock. O cliente HTTP comum usa Retrofit, aceita um
+token opcional, lê as mensagens e códigos de erro da API e apresenta uma
+indicação quando falta ligação. A autenticação real e a associação do perfil à
+sessão pertencem à I058; a seleção atual demonstra a navegação da I057.
 
 ```text
 DockIn.Mobile/
@@ -253,7 +253,7 @@ DockIn.Mobile/
 │       │   ├── app/di/
 │       │   ├── core/
 │       │   │   ├── config/
-│       │   │   ├── network/ApiClient.kt
+│       │   │   ├── network/ApiClient.kt, DockInApi.kt
 │       │   │   ├── connectivity/
 │       │   │   └── session/
 │       │   ├── domain/
@@ -266,7 +266,7 @@ DockIn.Mobile/
 │       │   │   │   └── mapper/
 │       │   │   └── repository/
 │       │   └── ui/
-│       │       ├── navigation/
+│       │       ├── navigation/HomeScreen.kt
 │       │       ├── components/
 │       │       ├── theme/
 │       │       └── features/
@@ -308,11 +308,13 @@ parâmetros de compatibilidade estão centralizadas em
 | AndroidX Core KTX | 1.13.1 |
 | Activity Compose | 1.9.3 |
 | Compose BOM | 2024.09.03 |
+| Retrofit e converter Gson | 2.11.0 |
 
-As dependências diretas limitam-se a Core KTX, Activity Compose, Compose UI e
-Material 3, com as versões Compose coordenadas pelo BOM. O Wrapper foi gerado
-pela tarefa oficial do Gradle, inclui o JAR real e verifica o SHA-256 da
-distribuição. O `gradlew` tem modo executável `100755` e finais de linha LF.
+As dependências diretas incluem Core KTX, Activity Compose, Compose UI,
+Material 3, Retrofit e converter Gson. As versões Compose são coordenadas pelo
+BOM. O Wrapper foi gerado pela tarefa oficial do Gradle, inclui o JAR real e
+verifica o SHA-256 da distribuição. O `gradlew` tem modo executável `100755` e
+finais de linha LF.
 
 ### Preparação local e validação
 
@@ -334,11 +336,11 @@ cd DockIn.Mobile
 .\gradlew.bat :app:assembleDebug --no-daemon --console=plain
 ```
 
-Para alterar a URL da API sem editar o código, adicionar
-`dockinApiUrl=http://10.0.2.2:5040/` ao `gradle.properties` pessoal do utilizador
-Gradle, ou passar
-`-PdockinApiUrl=http://10.0.2.2:5040/` ao Gradle. O valor por omissão usa
-`10.0.2.2`, que no emulador Android aponta para o computador anfitrião. Num
+Por omissão, a app usa `http://10.0.2.2:5088/`, alinhado com a porta do
+backend. Para alterar a URL sem editar o código, definir `dockinApiUrl` no
+`gradle.properties` pessoal do utilizador ou passar
+`-PdockinApiUrl=http://ENDERECO:PORTA/` ao Gradle. O endereço
+`10.0.2.2` aponta do emulador Android para o computador anfitrião. Num
 dispositivo físico, usar o endereço de rede do computador e garantir que a API
 está acessível nessa rede. Em Android Studio, abrir `DockIn.Mobile`, escolher um
 emulador ou dispositivo e executar o módulo `app`. Para testar erros da API,
