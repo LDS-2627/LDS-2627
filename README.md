@@ -233,12 +233,13 @@ que contenham apenas valores fictícios.
 
 ## Mobile: estrutura base Android — I057
 
-O projeto `DockIn.Mobile` contém apenas o módulo de aplicação Android `:app`,
-configurado com Kotlin DSL e preparado para Jetpack Compose. O namespace e o
-`applicationId` são `pt.ipp.estg.dockin`. Ainda não existem classes Kotlin/Java,
-Activities, ecrãs, ViewModels, implementações de repositories, DTOs, navegação
-ou lógica funcional. O `AndroidManifest.xml` contém apenas uma aplicação vazia,
-sem Activity ou permissões de funcionalidades.
+O projeto `DockIn.Mobile` contém o módulo Android `:app`, configurado com Kotlin
+DSL e Jetpack Compose. O namespace e o `applicationId` são `pt.ipp.estg.dockin`.
+A `MainActivity` oferece uma demonstração de navegação separada para Operador e
+Gestor de Stock. O cliente HTTP comum aceita um token opcional, lê as mensagens
+e códigos de erro da API e apresenta uma indicação quando falta ligação. A
+autenticação real e a associação do perfil à sessão pertencem à I058; a seleção
+de perfil atual é apenas para demonstrar a navegação da I057.
 
 ```text
 DockIn.Mobile/
@@ -248,10 +249,11 @@ DockIn.Mobile/
 │   └── src/main/
 │       ├── AndroidManifest.xml
 │       ├── java/pt/ipp/estg/dockin/
+│       │   ├── MainActivity.kt
 │       │   ├── app/di/
 │       │   ├── core/
 │       │   │   ├── config/
-│       │   │   ├── network/
+│       │   │   ├── network/ApiClient.kt
 │       │   │   ├── connectivity/
 │       │   │   └── session/
 │       │   ├── domain/
@@ -286,9 +288,8 @@ DockIn.Mobile/
 └── gradlew.bat
 ```
 
-As 19 pastas vazias contêm `.gitkeep` para serem conservadas no Git. As
-implementações e as dependências das funcionalidades serão acrescentadas nas
-respetivas Issues.
+As pastas ainda vazias contêm `.gitkeep` para serem conservadas no Git. As
+funcionalidades específicas serão acrescentadas nas respetivas Issues.
 
 ### Versões e dependências
 
@@ -330,13 +331,27 @@ cd DockIn.Mobile
 .\gradlew.bat projects :app:tasks --all --no-daemon --console=plain
 .\gradlew.bat :app:dependencies --configuration debugRuntimeClasspath --no-daemon --console=plain
 .\gradlew.bat :app:checkDebugAarMetadata '-Pandroid.builder.sdkDownload=false' --offline --no-daemon --console=plain
+.\gradlew.bat :app:assembleDebug --no-daemon --console=plain
 ```
+
+Para alterar a URL da API sem editar o código, adicionar
+`dockinApiUrl=http://10.0.2.2:5040/` ao `gradle.properties` pessoal do utilizador
+Gradle, ou passar
+`-PdockinApiUrl=http://10.0.2.2:5040/` ao Gradle. O valor por omissão usa
+`10.0.2.2`, que no emulador Android aponta para o computador anfitrião. Num
+dispositivo físico, usar o endereço de rede do computador e garantir que a API
+está acessível nessa rede. Em Android Studio, abrir `DockIn.Mobile`, escolher um
+emulador ou dispositivo e executar o módulo `app`. Para testar erros da API,
+selecionar um perfil e tocar em «Verificar comunicação com a API»; o pedido a
+`/auth/me` sem sessão devolve uma resposta de erro. Para testar a falta de
+ligação, desligar a rede do emulador/dispositivo e repetir o pedido. A aplicação
+deve continuar aberta e apresentar a mensagem.
 
 Em Linux/macOS, usar `./gradlew` em vez de `.\gradlew.bat`. A última verificação
 desativa a instalação automática de componentes do SDK e usa as dependências
 já presentes na cache.
 
-Na validação da base I057, realizada em 09/11/2026:
+Na validação inicial da base I057, realizada em 09/11/2026:
 
 - O Wrapper executou Gradle 8.7 com um JDK 17.0.21 temporário; o ambiente tinha
   apenas JDK 25 antes dessa preparação.
@@ -352,8 +367,27 @@ Na validação da base I057, realizada em 09/11/2026:
 - O acesso aos repositórios e à distribuição oficial funcionou fora da sandbox;
   a primeira geração do Wrapper tinha sido bloqueada pelo acesso à rede na sandbox.
 
-Estes resultados validam a configuração e a resolução das dependências da base.
-Não foi validada uma compilação Android completa nem uma aplicação funcional.
+Numa validação posterior em 09/11/2026, com Android SDK Platform 34 disponível,
+`.\gradlew.bat :app:assembleDebug --no-daemon --console=plain` terminou com
+`BUILD SUCCESSFUL`. A tarefa `:app:checkDebugAarMetadata` também passou. Esta
+compilação confirma a geração do APK da base estrutural; não demonstra que a
+aplicação arranque num emulador ou dispositivo, nem os restantes critérios da I057.
+
+Em 09/11/2026, o backend local foi iniciado na porta 5088 com as chaves do `.env`
+existente e com `BootstrapAdmin__Enabled=false` apenas para esta verificação,
+porque o PostgreSQL configurado na porta 5433 não estava disponível. O pedido
+`GET /auth/me` devolveu HTTP 401 com JSON contendo
+`codigo=NAO_AUTENTICADO` e a mensagem
+`Sessão ausente, inválida, expirada ou revogada.`. O cliente mobile está preparado
+para mostrar esses dois campos. A resposta foi verificada diretamente por HTTP;
+não houve execução da app contra o backend num emulador ou dispositivo.
+
+Conforme o backlog `m4-backlog-projeto-v09 (1).xlsx`, a demonstração em emulador
+ou dispositivo e as respetivas capturas dos cenários de navegação, erro da API e
+falta de ligação ainda precisam de ser registadas. A compilação da implementação
+foi validada em 09/11/2026 com `:app:assembleDebug` (`BUILD SUCCESSFUL`), mas a
+execução em dispositivo não foi validada neste ambiente. Revisão, auditoria e
+aceitação seguem a DoD do grupo.
 
 ## Fluxo de trabalho
 
