@@ -7,8 +7,13 @@ import pt.ipp.estg.dockin.model.Perfil
 
 class AreasDoPerfilTest {
     @Test
-    fun `o Operador ve a consulta de stock e os movimentos`() {
-        assertEquals(listOf(InternalRoutes.Stock, InternalRoutes.Movements), Perfil.Operador.areas)
+    fun `TC-UT-MOB-ACC-024 o Operador ve apenas a consulta de stock`() {
+        // Arrange
+        val esperado = listOf(InternalRoutes.Stock)
+        // Act
+        val areas = Perfil.Operador.areas
+        // Assert
+        assertEquals(esperado, areas)
         assertEquals("Operador", Perfil.Operador.label)
     }
 
