@@ -1,53 +1,34 @@
 package pt.ipp.estg.dockin.ui.navigation
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import pt.ipp.estg.dockin.app.di.Dependencias
+import pt.ipp.estg.dockin.domain.model.Perfil
+import pt.ipp.estg.dockin.ui.features.acesso.AcessoScreen
+import pt.ipp.estg.dockin.ui.features.acesso.AcessoViewModel
 import pt.ipp.estg.dockin.ui.navigation.components.DockInNavigationDrawer
 
+// Sem sessão mostra o ecrã de acesso; com sessão abre a área do perfil autenticado.
 @Composable
 fun DockInApp() {
-    var profile by remember { mutableStateOf<DemoProfile?>(null) }
+    val acesso: AcessoViewModel = viewModel { AcessoViewModel(Dependencias.sessaoRepository) }
+    val sessao by acesso.sessao.collectAsState()
 
-    val selectedProfile = profile
-    if (selectedProfile == null) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text("DockIn", style = MaterialTheme.typography.headlineLarge)
-            Spacer(Modifier.height(16.dp))
-            Text("Demonstração da navegação por perfil. A autenticação será integrada na I058.")
-            Spacer(Modifier.height(16.dp))
-            DemoProfile.entries.forEach { option ->
-                Button(
-                    onClick = { profile = option },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text("Entrar como ${option.label}")
-                }
-            }
-        }
+    val atual = sessao
+    if (atual == null) {
+        AcessoScreen(acesso)
     } else {
-        key(selectedProfile) {
+        val profile = when (atual.utilizador.perfil) {
+            Perfil.Operador -> DemoProfile.Operator
+            Perfil.GestorStock -> DemoProfile.StockManager
+        }
+        key(profile) {
             DockInNavigationDrawer(
-                profile = selectedProfile,
-                onChangeProfile = { profile = null },
+                profile = profile,
+                onChangeProfile = acesso::terminarSessao,
             )
         }
     }

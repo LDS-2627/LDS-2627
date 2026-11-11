@@ -1,49 +1,15 @@
 package pt.ipp.estg.dockin.data.repository
 
 import kotlinx.coroutines.test.runTest
-import okhttp3.MediaType
-import okhttp3.ResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.fail
 import org.junit.Test
-import pt.ipp.estg.dockin.core.network.DockInApi
-import pt.ipp.estg.dockin.data.remote.dto.PedidoSessao
-import pt.ipp.estg.dockin.data.remote.dto.RespostaSessao
+import pt.ipp.estg.dockin.core.network.ApiFalsa
+import pt.ipp.estg.dockin.core.network.OPERADOR
+import pt.ipp.estg.dockin.core.network.respostaDeErro
 import pt.ipp.estg.dockin.domain.model.ErroApi
-import pt.ipp.estg.dockin.domain.model.Perfil
-import pt.ipp.estg.dockin.domain.model.Utilizador
-import retrofit2.Response
 import java.io.IOException
-
-private val OPERADOR = Utilizador("7", "Operador de Teste", "operador@dockin.local", Perfil.Operador, true)
-
-// API a fingir: devolve o que cada teste definir e regista o que recebeu.
-private class ApiFalsa : DockInApi {
-    var respostaLogin: () -> Response<RespostaSessao> = {
-        Response.success(RespostaSessao("token-123", "Bearer", "2026-11-11T15:30:00Z", OPERADOR))
-    }
-    var respostaLogout: () -> Response<Unit> = { Response.success(Unit) }
-
-    var pedidoRecebido: PedidoSessao? = null
-    var autorizacaoRecebida: String? = null
-
-    override suspend fun obterSessao(): Response<Unit> = Response.success(Unit)
-
-    override suspend fun iniciarSessao(pedido: PedidoSessao): Response<RespostaSessao> {
-        pedidoRecebido = pedido
-        return respostaLogin()
-    }
-
-    override suspend fun terminarSessao(autorizacao: String): Response<Unit> {
-        autorizacaoRecebida = autorizacao
-        return respostaLogout()
-    }
-}
-
-private fun <T> erro(status: Int, corpo: String): Response<T> {
-    return Response.error(status, ResponseBody.create(MediaType.parse("application/json"), corpo))
-}
 
 class SessaoRepositoryTest {
     private val api = ApiFalsa()
@@ -81,7 +47,7 @@ class SessaoRepositoryTest {
     @Test
     fun `credenciais invalidas lancam ErroApi e nao criam sessao`() = runTest {
         api.respostaLogin = {
-            erro(401, """{"codigo":"NAO_AUTENTICADO","mensagem":"Credenciais inválidas."}""")
+            respostaDeErro(401, """{"codigo":"NAO_AUTENTICADO","mensagem":"Credenciais inválidas."}""")
         }
 
         val erro = erroAoAutenticar()
@@ -94,7 +60,7 @@ class SessaoRepositoryTest {
     @Test
     fun `perfil sem acesso ao Mobile lanca ErroApi 403`() = runTest {
         api.respostaLogin = {
-            erro(403, """{"codigo":"ACESSO_NEGADO","mensagem":"Perfil sem acesso à plataforma indicada."}""")
+            respostaDeErro(403, """{"codigo":"ACESSO_NEGADO","mensagem":"Perfil sem acesso à plataforma indicada."}""")
         }
 
         val erro = erroAoAutenticar()
