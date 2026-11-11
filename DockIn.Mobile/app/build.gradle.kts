@@ -16,7 +16,7 @@ android {
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1
         versionName = "1.0"
-        resValue("string", "api_base_url", providers.gradleProperty("dockinApiUrl").orElse("http://10.0.2.2:5088/").get())
+        resValue("string", "api_base_url", providers.gradleProperty("dockinApiUrl").orElse("http://10.0.2.2:5000/").get())
     }
 
     compileOptions {
