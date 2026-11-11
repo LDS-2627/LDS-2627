@@ -14,7 +14,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import pt.ipp.estg.dockin.ui.navigation.InternalRoutes
 import pt.ipp.estg.dockin.ui.features.gestorstock.pesquisa.components.BarraPesquisa
 import pt.ipp.estg.dockin.ui.features.gestorstock.pesquisa.components.CabecalhoPesquisa
-import pt.ipp.estg.dockin.ui.features.gestorstock.pesquisa.components.CartaoStock
+import pt.ipp.estg.dockin.ui.components.CartaoStock
 import pt.ipp.estg.dockin.ui.features.gestorstock.pesquisa.components.EstadoPesquisa
 import pt.ipp.estg.dockin.ui.features.gestorstock.pesquisa.components.ResumoPesquisa
 

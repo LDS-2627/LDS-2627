@@ -1,4 +1,4 @@
-package pt.ipp.estg.dockin.ui.features.gestorstock.pesquisa.components
+package pt.ipp.estg.dockin.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,6 +12,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import pt.ipp.estg.dockin.data.repository.StockItem
 
+/**
+ * Cartão com os dados de um item de stock: artigo, lote, localização, quantidade e validade,
+ * com avisos de stock baixo e de validade próxima.
+ *
+ * Fica em ui/components porque é reutilizado por vários ecrãs (Consulta de stock e
+ * Início do Operador), para os itens terem o mesmo aspeto em toda a aplicação.
+ *
+ * @param showMinimum mostra também o nível mínimo do artigo.
+ */
 @Composable
 fun CartaoStock(item: StockItem, showMinimum: Boolean = false) {
     ElevatedCard(Modifier.fillMaxWidth()) {
