@@ -16,7 +16,8 @@ android {
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1
         versionName = "1.0"
-        resValue("string", "api_base_url", providers.gradleProperty("dockinApiUrl").orElse("http://10.0.2.2:5088/").get())
+        val apiUrl = providers.gradleProperty("dockinApiUrl").orElse("http://localhost:5000/").get()
+        buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
     }
 
     compileOptions {
@@ -26,8 +27,18 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
+
+// Liga o localhost:5000 do emulador ou do telemóvel (USB) à API do computador antes de cada
+// build, para ninguém ter de correr "adb reverse" à mão. Sem dispositivo ligado não falha.
+val adbReverse by tasks.registering(Exec::class) {
+    val adb = androidComponents.sdkComponents.adb
+    doFirst { commandLine(adb.get().asFile.absolutePath, "reverse", "tcp:5000", "tcp:5000") }
+    isIgnoreExitValue = true
+}
+tasks.named("preBuild") { dependsOn(adbReverse) }
 
 kotlin {
     compilerOptions {

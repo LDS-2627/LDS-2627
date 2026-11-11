@@ -1,17 +1,11 @@
 package pt.ipp.estg.dockin.core.network
 
-import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.GET
-import retrofit2.http.Header
-import retrofit2.http.Headers
-import retrofit2.http.Url
 
-internal interface DockInApi {
-    @Headers("Accept: application/json")
-    @GET
-    suspend fun get(
-        @Url path: String,
-        @Header("Authorization") authorization: String? = null,
-    ): Response<ResponseBody>
+// Um método por endpoint da API (contrato I015); o Gson converte o corpo para o tipo indicado.
+interface DockInApi {
+    // Só verifica a comunicação com a API: sem sessão responde 401, o que já prova que está acessível.
+    @GET("auth/me")
+    suspend fun obterSessao(): Response<Unit>
 }
