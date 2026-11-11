@@ -1,6 +1,6 @@
 @if (erro(); as e) {
 
-<div class="alert alert-danger" role="alert">
+<div class="alert alert-danger" role="alert" data-testid="mensagem-erro">
     <div>{{ e.message }}</div>
 
     @if (detalhes().length > 0) {

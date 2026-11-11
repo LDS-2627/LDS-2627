@@ -28,9 +28,25 @@ export const routes: Routes = [
         path: 'gestor',
         canActivate: [perfilGuard],
         data: { perfis: ['GestorStock'] },
-        title: 'DockIn — Gestor de Stock',
-        loadComponent: () =>
-          import('./features/gestor/inicio-gestor/inicio-gestor').then((m) => m.InicioGestor),
+        children: [
+          {
+            path: '',
+            title: 'DockIn — Gestor de Stock',
+            loadComponent: () =>
+              import('./features/gestor/inicio-gestor/inicio-gestor').then((m) => m.InicioGestor),
+          },
+          {
+            path: 'existencias',
+            title: 'Existências',
+            loadComponent: () =>
+              import('./features/gestor/existencias/existencias').then((m) => m.Existencias),
+          },
+          {
+            path: 'artigos',
+            title: 'Pesquisa Artigos',
+            loadComponent: () => import('./features/gestor/artigos/artigos').then((m) => m.Artigos),
+          },
+        ],
       },
       {
         path: 'licitador',

@@ -2,16 +2,17 @@ package pt.ipp.estg.dockin.core.network
 
 import okhttp3.MediaType
 import okhttp3.ResponseBody
-import pt.ipp.estg.dockin.data.remote.dto.PedidoSessao
-import pt.ipp.estg.dockin.data.remote.dto.RespostaSessao
-import pt.ipp.estg.dockin.domain.model.Perfil
-import pt.ipp.estg.dockin.domain.model.Utilizador
+import pt.ipp.estg.dockin.data.remote.retrofit.AuthApi
+import pt.ipp.estg.dockin.data.remote.dto.acesso.PedidoSessao
+import pt.ipp.estg.dockin.data.remote.dto.acesso.RespostaSessao
+import pt.ipp.estg.dockin.model.Perfil
+import pt.ipp.estg.dockin.model.Utilizador
 import retrofit2.Response
 
 val OPERADOR = Utilizador("7", "Operador de Teste", "operador@dockin.local", Perfil.Operador, true)
 
 // API a fingir, partilhada pelos testes: devolve o que cada teste definir e regista o que recebeu.
-class ApiFalsa : DockInApi {
+class ApiFalsa : AuthApi {
     var respostaLogin: () -> Response<RespostaSessao> = {
         Response.success(RespostaSessao("token-123", "Bearer", "2026-11-11T15:30:00Z", OPERADOR))
     }

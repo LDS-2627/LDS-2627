@@ -5,8 +5,10 @@ import com.google.gson.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import pt.ipp.estg.dockin.domain.model.Perfil
-import pt.ipp.estg.dockin.domain.model.Utilizador
+import pt.ipp.estg.dockin.data.remote.dto.acesso.PedidoSessao
+import pt.ipp.estg.dockin.data.remote.dto.acesso.RespostaSessao
+import pt.ipp.estg.dockin.model.Perfil
+import pt.ipp.estg.dockin.model.Utilizador
 
 // Confirma que os nomes dos campos coincidem com o JSON do contrato da API.
 class SessaoDtoTest {

@@ -15,7 +15,7 @@
       <h2 class="subtitulo">Iniciar sessão</h2>
 
       @if (aviso(); as texto) {
-        <div id="aviso-sessao" class="alert alert-info" role="status">{{ texto }}</div>
+        <div id="aviso-sessao" data-testid="login-aviso-sessao" class="alert alert-info" role="status">{{ texto }}</div>
       }
 
       <app-mensagem-erro [erro]="erro()" />
@@ -23,7 +23,7 @@
       <form #formulario="ngForm" (ngSubmit)="entrar()" novalidate>
         <label class="visually-hidden" for="email">Identificação</label>
         <input
-          id="email"
+          id="email" data-testid="login-email"
           name="email"
           type="email"
           class="campo"
@@ -35,7 +35,7 @@
 
         <label class="visually-hidden" for="palavra-passe">Palavra-passe</label>
         <input
-          id="palavra-passe"
+          id="palavra-passe" data-testid="login-palavra-passe"
           name="palavraPasse"
           type="password"
           class="campo"
@@ -46,7 +46,7 @@
         />
 
         <button
-          id="entrar"
+          id="entrar" data-testid="login-entrar"
           type="submit"
           class="botao-entrar"
           [disabled]="formulario.invalid || aEnviar()"

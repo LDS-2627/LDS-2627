@@ -3,7 +3,7 @@ package pt.ipp.estg.dockin.data.remote.mapper
 import com.google.gson.Gson
 import com.google.gson.JsonParseException
 import pt.ipp.estg.dockin.data.remote.dto.Problema
-import pt.ipp.estg.dockin.domain.model.ErroApi
+import pt.ipp.estg.dockin.model.ErroApi
 import retrofit2.Response
 import java.io.IOException
 

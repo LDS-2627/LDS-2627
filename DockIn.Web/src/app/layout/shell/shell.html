@@ -5,9 +5,14 @@
     <ul class="navbar-nav me-auto">
       @for (item of menu(); track item.rota) {
         <li class="nav-item">
-          <a class="nav-link" [routerLink]="item.rota" routerLinkActive="active">{{
-            item.rotulo
-          }}</a>
+          <a
+            class="nav-link"
+            [routerLink]="item.rota"
+            [attr.data-testid]="'menu' + item.rota.replaceAll('/', '-')"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            >{{ item.rotulo }}</a
+          >
         </li>
       }
     </ul>
@@ -16,8 +21,10 @@
       <span class="navbar-text me-3">
         {{ u.nome }} <span class="badge text-bg-secondary ms-1">{{ nomePerfil() }}</span>
       </span>
+
       <button
         id="terminar-sessao"
+        data-testid="shell-terminar-sessao"
         type="button"
         class="btn btn-outline-light btn-sm"
         (click)="terminarSessao()"

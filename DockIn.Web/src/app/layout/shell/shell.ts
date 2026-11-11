@@ -12,7 +12,13 @@ interface ItemMenu {
 // Cada funcionalidade acrescenta aqui as suas entradas, só nos perfis autorizados.
 const MENU: Record<Perfil, ItemMenu[]> = {
   Administrador: [{ rotulo: 'Início', rota: '/administrador' }],
-  GestorStock: [{ rotulo: 'Início', rota: '/gestor' }],
+
+  GestorStock: [
+    { rotulo: 'Início', rota: '/gestor' },
+    { rotulo: 'Existências', rota: '/gestor/existencias' },
+    { rotulo: 'Artigos', rota: '/gestor/artigos' },
+  ],
+
   Licitador: [{ rotulo: 'Início', rota: '/licitador' }],
 };
 
@@ -38,6 +44,7 @@ export class ShellComponent {
     const perfil = this.utilizador()?.perfil;
     return perfil ? MENU[perfil] : [];
   });
+
   protected readonly nomePerfil = computed(() => {
     const perfil = this.utilizador()?.perfil;
     return perfil ? NOME_PERFIL[perfil] : '';

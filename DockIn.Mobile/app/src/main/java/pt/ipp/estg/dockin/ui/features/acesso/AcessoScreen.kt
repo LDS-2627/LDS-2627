@@ -11,14 +11,11 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -28,22 +25,22 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 // Ecrã M-ACC-01 do protótipo: liga o ViewModel ao desenho do ecrã.
 @Composable
 fun AcessoScreen(viewModel: AcessoViewModel) {
-    val estado by viewModel.estado.collectAsState()
+    val estado by viewModel.estado.collectAsStateWithLifecycle()
 
     AcessoConteudo(
         estado = estado,
-        aoAlterarIdentificacao = viewModel::alterarIdentificacao,
-        aoAlterarPalavraPasse = viewModel::alterarPalavraPasse,
-        aoEntrar = viewModel::autenticar,
+        aoAlterarIdentificacao = { viewModel.alterarIdentificacao(it) },
+        aoAlterarPalavraPasse = { viewModel.alterarPalavraPasse(it) },
+        aoEntrar = { viewModel.autenticar() },
     )
 }
 
 // Desenho do ecrã, sem lógica: recebe o estado e avisa quando o utilizador faz alguma coisa.
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AcessoConteudo(
     estado: AcessoEstado,
@@ -51,16 +48,7 @@ fun AcessoConteudo(
     aoAlterarPalavraPasse: (String) -> Unit,
     aoEntrar: () -> Unit,
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("DockIn") },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                ),
-            )
-        },
-    ) { margens ->
+    Scaffold { margens ->
         Column(
             modifier = Modifier
                 .fillMaxSize()

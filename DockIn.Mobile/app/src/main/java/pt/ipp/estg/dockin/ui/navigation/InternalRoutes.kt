@@ -1,14 +1,11 @@
 package pt.ipp.estg.dockin.ui.navigation
 
-import pt.ipp.estg.dockin.domain.model.Perfil
+import pt.ipp.estg.dockin.model.Perfil
 
 enum class InternalRoutes(val label: String) {
-    Home("Início"),
     Stock("Consulta de stock"),
     Movements("Movimentos"),
-    StockManagement("Gestão de stock"),
-    Alerts("Alertas"),
-    Inventory("Inventário"),
+    StockManagement("Existências por localização"),
 }
 
 // Nome do perfil como aparece no ecrã.
@@ -24,7 +21,5 @@ val Perfil.areas: List<InternalRoutes>
         Perfil.Operador -> listOf(InternalRoutes.Stock, InternalRoutes.Movements)
         Perfil.GestorStock -> listOf(
             InternalRoutes.StockManagement,
-            InternalRoutes.Alerts,
-            InternalRoutes.Inventory,
         )
     }

@@ -15,7 +15,7 @@ import org.junit.Test
 import pt.ipp.estg.dockin.core.network.ApiFalsa
 import pt.ipp.estg.dockin.core.network.OPERADOR
 import pt.ipp.estg.dockin.core.network.respostaDeErro
-import pt.ipp.estg.dockin.data.repository.SessaoRepository
+import pt.ipp.estg.dockin.data.repository.auth.SessaoRepository
 import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)

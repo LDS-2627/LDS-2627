@@ -7,7 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
-import pt.ipp.estg.dockin.domain.model.ErroApi
+import pt.ipp.estg.dockin.model.ErroApi
 import retrofit2.Response
 import java.io.IOException
 
