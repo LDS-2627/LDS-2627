@@ -7,9 +7,22 @@ import pt.ipp.estg.dockin.model.Perfil
 
 class AreasDoPerfilTest {
     @Test
-    fun `o Operador ve a consulta de stock e os movimentos`() {
-        assertEquals(listOf(InternalRoutes.Stock, InternalRoutes.Movements), Perfil.Operador.areas)
+    fun `o Operador ve o inicio, a entrada e a consulta de stock`() {
+        assertEquals(
+            listOf(
+                InternalRoutes.OperatorHome,
+                InternalRoutes.StockEntry,
+                InternalRoutes.Stock,
+            ),
+            Perfil.Operador.areas,
+        )
         assertEquals("Operador", Perfil.Operador.label)
+    }
+
+    @Test
+    fun `o inicio e o ecra de partida do Operador e o destino do voltar`() {
+        // A primeira área é o startDestination e o alvo do popUpTo do menu.
+        assertEquals(InternalRoutes.OperatorHome, Perfil.Operador.areas.first())
     }
 
     @Test
