@@ -55,4 +55,6 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.gson)
+
+    testImplementation(libs.junit)
 }
