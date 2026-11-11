@@ -8,7 +8,8 @@ import org.junit.Test
 import pt.ipp.estg.dockin.core.network.ApiFalsa
 import pt.ipp.estg.dockin.core.network.OPERADOR
 import pt.ipp.estg.dockin.core.network.respostaDeErro
-import pt.ipp.estg.dockin.domain.model.ErroApi
+import pt.ipp.estg.dockin.data.repository.auth.SessaoRepository
+import pt.ipp.estg.dockin.model.ErroApi
 import java.io.IOException
 
 class SessaoRepositoryTest {

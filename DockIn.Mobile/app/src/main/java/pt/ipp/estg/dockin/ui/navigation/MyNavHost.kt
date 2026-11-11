@@ -11,7 +11,9 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import pt.ipp.estg.dockin.domain.model.Perfil
+import pt.ipp.estg.dockin.model.Perfil
+import pt.ipp.estg.dockin.ui.features.gestorstock.pesquisa.PesquisaScreen
+import pt.ipp.estg.dockin.ui.features.gestorstock.GestorStockScreen
 
 @Composable
 fun MyNavHost(
@@ -21,17 +23,24 @@ fun MyNavHost(
 ) {
     NavHost(
         navController = navController,
-        startDestination = InternalRoutes.Home.name,
+        startDestination = profile.areas.first().name,
         modifier = modifier,
     ) {
-        composable(InternalRoutes.Home.name) {
-            HomeScreen(profile = profile, onAreaClick = { route -> navController.navigate(route.name) })
-        }
-        profile.areas.forEach { route ->
-            composable(route.name) {
+        if (profile == Perfil.Operador) {
+            composable(InternalRoutes.Stock.name) {
+                PesquisaScreen(area = InternalRoutes.Stock)
+            }
+
+            composable(InternalRoutes.Movements.name) {
                 Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                    Text("${route.label} — ecrã em preparação")
+                    Text("${InternalRoutes.Movements.label} — ecrã em preparação")
                 }
+            }
+        }
+
+        if (profile == Perfil.GestorStock) {
+            composable(InternalRoutes.StockManagement.name) {
+                GestorStockScreen()
             }
         }
     }

@@ -3,7 +3,7 @@ package pt.ipp.estg.dockin.ui.navigation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import pt.ipp.estg.dockin.domain.model.Perfil
+import pt.ipp.estg.dockin.model.Perfil
 
 class AreasDoPerfilTest {
     @Test
@@ -13,10 +13,15 @@ class AreasDoPerfilTest {
     }
 
     @Test
-    fun `o Gestor de Stock ve a gestao de stock, os alertas e o inventario`() {
+    fun `TC-UT-MOB-ACC-020 o Gestor ve apenas existencias por localizacao`() {
+        // Arrange
+        val esperado = listOf(InternalRoutes.StockManagement)
+        // Act
+        val areas = Perfil.GestorStock.areas
+        // Assert
         assertEquals(
-            listOf(InternalRoutes.StockManagement, InternalRoutes.Alerts, InternalRoutes.Inventory),
-            Perfil.GestorStock.areas,
+            esperado,
+            areas,
         )
         assertEquals("Gestor de Stock", Perfil.GestorStock.label)
     }

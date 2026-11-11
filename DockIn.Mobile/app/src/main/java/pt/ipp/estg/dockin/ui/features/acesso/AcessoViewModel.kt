@@ -7,9 +7,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import pt.ipp.estg.dockin.data.repository.SessaoRepository
-import pt.ipp.estg.dockin.domain.model.ErroApi
-import pt.ipp.estg.dockin.domain.model.Sessao
+import pt.ipp.estg.dockin.data.repository.auth.SessaoRepository
+import pt.ipp.estg.dockin.model.ErroApi
+import pt.ipp.estg.dockin.model.Sessao
 
 // O que o ecrã de acesso mostra em cada momento.
 data class AcessoEstado(

@@ -1,245 +1,236 @@
-// Dados de teste dos testes de sistema (plano de testes Web, secção 6), criados pela própria API.
-// Não usa SQL: passa pelas regras do backend. Pode correr sempre: só cria o que ainda não existe.
-//
-// É executado automaticamente antes dos testes (e2e/configuracao/preparacao.mts) e também à mão:
-//   npm run e2e:seed
-//
-// Credenciais: ver e2e/configuracao/ambiente.mts e .env.example na raiz do projeto.
-
+// Materializa e recupera o cenário fixo através da API real.
+// Corre antes dos E2E ou manualmente com npm run e2e:seed.
 import { pathToFileURL } from 'node:url';
+import { CENARIO, EXISTENCIAS } from '../dados/cenario.mts';
 import { BASE_API, CONTAS, credenciais, type PerfilTeste } from './ambiente.mts';
 
-// ---------- Pedidos à API ----------
+type Id = string | number;
+interface Pagina<T> {
+  itens: T[];
+  total: string | number;
+}
+interface Armazem {
+  id: Id;
+  nome: string;
+  ativo: boolean;
+}
+interface Localizacao {
+  localizacaoId: Id;
+  codigo: string;
+  ativo: boolean;
+}
+interface Artigo {
+  id: Id;
+  nome: string;
+  unidade: string;
+  requerValidade: boolean;
+  nivelMinimoStock: string;
+  ativo: boolean;
+}
+interface Existencia {
+  artigoId: Id;
+  loteId: Id;
+  referenciaLote: string;
+  quantidade: string | number;
+  versao: Id;
+  expirado: boolean;
+}
 
-async function pedido<T>(metodo: string, caminho: string, token: string, corpo?: unknown): Promise<T> {
-  const cabecalhos: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (token !== '') {
-    cabecalhos['Authorization'] = `Bearer ${token}`;
+class ErroApi extends Error {
+  readonly status: number;
+  constructor(status: number, mensagem: string) {
+    super(mensagem);
+    this.status = status;
   }
+}
 
-  let corpoJson: string | undefined;
-  if (corpo !== undefined) {
-    corpoJson = JSON.stringify(corpo);
-  }
-
+async function pedido<T>(
+  metodo: string,
+  caminho: string,
+  token: string,
+  corpo?: unknown,
+): Promise<T> {
   const resposta = await fetch(`${BASE_API}/${caminho}`, {
     method: metodo,
-    headers: cabecalhos,
-    body: corpoJson,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: corpo === undefined ? undefined : JSON.stringify(corpo),
+    signal: AbortSignal.timeout(30_000),
   });
-
   if (!resposta.ok) {
-    throw new Error(`${metodo} /${caminho} → HTTP ${resposta.status}: ${await resposta.text()}`);
+    throw new ErroApi(
+      resposta.status,
+      `${metodo} /${caminho} -> HTTP ${resposta.status}: ${await resposta.text()}`,
+    );
   }
-
   return (await resposta.json()) as T;
 }
 
-// Inicia sessão e devolve o token. A plataforma faz parte da sessão: os movimentos exigem 'Mobile'.
+async function listar<T>(caminho: string, token: string): Promise<T[]> {
+  const itens: T[] = [];
+  for (let numeroPagina = 1; ; numeroPagina++) {
+    const separador = caminho.includes('?') ? '&' : '?';
+    const pagina = await pedido<Pagina<T>>(
+      'GET',
+      `${caminho}${separador}numeroPagina=${numeroPagina}&tamanhoPagina=30`,
+      token,
+    );
+    itens.push(...pagina.itens);
+    if (itens.length >= Number(pagina.total)) return itens;
+    if (pagina.itens.length === 0) throw new Error(`Paginação inconsistente em ${caminho}.`);
+  }
+}
+
+function unico<T>(itens: T[], corresponde: (item: T) => boolean, nome: string): T | undefined {
+  const encontrados = itens.filter(corresponde);
+  if (encontrados.length > 1) throw new Error(`Dados E2E duplicados: ${nome}.`);
+  return encontrados[0];
+}
+
 async function entrar(perfil: PerfilTeste, plataforma: 'Web' | 'Mobile'): Promise<string> {
-  const conta = credenciais(perfil);
-  const semToken = '';
-  const sessao = await pedido<{ accessToken: string }>('POST', 'auth/sessoes', semToken, {
-    email: conta.email,
-    palavraPasse: conta.palavraPasse,
-    plataforma: plataforma,
+  const sessao = await pedido<{ accessToken: string }>('POST', 'auth/sessoes', '', {
+    ...credenciais(perfil),
+    plataforma,
   });
   return sessao.accessToken;
 }
 
-// ---------- Contas de teste ----------
-
-async function contaExiste(perfil: PerfilTeste, plataforma: 'Web' | 'Mobile'): Promise<boolean> {
-  try {
-    await entrar(perfil, plataforma);
-    return true;
-  } catch {
-    return false;
+async function garantirContas(admin: string): Promise<void> {
+  for (const conta of CENARIO.contas) {
+    try {
+      await entrar(conta.perfil, conta.plataforma);
+    } catch (erro) {
+      // Falhas de rede ou do servidor não significam que a conta falta.
+      if (!(erro instanceof ErroApi) || erro.status !== 401) throw erro;
+      await pedido('POST', 'utilizadores', admin, {
+        ...credenciais(conta.perfil),
+        nome: conta.nome,
+        perfil: conta.perfilNaApi,
+      });
+      await entrar(conta.perfil, conta.plataforma);
+    }
   }
 }
 
-// Cria a conta se ainda não for possível iniciar sessão com ela.
-async function garantirConta(
-  admin: string,
-  perfil: PerfilTeste,
-  plataforma: 'Web' | 'Mobile',
-  nome: string,
-  perfilNaApi: string,
-): Promise<void> {
-  if (await contaExiste(perfil, plataforma)) {
-    return;
-  }
-
-  const conta = credenciais(perfil);
-  await pedido('POST', 'utilizadores', admin, {
-    nome: nome,
-    email: conta.email,
-    palavraPasse: conta.palavraPasse,
-    perfil: perfilNaApi,
-  });
-  console.log(`  Conta criada: ${conta.email} (${perfilNaApi})`);
-}
-
-// ---------- Criação de cada tipo de dado ----------
-
-async function criarArmazem(admin: string, nome: string): Promise<string> {
-  const armazem = await pedido<{ id: string }>('POST', 'armazens', admin, {
-    nome: nome,
-    descricao: null,
-  });
-  return armazem.id;
-}
-
-async function criarLocalizacao(admin: string, armazemId: string, codigo: string): Promise<string> {
-  const localizacao = await pedido<{ localizacaoId: string }>('POST', 'localizacoes', admin, {
-    armazemId: armazemId,
-    codigo: codigo,
-    tipo: 'Prateleira',
-  });
-  return localizacao.localizacaoId;
-}
-
-async function criarArtigo(
-  admin: string,
-  nome: string,
-  unidade: string,
-  requerValidade: boolean,
-  nivelMinimoStock: string,
-): Promise<string> {
-  const artigo = await pedido<{ id: string }>('POST', 'catalogo/artigos', admin, {
-    nome: nome,
-    descricao: null,
-    unidade: unidade,
-    requerValidade: requerValidade,
-    nivelMinimoStock: nivelMinimoStock,
-  });
-  return artigo.id;
-}
-
-// Entrada de stock com um lote novo, sem validade.
-async function registarEntrada(
-  operador: string,
-  localizacaoId: string,
-  artigoId: string,
-  referenciaLote: string,
-  quantidade: string,
-): Promise<void> {
-  await pedido('POST', 'movimentos/entradas', operador, {
-    localizacaoId: localizacaoId,
-    quantidade: quantidade,
-    novoLote: { artigoId: artigoId, referencia: referenciaLote },
-  });
-}
-
-// Entrada de stock com um lote novo que tem data de validade (AAAA-MM-DD).
-async function registarEntradaComValidade(
-  operador: string,
-  localizacaoId: string,
-  artigoId: string,
-  referenciaLote: string,
-  quantidade: string,
-  validade: string,
-): Promise<void> {
-  await pedido('POST', 'movimentos/entradas', operador, {
-    localizacaoId: localizacaoId,
-    quantidade: quantidade,
-    novoLote: { artigoId: artigoId, referencia: referenciaLote, validade: validade },
-  });
-}
-
-// Põe a zero a única existência da localização. O ajuste exige o lote e a versão atual,
-// que só a consulta do Gestor devolve.
-async function ajustarParaZero(operador: string, gestor: string, localizacaoId: string): Promise<void> {
-  const consulta = await pedido<{ existencias: { loteId: string; versao: string }[] }>(
-    'GET',
-    `localizacoes/${localizacaoId}/stock`,
-    gestor,
+async function garantirDados(admin: string): Promise<void> {
+  const armazens = await listar<Armazem>(
+    `armazens?pesquisa=${encodeURIComponent(CENARIO.armazem.nome)}`,
+    admin,
   );
-  const existencia = consulta.existencias[0];
+  const armazem =
+    unico(armazens, (a) => a.nome === CENARIO.armazem.nome, CENARIO.armazem.nome) ??
+    (await pedido<Armazem>('POST', 'armazens', admin, CENARIO.armazem));
+  if (!armazem.ativo) throw new Error('O armazém E2E está inativo.');
 
-  await pedido('POST', 'movimentos/ajustes', operador, {
-    localizacaoId: localizacaoId,
-    loteId: existencia.loteId,
-    quantidade: '0',
-    justificacao: 'Dados de teste: existência com quantidade zero.',
-    versaoObservada: existencia.versao,
-  });
-}
-
-// Data AAAA-MM-DD a N dias de hoje (UTC), para a validade continuar válida em qualquer dia de execução.
-function daquiA(dias: number): string {
-  const milissegundosPorDia = 24 * 60 * 60 * 1000;
-  const data = new Date(Date.now() + dias * milissegundosPorDia);
-  return data.toISOString().slice(0, 10);
-}
-
-// Os dados de stock já foram criados se o artigo de teste existir no catálogo.
-async function dadosExistem(admin: string): Promise<boolean> {
-  const pesquisa = encodeURIComponent('Caixa arquivo E2E');
-  const pagina = await pedido<{ total: string }>('GET', `catalogo/artigos?pesquisa=${pesquisa}`, admin);
-  return pagina.total !== '0';
-}
-
-async function criarDados(admin: string): Promise<void> {
-  // Um armazém com três localizações.
-  const armazem = await criarArmazem(admin, 'Armazém E2E');
-  const comStock = await criarLocalizacao(admin, armazem, 'E2E-A1');
-  const aZero = await criarLocalizacao(admin, armazem, 'E2E-A2');
-  await criarLocalizacao(admin, armazem, 'E2E-A3'); // fica sem registos de existência
-
-  // Dois artigos: um contável sem validade e um contínuo com validade.
-  const caixa = await criarArtigo(admin, 'Caixa arquivo E2E', 'Unidade', false, '20');
-  const detergente = await criarArtigo(admin, 'Detergente E2E', 'Litro', true, '5.000');
-
-  // Stock. As entradas são do Operador no Mobile.
-  const operador = await entrar('operador', 'Mobile');
-
-  // E2E-A1: 12 lotes de caixas (duas páginas de 10 na pesquisa) e 1 lote de detergente.
-  for (let numero = 1; numero <= 12; numero++) {
-    const referencia = `CX-E2E-${String(numero).padStart(2, '0')}`; // CX-E2E-01 … CX-E2E-12
-    const quantidade = String(numero * 10);
-    await registarEntrada(operador, comStock, caixa, referencia, quantidade);
+  const locais = await listar<Localizacao>(`localizacoes?armazemId=${armazem.id}`, admin);
+  const localizacoes = {} as Record<keyof typeof CENARIO.localizacoes, Id>;
+  for (const chave of Object.keys(CENARIO.localizacoes) as (keyof typeof localizacoes)[]) {
+    const codigo = CENARIO.localizacoes[chave];
+    const local =
+      unico(locais, (l) => l.codigo === codigo, codigo) ??
+      (await pedido<Localizacao>('POST', 'localizacoes', admin, {
+        armazemId: armazem.id,
+        codigo,
+        tipo: 'Prateleira',
+      }));
+    if (!local.ativo) throw new Error(`A localização ${codigo} está inativa.`);
+    localizacoes[chave] = local.localizacaoId;
   }
-  await registarEntradaComValidade(operador, comStock, detergente, 'DET-E2E-01', '2.500', daquiA(60));
 
-  // E2E-A2: um lote que entra com 5 e é ajustado para 0 (existência com quantidade zero).
-  await registarEntrada(operador, aZero, caixa, 'CX-E2E-ZERO', '5');
+  const artigos = {} as Record<keyof typeof CENARIO.artigos, Id>;
+  for (const chave of Object.keys(CENARIO.artigos) as (keyof typeof artigos)[]) {
+    const dados = CENARIO.artigos[chave];
+    const encontrados = await listar<Artigo>(
+      `catalogo/artigos?pesquisa=${encodeURIComponent(dados.nome)}`,
+      admin,
+    );
+    const artigo =
+      unico(encontrados, (a) => a.nome === dados.nome, dados.nome) ??
+      (await pedido<Artigo>('POST', 'catalogo/artigos', admin, dados));
+    if (
+      !artigo.ativo ||
+      artigo.unidade !== dados.unidade ||
+      artigo.requerValidade !== dados.requerValidade ||
+      Number(artigo.nivelMinimoStock) !== Number(dados.nivelMinimoStock)
+    ) {
+      throw new Error(`O artigo ${dados.nome} foi alterado e não corresponde ao cenário E2E.`);
+    }
+    artigos[chave] = artigo.id;
+  }
+
+  const operador = await entrar('operador', 'Mobile');
   const gestor = await entrar('gestor', 'Web');
-  await ajustarParaZero(operador, gestor, aZero);
-
-  console.log(`  Dados criados: armazém ${armazem} com E2E-A1 (stock), E2E-A2 (a zero) e E2E-A3 (sem registos).`);
+  for (const chave of Object.keys(localizacoes) as (keyof typeof localizacoes)[]) {
+    const localizacaoId = localizacoes[chave];
+    const consultar = () =>
+      pedido<{ existencias: Existencia[] }>('GET', `localizacoes/${localizacaoId}/stock`, gestor);
+    const esperadas = EXISTENCIAS.filter((e) => e.localizacao === chave);
+    let { existencias } = await consultar();
+    if (existencias.some((e) => !esperadas.some((d) => d.referencia === e.referenciaLote))) {
+      throw new Error(
+        `A localização ${CENARIO.localizacoes[chave]} contém lotes fora do cenário E2E.`,
+      );
+    }
+    for (const dados of esperadas) {
+      let existencia = unico(
+        existencias,
+        (e) => e.referenciaLote === dados.referencia,
+        dados.referencia,
+      );
+      if (!existencia) {
+        await pedido('POST', 'movimentos/entradas', operador, {
+          localizacaoId,
+          quantidade: dados.quantidadeEntrada,
+          novoLote: {
+            artigoId: artigos[dados.artigo],
+            referencia: dados.referencia,
+            ...(dados.validade ? { validade: dados.validade } : {}),
+          },
+        });
+        ({ existencias } = await consultar());
+        existencia = unico(
+          existencias,
+          (e) => e.referenciaLote === dados.referencia,
+          dados.referencia,
+        );
+      }
+      if (
+        !existencia ||
+        String(existencia.artigoId) !== String(artigos[dados.artigo]) ||
+        existencia.expirado
+      ) {
+        throw new Error(
+          `O lote ${dados.referencia} está ausente, expirado ou associado a outro artigo.`,
+        );
+      }
+      if (Number(existencia.quantidade) !== Number(dados.quantidade)) {
+        await pedido('POST', 'movimentos/ajustes', operador, {
+          localizacaoId,
+          loteId: existencia.loteId,
+          quantidade: dados.quantidade,
+          justificacao: 'Reposição do cenário fixo dos testes E2E.',
+          versaoObservada: existencia.versao,
+        });
+      }
+    }
+  }
 }
-
-// ---------- Ponto de entrada ----------
 
 export async function semear(): Promise<void> {
   const admin = await entrar('administrador', 'Web');
-
-  // 1. Contas de teste, uma por perfil.
-  await garantirConta(admin, 'gestor', 'Web', 'Gestor de Teste', 'GestorStock');
-  await garantirConta(admin, 'operador', 'Mobile', 'Operador de Teste', 'Operador');
-  await garantirConta(admin, 'licitador', 'Web', 'Licitador de Teste', 'Licitador');
-
-  // 2. Armazém, localizações, artigos e stock.
-  if (!(await dadosExistem(admin))) {
-    await criarDados(admin);
-  }
-
-  console.log(`Dados de teste prontos (${CONTAS.gestor}, ${CONTAS.operador}, ${CONTAS.licitador}).`);
+  await garantirContas(admin);
+  await garantirDados(admin);
+  console.log(`Cenário E2E pronto (${CONTAS.gestor}, ${CONTAS.operador}, ${CONTAS.licitador}).`);
 }
 
-// Só corre sozinho quando o ficheiro é executado diretamente (npm run e2e:seed).
 const executadoDiretamente =
   process.argv[1] !== undefined &&
   import.meta.url.toLowerCase() === pathToFileURL(process.argv[1]).href.toLowerCase();
-
 if (executadoDiretamente) {
   semear().catch((erro: unknown) => {
-    if (erro instanceof Error) {
-      console.error(erro.message);
-    } else {
-      console.error(erro);
-    }
-    process.exit(1);
+    console.error(erro instanceof Error ? erro.message : erro);
+    process.exitCode = 1;
   });
 }
