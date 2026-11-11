@@ -1,25 +1,11 @@
-package pt.ipp.estg.dockin.ui.features.inventario
+package pt.ipp.estg.dockin.ui.features.inventario.stock
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -59,13 +45,8 @@ fun PesquisaExistenciasScreen(model: PesquisaExistenciasViewModel) {
         item {
             Button(
                 onClick = { model.pesquisar(pesquisa) },
-                enabled = !estado.aCarregar,
                 modifier = Modifier.testTag("pesquisar-existencias"),
             ) { Text("Pesquisar") }
-        }
-
-        if (estado.aCarregar) {
-            item { CircularProgressIndicator(Modifier.testTag("pesquisa-a-carregar")) }
         }
 
         estado.erro?.let { mensagem ->
@@ -105,13 +86,13 @@ fun PesquisaExistenciasScreen(model: PesquisaExistenciasViewModel) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     TextButton(
                         onClick = { model.irParaPagina(estado.numeroPagina - 1) },
-                        enabled = estado.numeroPagina > 1 && !estado.aCarregar,
+                        enabled = estado.numeroPagina > 1,
                         modifier = Modifier.testTag("pesquisa-anterior"),
                     ) { Text("Anterior") }
                     Text("Página ${estado.numeroPagina}")
                     TextButton(
                         onClick = { model.irParaPagina(estado.numeroPagina + 1) },
-                        enabled = estado.numeroPagina.toLong() * estado.tamanhoPagina < estado.total && !estado.aCarregar,
+                        enabled = estado.numeroPagina.toLong() * estado.tamanhoPagina < estado.total,
                         modifier = Modifier.testTag("pesquisa-seguinte"),
                     ) { Text("Seguinte") }
                 }

@@ -17,6 +17,6 @@ fun BarraPesquisa(
         onValueChange = onQueryChange,
         label = label,
         singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     )
 }

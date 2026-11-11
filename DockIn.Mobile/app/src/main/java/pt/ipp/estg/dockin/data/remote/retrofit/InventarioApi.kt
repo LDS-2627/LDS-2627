@@ -1,5 +1,6 @@
 package pt.ipp.estg.dockin.data.remote.retrofit
 
+import pt.ipp.estg.dockin.data.remote.dto.PaginaArtigoDto
 import pt.ipp.estg.dockin.data.remote.dto.PaginaExistenciasDto
 import retrofit2.Response
 import retrofit2.http.GET
@@ -15,4 +16,13 @@ interface InventarioApi {
         @Query("numeroPagina") pagina: Int = 1,
         @Query("tamanhoPagina") tamanho: Int = 10,
     ): Response<PaginaExistenciasDto>
+
+    @GET("inventario/artigos")
+    suspend fun consultarArtigos(
+        @Header("Authorization") autorizacao: String,
+        @Query("numeroPagina") pagina: Int = 1,
+        @Query("tamanhoPagina") tamanho: Int = 10,
+        @Query("pesquisa") pesquisa: String?,
+        @Query("ativo") ativo: Boolean? = null,
+    ): Response<PaginaArtigoDto>
 }

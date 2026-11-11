@@ -10,8 +10,10 @@ import pt.ipp.estg.dockin.di.Dependencias
 import pt.ipp.estg.dockin.model.Perfil
 import pt.ipp.estg.dockin.ui.features.gestorstock.GestorStockScreen
 import pt.ipp.estg.dockin.ui.features.gestorstock.GestorStockViewModel
-import pt.ipp.estg.dockin.ui.features.inventario.PesquisaExistenciasScreen
-import pt.ipp.estg.dockin.ui.features.inventario.PesquisaExistenciasViewModel
+import pt.ipp.estg.dockin.ui.features.inventario.artigos.PesquisaArtigosScreen
+import pt.ipp.estg.dockin.ui.features.inventario.artigos.PesquisaArtigosViewModel
+import pt.ipp.estg.dockin.ui.features.inventario.stock.PesquisaExistenciasScreen
+import pt.ipp.estg.dockin.ui.features.inventario.stock.PesquisaExistenciasViewModel
 
 @Composable
 fun MyNavHost(
@@ -25,12 +27,20 @@ fun MyNavHost(
         modifier = modifier,
     ) {
         if (profile == Perfil.Operador) {
-            // Pesquisa de existências (I065, F011).
+            // Consulta de stock: pesquisa de existências (I065, F011). Ecrã inicial do Operador.
             composable(InternalRoutes.Stock.name) {
                 val model: PesquisaExistenciasViewModel = viewModel {
                     PesquisaExistenciasViewModel(Dependencias.inventarioRepository)
                 }
                 PesquisaExistenciasScreen(model)
+            }
+
+            // Pesquisa de artigos (I065, F011, RF-F011-01).
+            composable(InternalRoutes.Articles.name) {
+                val model: PesquisaArtigosViewModel = viewModel {
+                    PesquisaArtigosViewModel(Dependencias.inventarioRepository)
+                }
+                PesquisaArtigosScreen(model)
             }
         }
 

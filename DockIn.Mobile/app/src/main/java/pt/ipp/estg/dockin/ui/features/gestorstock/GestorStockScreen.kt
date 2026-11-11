@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -55,13 +54,8 @@ fun GestorStockScreen(model: GestorStockViewModel) {
         item {
             Button(
                 onClick = { model.consultar(localizacao) },
-                enabled = !estado.aCarregar,
                 modifier = Modifier.testTag("consultar-localizacao"),
             ) { Text("Consultar") }
-        }
-
-        if (estado.aCarregar) {
-            item { CircularProgressIndicator(Modifier.testTag("consulta-a-carregar")) }
         }
 
         estado.erro?.let { mensagem ->

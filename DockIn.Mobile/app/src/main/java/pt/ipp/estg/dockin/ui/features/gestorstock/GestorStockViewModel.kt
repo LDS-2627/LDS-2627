@@ -17,7 +17,6 @@ data class GestorStockEstado(
     val resumo: String? = null,
     val itens: List<CartaoConsulta> = emptyList(),
     val consultado: Boolean = false,
-    val aCarregar: Boolean = false,
     val erro: String? = null,
 )
 
@@ -42,7 +41,7 @@ class GestorStockViewModel(
         }
 
         // O ID pedido guarda-se já, para "atualizar" repetir a mesma consulta mesmo depois de uma falha.
-        _estado.value = _estado.value.copy(localizacaoId = id, aCarregar = true, erro = null)
+        _estado.value = _estado.value.copy(localizacaoId = id, erro = null)
 
         pedido = viewModelScope.launch {
             try {
@@ -74,9 +73,6 @@ class GestorStockViewModel(
 
             } catch (erro: ErroApi) {
                 _estado.value = _estado.value.copy(erro = erro.message)
-
-            } finally {
-                _estado.value = _estado.value.copy(aCarregar = false)
             }
         }
     }

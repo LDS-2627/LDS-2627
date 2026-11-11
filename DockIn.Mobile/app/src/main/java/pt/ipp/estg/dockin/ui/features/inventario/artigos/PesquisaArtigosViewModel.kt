@@ -1,4 +1,4 @@
-package pt.ipp.estg.dockin.ui.features.inventario
+package pt.ipp.estg.dockin.ui.features.inventario.artigos
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -7,27 +7,26 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import pt.ipp.estg.dockin.data.remote.dto.PesquisaExistenciaDto
+import pt.ipp.estg.dockin.data.remote.dto.ArtigoDto
 import pt.ipp.estg.dockin.data.repository.InventarioRepository
 import pt.ipp.estg.dockin.model.ErroApi
 
-data class PesquisaExistenciasEstado(
+data class PesquisaArtigosEstado(
     val pesquisa: String = "",
-    val resultados: List<PesquisaExistenciaDto> = emptyList(),
+    val resultados: List<ArtigoDto> = emptyList(),
     val numeroPagina: Int = 1,
     val tamanhoPagina: Int = 10,
     val total: Long = 0,
-    val aCarregar: Boolean = false,
     val pesquisaConcluida: Boolean = false,
     val erro: String? = null,
 )
 
-// F011 — pesquisa de existências do Operador (InventarioViewModel no modelo de classes Mobile).
-// A pesquisa procura no artigo, no lote e na localização; a paginação é feita pela API.
-class PesquisaExistenciasViewModel(
+// F011 (RF-F011-01) — pesquisa de artigos do Operador: procura só no nome do artigo;
+// a paginação é feita pela API.
+class PesquisaArtigosViewModel(
     private val repository: InventarioRepository,
 ) : ViewModel() {
-    private val _estado = MutableStateFlow(PesquisaExistenciasEstado())
+    private val _estado = MutableStateFlow(PesquisaArtigosEstado())
     val estado = _estado.asStateFlow()
     private var pedido: Job? = null
 
@@ -45,14 +44,13 @@ class PesquisaExistenciasViewModel(
             pesquisa = pesquisa,
             numeroPagina = pagina,
             resultados = emptyList(),
-            aCarregar = true,
             pesquisaConcluida = false,
             erro = null,
         )
 
         pedido = viewModelScope.launch {
             try {
-                val resposta = repository.pesquisarExistencias(pesquisa, pagina)
+                val resposta = repository.consultarArtigos(pesquisa, pagina)
 
                 _estado.value = _estado.value.copy(
                     resultados = resposta.itens,
@@ -67,9 +65,6 @@ class PesquisaExistenciasViewModel(
 
             } catch (erro: ErroApi) {
                 _estado.value = _estado.value.copy(erro = erro.message)
-
-            } finally {
-                _estado.value = _estado.value.copy(aCarregar = false)
             }
         }
     }
