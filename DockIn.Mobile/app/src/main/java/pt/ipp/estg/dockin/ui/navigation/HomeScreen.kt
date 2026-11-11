@@ -1,80 +1,61 @@
 package pt.ipp.estg.dockin.ui.navigation
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
+import pt.ipp.estg.dockin.ui.viewmodels.HomeViewModel
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
-import pt.ipp.estg.dockin.core.network.RetrofitHelper
-import java.io.IOException
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
-fun HomeScreen(profile: DemoProfile, onAreaClick: (InternalRoutes) -> Unit) {
-    val scope = rememberCoroutineScope()
-
-    var result by remember { mutableStateOf<String?>(null) }
-    var loading by remember { mutableStateOf(false) }
-
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.Center,
+fun HomeScreen(profile: DemoProfile, onAreaClick: (InternalRoutes) -> Unit, model: HomeViewModel = viewModel()) {
+    val state by model.uiState.collectAsStateWithLifecycle()
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Início", style = MaterialTheme.typography.headlineLarge)
-        Spacer(Modifier.height(16.dp))
-        Text("Área: ${profile.label}", style = MaterialTheme.typography.titleLarge)
-        Spacer(Modifier.height(12.dp))
-        profile.areas.forEach { route ->
-            OutlinedButton(
-                onClick = { onAreaClick(route) },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(route.label)
+        item {
+            Text("Bem-vindo ao DockIn", style = MaterialTheme.typography.headlineMedium)
+            Text(profile.label, style = MaterialTheme.typography.titleMedium)
+        }
+        item {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("O seu armazém, à mão", style = MaterialTheme.typography.titleLarge)
+                    Text("Consulte as existências e acompanhe o trabalho no armazém.")
+                    Text("Dados de demonstração · sem autenticação real", style = MaterialTheme.typography.bodySmall)
+                }
             }
         }
-
-        Spacer(Modifier.height(16.dp))
-        Button(
-            onClick = {
-                scope.launch {
-                    loading = true
-                    result = null
-                    try {
-                        // Qualquer resposta HTTP (incluindo 401 sem sessão) prova que a API está acessível.
-                        val resposta = RetrofitHelper.api.obterSessao()
-                        result = "API acessível (HTTP ${resposta.code()})."
-                    } catch (_: IOException) {
-                        result = "Não foi possível contactar a API. Verifique a ligação e o endereço."
-                    } finally {
-                        loading = false
+        profile.areas.forEach { route ->
+            item {
+                OutlinedCard(onClick = { onAreaClick(route) }, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(route.label, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            when (route) {
+                                InternalRoutes.Stock -> "Pesquise artigos, lotes e localizações."
+                                InternalRoutes.Movements -> "Registe entradas e saídas de demonstração."
+                                InternalRoutes.StockManagement -> "Acompanhe quantidades e níveis mínimos."
+                                InternalRoutes.Alerts -> "Consulte stock baixo e validades próximas."
+                                InternalRoutes.Inventory -> "Consulte as existências por lote e localização."
+                                else -> "Aceda à sua área."
+                            }, style = MaterialTheme.typography.bodyMedium,
+                        )
                     }
                 }
-            },
-            enabled = !loading,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(if (loading) "A contactar a API…" else "Verificar comunicação com a API")
+            }
         }
-
-        result?.let { texto ->
-            Spacer(Modifier.height(12.dp))
-            Text(texto)
+        item {
+            OutlinedButton(onClick = model::checkConnection, enabled = !state.loading, modifier = Modifier.fillMaxWidth()) {
+                Text(if (state.loading) "A contactar a API…" else "Verificar ligação à API")
+            }
+            state.message?.let { Text(it, modifier = Modifier.padding(top = 8.dp)) }
         }
     }
 }
