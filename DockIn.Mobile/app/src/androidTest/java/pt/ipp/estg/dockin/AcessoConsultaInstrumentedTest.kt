@@ -148,7 +148,7 @@ class AcessoConsultaInstrumentedTest {
     }
 
     @Test
-    fun `TC-ST-MOB-ACC-006_entrar_como_operador_apresenta_apenas_a_pesquisa_de_existencias`() {
+    fun `TC-ST-MOB-ACC-006_entrar_como_operador_apresenta_existencias_e_artigos_no_menu`() {
         // Arrange
         preencher("operador.mobile@dockin.test")
         regra.onNodeWithTag("entrar").performScrollTo().performClick()
@@ -157,6 +157,7 @@ class AcessoConsultaInstrumentedTest {
         regra.onNodeWithContentDescription("Abrir menu de navegação").performClick()
         // Assert
         regra.onNodeWithTag("menu-Stock").assertIsDisplayed()
+        regra.onNodeWithTag("menu-Articles").assertIsDisplayed()
         regra.onNodeWithTag("menu-StockManagement").assertDoesNotExist()
     }
 
@@ -259,6 +260,39 @@ class AcessoConsultaInstrumentedTest {
         regra.onNodeWithText("Página 2").assertIsDisplayed()
         regra.onNodeWithTag("pesquisa-seguinte").assertIsNotEnabled()
         regra.onNodeWithTag("pesquisa-anterior").assertIsEnabled()
+    }
+
+    @Test
+    fun `TC-ST-MOB-ART-001_operador_pesquisa_artigo_sem_distinguir_maiusculas_e_ve_o_catalogo`() {
+        // Arrange
+        entrarOperador()
+        regra.onNodeWithContentDescription("Abrir menu de navegação").performClick()
+        regra.onNodeWithTag("menu-Articles").performClick()
+        aguardar("pesquisa-artigos")
+        regra.onNodeWithTag("pesquisa-artigos").performTextReplacement("LUVAS MOBILE")
+        // Act
+        regra.onNodeWithTag("pesquisar-artigos").performClick()
+        // Assert
+        aguardar("artigos-total")
+        regra.onNodeWithTag("artigos-total").assertTextContains("1 resultados")
+        regra.onNodeWithText("Luvas Mobile").assertIsDisplayed()
+        regra.onNodeWithText("Unidade: Unidade").assertIsDisplayed()
+        regra.onNodeWithText("Não exige validade").assertIsDisplayed()
+    }
+
+    @Test
+    fun `TC-ST-MOB-ART-002_operador_pesquisa_artigo_inexistente_apresenta_resultado_vazio`() {
+        // Arrange
+        entrarOperador()
+        regra.onNodeWithContentDescription("Abrir menu de navegação").performClick()
+        regra.onNodeWithTag("menu-Articles").performClick()
+        aguardar("pesquisa-artigos")
+        regra.onNodeWithTag("pesquisa-artigos").performTextReplacement("ARTIGO-INEXISTENTE")
+        // Act
+        regra.onNodeWithTag("pesquisar-artigos").performClick()
+        // Assert
+        aguardar("artigos-sem-resultados")
+        regra.onNodeWithTag("artigos-total").assertTextContains("0 resultados")
     }
 
     private fun estadoSessaoNoServidor(token: String): Int {

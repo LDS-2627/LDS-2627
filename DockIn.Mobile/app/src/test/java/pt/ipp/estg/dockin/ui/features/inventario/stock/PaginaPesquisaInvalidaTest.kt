@@ -1,4 +1,4 @@
-package pt.ipp.estg.dockin.ui.features.inventario
+package pt.ipp.estg.dockin.ui.features.inventario.stock
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -7,6 +7,7 @@ import org.junit.runners.Parameterized
 import pt.ipp.estg.dockin.core.network.ApiFalsa
 import pt.ipp.estg.dockin.data.repository.InventarioRepository
 import pt.ipp.estg.dockin.data.repository.auth.SessaoRepository
+import pt.ipp.estg.dockin.ui.features.inventario.InventarioFalso
 
 @RunWith(Parameterized::class)
 class PaginaPesquisaInvalidaTest(private val pagina: Int) {

@@ -7,9 +7,9 @@ import pt.ipp.estg.dockin.model.Perfil
 
 class AreasDoPerfilTest {
     @Test
-    fun `TC-UT-MOB-ACC-024 o Operador ve apenas a consulta de stock`() {
+    fun `TC-UT-MOB-ACC-024 o Operador ve a consulta de stock primeiro e a pesquisa de artigos`() {
         // Arrange
-        val esperado = listOf(InternalRoutes.Stock)
+        val esperado = listOf(InternalRoutes.Stock, InternalRoutes.Articles)
         // Act
         val areas = Perfil.Operador.areas
         // Assert

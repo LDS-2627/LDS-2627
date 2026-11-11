@@ -27,6 +27,7 @@ import pt.ipp.estg.dockin.ui.theme.DockInTheme
 class ConsultaLocalizacaoInstrumentedTest {
     @get:Rule(order = 0)
     val regra = createComposeRule()
+
     @get:Rule(order = 1)
     val capturas = CapturaFalha()
     private lateinit var model: GestorStockViewModel
@@ -35,6 +36,7 @@ class ConsultaLocalizacaoInstrumentedTest {
     fun preparar() {
         assertEquals("true", InstrumentationRegistry.getArguments().getString("ambienteDescartavel"))
         runBlocking { Dependencias.sessaoRepository.autenticar("gestor.mobile@dockin.test", "MobileTeste!2026") }
+
         model = GestorStockViewModel(Dependencias.gestorStockRepository)
         regra.setContent { DockInTheme { GestorStockScreen(model) } }
     }

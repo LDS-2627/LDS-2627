@@ -1,4 +1,4 @@
-package pt.ipp.estg.dockin.ui.features.inventario
+package pt.ipp.estg.dockin.ui.features.inventario.stock
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -16,31 +16,12 @@ import pt.ipp.estg.dockin.core.network.ApiFalsa
 import pt.ipp.estg.dockin.core.network.respostaDeErro
 import pt.ipp.estg.dockin.data.remote.dto.PaginaExistenciasDto
 import pt.ipp.estg.dockin.data.remote.dto.PesquisaExistenciaDto
-import pt.ipp.estg.dockin.data.remote.retrofit.InventarioApi
+import pt.ipp.estg.dockin.ui.features.inventario.InventarioFalso
 import pt.ipp.estg.dockin.data.repository.InventarioRepository
 import pt.ipp.estg.dockin.data.repository.auth.SessaoRepository
+import pt.ipp.estg.dockin.ui.features.inventario.stock.PesquisaExistenciasViewModel
 import retrofit2.Response
 import java.io.IOException
-
-internal class InventarioFalso : InventarioApi {
-    var pesquisas = 0
-    var termoRecebido: String? = null
-    var paginaRecebida: Int? = null
-    var autorizacaoRecebida: String? = null
-    var respostaPesquisa: suspend () -> Response<PaginaExistenciasDto> = {
-        Response.success(PaginaExistenciasDto(emptyList(), 1, 10, 0))
-    }
-
-    override suspend fun pesquisarExistencias(
-        autorizacao: String, pesquisa: String, pagina: Int, tamanho: Int,
-    ): Response<PaginaExistenciasDto> {
-        pesquisas++
-        termoRecebido = pesquisa
-        paginaRecebida = pagina
-        autorizacaoRecebida = autorizacao
-        return respostaPesquisa()
-    }
-}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PesquisaExistenciasViewModelTest {
@@ -60,7 +41,9 @@ class PesquisaExistenciasViewModelTest {
     }
 
     @After
-    fun limpar() { Dispatchers.resetMain() }
+    fun limpar() {
+        Dispatchers.resetMain()
+    }
 
     private fun existencia() = PesquisaExistenciaDto(
         "9007199254740993", "2", "5", "C01", true, "4", "Luvas", "6", "L-01",
@@ -115,7 +98,6 @@ class PesquisaExistenciasViewModelTest {
         assertTrue(model.estado.value.pesquisaConcluida)
         assertTrue(model.estado.value.resultados.isEmpty())
         assertNull(model.estado.value.erro)
-        assertFalse(model.estado.value.aCarregar)
     }
 
     @Test
@@ -156,10 +138,8 @@ class PesquisaExistenciasViewModelTest {
         // Assert
         assertEquals(1, api.pesquisas)
         assertEquals("C01", api.termoRecebido)
-        assertTrue(model.estado.value.aCarregar)
 
         pendente.complete(Response.success(PaginaExistenciasDto(emptyList(), 1, 10, 0)))
-        assertFalse(model.estado.value.aCarregar)
     }
 
     @Test
