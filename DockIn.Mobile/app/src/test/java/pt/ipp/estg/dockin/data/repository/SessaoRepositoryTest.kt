@@ -6,6 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.fail
 import org.junit.Test
 import pt.ipp.estg.dockin.core.network.ApiFalsa
+import pt.ipp.estg.dockin.core.network.EXPIRA_EM
 import pt.ipp.estg.dockin.core.network.OPERADOR
 import pt.ipp.estg.dockin.core.network.respostaDeErro
 import pt.ipp.estg.dockin.data.repository.auth.SessaoRepository
@@ -41,7 +42,7 @@ class SessaoRepositoryTest {
 
         val sessao = repositorio.sessao.value
         assertEquals("token-123", sessao?.token)
-        assertEquals("2026-11-11T15:30:00Z", sessao?.expiraEm)
+        assertEquals(EXPIRA_EM, sessao?.expiraEm)
         assertEquals(OPERADOR, sessao?.utilizador)
     }
 
