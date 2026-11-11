@@ -37,7 +37,7 @@ export class StockService {
     pesquisa: string,
   ): Promise<Pagina<Artigo>> {
     return firstValueFrom(
-      this.api.get('inventario/artigos', {
+      this.api.get<Pagina<Artigo>>('inventario/artigos', {
         numeroPagina,
         tamanhoPagina,
         pesquisa,

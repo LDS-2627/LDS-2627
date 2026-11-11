@@ -31,10 +31,10 @@ export class Existencias {
   protected readonly totalPaginas = computed(() => {
     const pagina = this.resultado();
 
-    var qtdPaginas = 0;
+    let qtdPaginas = 0;
 
     if (pagina != null) {
-      qtdPaginas = Math.max(1, Math.ceil(Number(pagina.total) / pagina?.tamanhoPagina));
+      qtdPaginas = Math.max(1, Math.ceil(Number(pagina.total) / pagina.tamanhoPagina));
     }
 
     return qtdPaginas;

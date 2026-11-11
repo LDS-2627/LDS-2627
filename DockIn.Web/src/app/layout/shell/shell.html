@@ -5,9 +5,13 @@
     <ul class="navbar-nav me-auto">
       @for (item of menu(); track item.rota) {
         <li class="nav-item">
-          <a class="nav-link" [routerLink]="item.rota" routerLinkActive="active">{{
-            item.rotulo
-          }}</a>
+          <a
+            class="nav-link"
+            [routerLink]="item.rota"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            >{{ item.rotulo }}</a
+          >
         </li>
       }
     </ul>

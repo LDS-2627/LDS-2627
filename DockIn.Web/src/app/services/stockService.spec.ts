@@ -25,6 +25,16 @@ describe('StockService', () => {
     });
   });
 
+  it('pesquisa artigos com a paginação e o texto tal como foi escrito', async () => {
+    await stock.pesquisarArtigos(1, 10, 'CaIxA');
+
+    expect(api.get).toHaveBeenCalledWith('inventario/artigos', {
+      numeroPagina: 1,
+      tamanhoPagina: 10,
+      pesquisa: 'CaIxA',
+    });
+  });
+
   it('consulta as existências de uma localização', async () => {
     await stock.consultarLocalizacao('7');
 
