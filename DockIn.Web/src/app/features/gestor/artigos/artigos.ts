@@ -5,12 +5,13 @@ import { Artigo } from '../../../models/inventario';
 import { Pagina } from '../../../models/tipos-api';
 import { StockService } from '../../../services/stockService';
 import { MensagemErro } from '../../../shared/mensagem-erro/mensagem-erro';
+import { QuantidadeFormatada } from '../../../shared/quantidade-formatada';
 
 const TAMANHO_PAGINA = 10;
 
 // Pesquisa de artigos do Gestor (F011, RF-F011-01): procura só no nome do artigo.
 @Component({
-  imports: [FormsModule, MensagemErro],
+  imports: [FormsModule, MensagemErro, QuantidadeFormatada],
   selector: 'app-artigos',
   styleUrl: './artigos.scss',
   templateUrl: './artigos.html',

@@ -8,6 +8,7 @@
           <a
             class="nav-link"
             [routerLink]="item.rota"
+            [attr.data-testid]="'menu' + item.rota.replaceAll('/', '-')"
             routerLinkActive="active"
             [routerLinkActiveOptions]="{ exact: true }"
             >{{ item.rotulo }}</a
@@ -23,6 +24,7 @@
 
       <button
         id="terminar-sessao"
+        data-testid="shell-terminar-sessao"
         type="button"
         class="btn btn-outline-light btn-sm"
         (click)="terminarSessao()"

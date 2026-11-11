@@ -4,8 +4,13 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     include: ['e2e/**/*.e2e.ts'],
-    globalSetup: ['e2e/preparacao.mts'],
+    globalSetup: ['e2e/configuracao/preparacao.mts'],
     environment: 'node',
+    reporters: ['default', 'json', 'junit'],
+    outputFile: {
+      json: 'e2e/resultados/resultados.json',
+      junit: 'e2e/resultados/junit.xml',
+    },
     fileParallelism: false,
     testTimeout: 60_000,
     hookTimeout: 120_000,

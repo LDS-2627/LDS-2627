@@ -1,35 +1,10 @@
 // Testes de sistema da pesquisa de artigos do Gestor de Stock (F011).
-// Dados: e2e/seed.mts — artigos "Caixa arquivo E2E" e "Detergente E2E".
-import { WebDriver } from 'selenium-webdriver';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  abrirBrowser,
-  clicar,
-  elemento,
-  entrar,
-  esperarTexto,
-  existe,
-  guardarCaptura,
-  linhas,
-  pesquisar,
-  texto,
-} from '../apoio';
+// Dados: e2e/configuracao/seed.mts — artigos "Caixa arquivo E2E" e "Detergente E2E".
+import { describe, expect, it } from 'vitest';
+import { prepararBrowser } from '../suporte/browser';
+import { esperarTexto, existe, linhas, pesquisar, texto } from '../suporte/apoio';
 
-let driver: WebDriver;
-
-beforeEach(async () => {
-  driver = await abrirBrowser();
-  await entrar(driver, 'gestor');
-  await clicar(driver, 'menu-gestor-artigos');
-  await elemento(driver, 'artigos-tabela');
-});
-
-afterEach(async ({ task }) => {
-  if (task.result?.state === 'fail') {
-    await guardarCaptura(driver, task.name);
-  }
-  await driver.quit();
-});
+const browser = prepararBrowser('artigos');
 
 describe('TC-ST-WEB-STK-006 — Pesquisa de artigos pelo nome', () => {
   it.each(['detergente e2e', 'DETERGENTE E2E', 'DeTeRgEnTe E2e'])(
@@ -38,11 +13,11 @@ describe('TC-ST-WEB-STK-006 — Pesquisa de artigos pelo nome', () => {
       // Arrange — o ecrã abre com todos os artigos
 
       // Act
-      await pesquisar(driver, 'artigos', termo);
-      await esperarTexto(driver, 'artigos-estado-pagina', '(1 registos)');
+      await pesquisar(browser.driver, 'artigos', termo);
+      await esperarTexto(browser.driver, 'artigos-estado-pagina', '(1 registos)');
 
       // Assert
-      const [linha] = await linhas(driver, 'artigos-tabela');
+      const [linha] = await linhas(browser.driver, 'artigos-tabela');
       expect(linha).toContain('Detergente E2E');
       expect(linha).toContain('Litro');
       expect(linha).toContain('Exige');
@@ -57,10 +32,12 @@ describe('TC-ST-WEB-STK-007 — Pesquisa de artigos sem resultados', () => {
     const termo = 'nao-existe-e2e';
 
     // Act
-    await pesquisar(driver, 'artigos', termo);
+    await pesquisar(browser.driver, 'artigos', termo);
 
     // Assert
-    expect(await texto(driver, 'artigos-sem-resultados')).toContain('Não foram encontrados');
-    expect(await existe(driver, 'artigos-tabela')).toBe(false);
+    expect(await texto(browser.driver, 'artigos-sem-resultados')).toContain(
+      'Não foram encontrados',
+    );
+    expect(await existe(browser.driver, 'artigos-tabela')).toBe(false);
   });
 });

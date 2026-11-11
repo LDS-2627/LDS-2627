@@ -4,9 +4,9 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { Builder, By, until, WebDriver, WebElement } from 'selenium-webdriver';
 import { Options } from 'selenium-webdriver/chrome.js';
 import { Options as OpcoesEdge } from 'selenium-webdriver/edge.js';
-import { BASE_WEB, credenciais, PerfilTeste } from './ambiente.mts';
+import { BASE_WEB, credenciais, type PerfilTeste } from '../configuracao/ambiente.mts';
 
-export type { PerfilTeste } from './ambiente.mts';
+export type { PerfilTeste } from '../configuracao/ambiente.mts';
 
 const BASE = BASE_WEB;
 const ESPERA = 15_000;

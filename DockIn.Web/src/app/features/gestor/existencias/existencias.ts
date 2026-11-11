@@ -5,13 +5,14 @@ import { ExistenciaPesquisa, LocalizacaoExistencias } from '../../../models/inve
 import { Pagina, Quantidade } from '../../../models/tipos-api';
 import { StockService } from '../../../services/stockService';
 import { MensagemErro } from '../../../shared/mensagem-erro/mensagem-erro';
+import { QuantidadeFormatada } from '../../../shared/quantidade-formatada';
 
 const TAMANHO_PAGINA = 10;
 
 // Ecrã W-GS-01 (ExistenciasComponent no I010): pesquisa de existências por artigo, lote ou
 // localização (F011) e consulta das existências de uma localização (F005).
 @Component({
-  imports: [FormsModule, MensagemErro],
+  imports: [FormsModule, MensagemErro, QuantidadeFormatada],
   selector: 'app-existencias',
   styleUrl: './existencias.scss',
   templateUrl: './existencias.html',

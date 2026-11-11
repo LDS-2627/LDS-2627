@@ -1,13 +1,13 @@
 // Dados de teste dos testes de sistema (plano de testes Web, secção 6), criados pela própria API.
 // Não usa SQL: passa pelas regras do backend. Pode correr sempre: só cria o que ainda não existe.
 //
-// É executado automaticamente antes dos testes (e2e/preparacao.mts) e também à mão:
+// É executado automaticamente antes dos testes (e2e/configuracao/preparacao.mts) e também à mão:
 //   npm run e2e:seed
 //
-// Credenciais: ver e2e/ambiente.mts e e2e/.env.exemplo.
+// Credenciais: ver e2e/configuracao/ambiente.mts e .env.example na raiz do projeto.
 
 import { pathToFileURL } from 'node:url';
-import { BASE_API, CONTAS, credenciais, PerfilTeste } from './ambiente.mts';
+import { BASE_API, CONTAS, credenciais, type PerfilTeste } from './ambiente.mts';
 
 // ---------- Pedidos à API ----------
 
