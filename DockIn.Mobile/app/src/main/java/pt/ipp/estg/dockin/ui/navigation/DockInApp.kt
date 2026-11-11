@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.lifecycle.viewmodel.compose.viewModel
 import pt.ipp.estg.dockin.app.di.Dependencias
-import pt.ipp.estg.dockin.domain.model.Perfil
 import pt.ipp.estg.dockin.ui.features.acesso.AcessoScreen
 import pt.ipp.estg.dockin.ui.features.acesso.AcessoViewModel
 import pt.ipp.estg.dockin.ui.navigation.components.DockInNavigationDrawer
@@ -21,14 +20,11 @@ fun DockInApp() {
     if (atual == null) {
         AcessoScreen(acesso)
     } else {
-        val profile = when (atual.utilizador.perfil) {
-            Perfil.Operador -> DemoProfile.Operator
-            Perfil.GestorStock -> DemoProfile.StockManager
-        }
-        key(profile) {
+        // A chave é o token: cada sessão nova começa com a navegação limpa, sem ecrãs da anterior.
+        key(atual.token) {
             DockInNavigationDrawer(
-                profile = profile,
-                onChangeProfile = acesso::terminarSessao,
+                profile = atual.utilizador.perfil,
+                onTerminarSessao = acesso::terminarSessao,
             )
         }
     }

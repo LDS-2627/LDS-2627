@@ -23,10 +23,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import pt.ipp.estg.dockin.core.network.RetrofitHelper
+import pt.ipp.estg.dockin.domain.model.Perfil
 import java.io.IOException
 
 @Composable
-fun HomeScreen(profile: DemoProfile, onAreaClick: (InternalRoutes) -> Unit) {
+fun HomeScreen(profile: Perfil, onAreaClick: (InternalRoutes) -> Unit) {
     val scope = rememberCoroutineScope()
 
     var result by remember { mutableStateOf<String?>(null) }
