@@ -1,0 +1,41 @@
+import { Routes } from '@angular/router';
+import { perfilGuard } from './core/perfil-guard';
+import { ShellComponent } from './layout/shell/shell';
+
+export const routes: Routes = [
+  {
+    path: '',
+    component: ShellComponent,
+    children: [
+      {
+        path: 'administrador',
+        canActivate: [perfilGuard],
+        data: { perfis: ['Administrador'] },
+        title: 'DockIn — Administrador',
+        loadComponent: () =>
+          import('./features/administrador/inicio-administrador/inicio-administrador').then(
+            (m) => m.InicioAdministrador,
+          ),
+      },
+      {
+        path: 'gestor',
+        canActivate: [perfilGuard],
+        data: { perfis: ['GestorStock'] },
+        title: 'DockIn — Gestor de Stock',
+        loadComponent: () =>
+          import('./features/gestor/inicio-gestor/inicio-gestor').then((m) => m.InicioGestor),
+      },
+      {
+        path: 'licitador',
+        canActivate: [perfilGuard],
+        data: { perfis: ['Licitador'] },
+        title: 'DockIn — Licitador',
+        loadComponent: () =>
+          import('./features/licitador/inicio-licitador/inicio-licitador').then(
+            (m) => m.InicioLicitador,
+          ),
+      },
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];
