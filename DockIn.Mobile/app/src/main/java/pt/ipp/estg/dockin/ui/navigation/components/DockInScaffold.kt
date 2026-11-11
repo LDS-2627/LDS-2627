@@ -12,16 +12,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import kotlinx.coroutines.launch
-import pt.ipp.estg.dockin.ui.navigation.DemoProfile
+import pt.ipp.estg.dockin.domain.model.Perfil
 import pt.ipp.estg.dockin.ui.navigation.MyNavHost
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DockInScaffold(
-    profile: DemoProfile,
+    profile: Perfil,
     drawerState: DrawerState,
     navController: NavHostController,
-    onChangeProfile: () -> Unit,
+    onTerminarSessao: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     Scaffold(
@@ -32,7 +32,7 @@ fun DockInScaffold(
                     TextButton(onClick = { scope.launch { drawerState.open() } }) { Text("Menu") }
                 },
                 actions = {
-                    TextButton(onClick = onChangeProfile) { Text("Trocar perfil") }
+                    TextButton(onClick = onTerminarSessao) { Text("Terminar sessão") }
                 },
             )
         },
