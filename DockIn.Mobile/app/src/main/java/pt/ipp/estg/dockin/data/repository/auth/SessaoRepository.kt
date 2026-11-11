@@ -48,7 +48,7 @@ class SessaoRepository(private val api: AuthApi) {
 
         try {
             api.terminarSessao("Bearer ${atual.token}")
-        } catch (_: IOException) {
+        } catch (erro: IOException) {
             // Sem ligação: não há nada a fazer nem a mostrar.
         }
     }

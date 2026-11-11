@@ -1,17 +1,21 @@
-package pt.ipp.estg.dockin.ui.features.gestorstock.pesquisa.components
+package pt.ipp.estg.dockin.ui.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
 @Composable
-fun BarraPesquisa(query: String, onQueryChange: (String) -> Unit) {
+fun BarraPesquisa(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    label: @Composable () -> Unit,
+    modifier: Modifier = Modifier
+) {
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
-        label = { Text("Pesquisar artigo, lote ou localização") },
+        label = label,
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )

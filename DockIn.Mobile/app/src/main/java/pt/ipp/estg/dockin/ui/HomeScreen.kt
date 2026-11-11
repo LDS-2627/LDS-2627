@@ -17,7 +17,10 @@ fun HomeScreen() {
     val atual = estadoSessao
 
     if (atual == null) {
-        val acesso = viewModel { AcessoViewModel(Dependencias.sessaoRepository) }
+        val acesso = viewModel {
+            AcessoViewModel(Dependencias.sessaoRepository)
+        }
+
         AcessoScreen(acesso)
     } else {
 
