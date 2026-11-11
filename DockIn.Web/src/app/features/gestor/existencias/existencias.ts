@@ -30,7 +30,14 @@ export class Existencias {
 
   protected readonly totalPaginas = computed(() => {
     const pagina = this.resultado();
-    return pagina ? Math.max(1, Math.ceil(Number(pagina.total) / pagina.tamanhoPagina)) : 0;
+
+    var qtdPaginas = 0;
+
+    if (pagina != null) {
+      qtdPaginas = Math.max(1, Math.ceil(Number(pagina.total) / pagina?.tamanhoPagina));
+    }
+
+    return qtdPaginas;
   });
 
   // Termo da última pesquisa: mudar de página não usa o que entretanto se escreveu na caixa.

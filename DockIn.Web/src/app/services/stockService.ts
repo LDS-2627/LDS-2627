@@ -1,6 +1,6 @@
 import { inject, Service } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { ExistenciaPesquisa, LocalizacaoExistencias } from '../models/inventario';
+import { Artigo, ExistenciaPesquisa, LocalizacaoExistencias } from '../models/inventario';
 import { Id, Pagina } from '../models/tipos-api';
 import { ApiClient } from './api-client';
 
@@ -28,6 +28,20 @@ export class StockService {
   consultarLocalizacao(localizacaoId: Id): Promise<LocalizacaoExistencias> {
     return firstValueFrom(
       this.api.get<LocalizacaoExistencias>(`localizacoes/${localizacaoId}/stock`),
+    );
+  }
+
+  pesquisarArtigos(
+    numeroPagina: number,
+    tamanhoPagina: number,
+    pesquisa: string,
+  ): Promise<Pagina<Artigo>> {
+    return firstValueFrom(
+      this.api.get('inventario/artigos', {
+        numeroPagina,
+        tamanhoPagina,
+        pesquisa,
+      }),
     );
   }
 }

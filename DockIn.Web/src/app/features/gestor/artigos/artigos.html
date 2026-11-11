@@ -1,0 +1,91 @@
+<h2 class="mb-4">Artigos — Pesquisa</h2>
+
+<form class="row g-2 mb-4" (ngSubmit)="consultar()" novalidate>
+  <div class="col-md-8">
+    <label class="visually-hidden" for="pesquisa">Pesquisar artigo por nome</label>
+    <input
+      id="pesquisa"
+      name="pesquisa"
+      type="search"
+      class="form-control"
+      placeholder="Pesquisar artigo por nome"
+      autocomplete="off"
+      [(ngModel)]="pesquisa"
+    />
+  </div>
+
+  <div class="col-md-auto">
+    <button id="consultar" type="submit" class="btn btn-primary" [disabled]="aCarregar()">
+      Consultar
+    </button>
+  </div>
+</form>
+
+<app-mensagem-erro [erro]="erro()" />
+
+@if (aCarregar()) {
+  <p id="a-carregar" class="text-muted" role="status">A carregar artigos…</p>
+}
+
+@if (resultado(); as pagina) {
+  @if (pagina.itens.length === 0) {
+    <p id="sem-resultados" class="alert alert-secondary" role="status">
+      Não foram encontrados artigos para a pesquisa.
+    </p>
+  } @else {
+    <table id="tabela-artigos" class="table table-striped align-middle">
+      <thead>
+        <tr>
+          <th scope="col">Nome</th>
+          <th scope="col">Descrição</th>
+          <th scope="col">Unidade</th>
+          <th scope="col" class="text-end">Nível mínimo</th>
+          <th scope="col">Validade</th>
+          <th scope="col">Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (a of pagina.itens; track a.id) {
+          <tr>
+            <td>{{ a.nome }}</td>
+            <td>{{ a.descricao ?? '—' }}</td>
+            <td>{{ a.unidade }}</td>
+            <td class="text-end">{{ a.nivelMinimoStock }}</td>
+            <td>{{ a.requerValidade ? 'Exige' : 'Não exige' }}</td>
+            <td>
+              @if (a.ativo) {
+                <span class="badge text-bg-success">ativo</span>
+              } @else {
+                <span class="badge text-bg-secondary">inativo</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <nav class="d-flex align-items-center gap-3" aria-label="Paginação dos artigos">
+      <button
+        id="pagina-anterior"
+        type="button"
+        class="btn btn-outline-secondary btn-sm"
+        [disabled]="pagina.numeroPagina <= 1 || aCarregar()"
+        (click)="irParaPagina(pagina.numeroPagina - 1)"
+      >
+        Anterior
+      </button>
+      <span id="estado-pagina">
+        Página {{ pagina.numeroPagina }} de {{ totalPaginas() }} ({{ pagina.total }} registos)
+      </span>
+      <button
+        id="pagina-seguinte"
+        type="button"
+        class="btn btn-outline-secondary btn-sm"
+        [disabled]="pagina.numeroPagina >= totalPaginas() || aCarregar()"
+        (click)="irParaPagina(pagina.numeroPagina + 1)"
+      >
+        Seguinte
+      </button>
+    </nav>
+  }
+}

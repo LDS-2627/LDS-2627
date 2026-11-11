@@ -41,6 +41,11 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./features/gestor/existencias/existencias').then((m) => m.Existencias),
           },
+          {
+            path: 'artigos',
+            title: 'Pesquisa Artigos',
+            loadComponent: () => import('./features/gestor/artigos/artigos').then((m) => m.Artigos),
+          },
         ],
       },
       {
