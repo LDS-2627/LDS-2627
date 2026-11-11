@@ -11,11 +11,12 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import pt.ipp.estg.dockin.domain.model.Perfil
 
 @Composable
 fun MyNavHost(
     navController: NavHostController,
-    profile: DemoProfile,
+    profile: Perfil,
     modifier: Modifier = Modifier,
 ) {
     NavHost(

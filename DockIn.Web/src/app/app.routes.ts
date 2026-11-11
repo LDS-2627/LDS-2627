@@ -1,12 +1,19 @@
 import { Routes } from '@angular/router';
 import { perfilGuard } from './core/perfil-guard';
+import { rotaDeEntrada } from './core/rota-inicial';
 import { ShellComponent } from './layout/shell/shell';
 
 export const routes: Routes = [
   {
+    path: 'login',
+    title: 'DockIn — Iniciar sessão',
+    loadComponent: () => import('./features/login/login').then((m) => m.Login),
+  },
+  {
     path: '',
     component: ShellComponent,
     children: [
+      { path: '', pathMatch: 'full', redirectTo: rotaDeEntrada },
       {
         path: 'administrador',
         canActivate: [perfilGuard],

@@ -23,11 +23,11 @@ describe('perfilGuard', () => {
     expect(executar('GestorStock', ['GestorStock'])).toBe(true);
   });
 
-  it('recusa outro perfil', () => {
-    expect(executar('Licitador', ['Administrador'])).toBe(false);
+  it('envia outro perfil para a sua página inicial', () => {
+    expect(String(executar('Licitador', ['Administrador']))).toBe('/licitador');
   });
 
-  it('recusa quando não há utilizador autenticado', () => {
-    expect(executar(null, ['Administrador'])).toBe(false);
+  it('envia para o login quando não há utilizador autenticado', () => {
+    expect(String(executar(null, ['Administrador']))).toBe('/login');
   });
 });

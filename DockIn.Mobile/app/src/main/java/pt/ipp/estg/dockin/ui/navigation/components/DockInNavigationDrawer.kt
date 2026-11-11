@@ -18,11 +18,12 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.launch
-import pt.ipp.estg.dockin.ui.navigation.DemoProfile
+import pt.ipp.estg.dockin.domain.model.Perfil
+import pt.ipp.estg.dockin.ui.navigation.areas
 import pt.ipp.estg.dockin.ui.navigation.InternalRoutes
 
 @Composable
-fun DockInNavigationDrawer(profile: DemoProfile, onChangeProfile: () -> Unit) {
+fun DockInNavigationDrawer(profile: Perfil, onTerminarSessao: () -> Unit) {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val navController = rememberNavController()
     val scope = rememberCoroutineScope()
@@ -56,7 +57,7 @@ fun DockInNavigationDrawer(profile: DemoProfile, onChangeProfile: () -> Unit) {
             profile = profile,
             drawerState = drawerState,
             navController = navController,
-            onChangeProfile = onChangeProfile,
+            onTerminarSessao = onTerminarSessao,
         )
     }
 }
