@@ -9,6 +9,132 @@
     </div>
 
     <div class="col-md-auto">
-        <button id="consultar" type="submit" class="btn btn-primary">Consultar</button>
+        <button id="consultar" type="submit" class="btn btn-primary" [disabled]="aCarregar()">
+            Consultar
+        </button>
     </div>
 </form>
+
+<app-mensagem-erro [erro]="erro()" />
+
+@if (aCarregar()) {
+<p id="a-carregar" class="text-muted" role="status">A carregar existências…</p>
+}
+
+@if (localizacao(); as l) {
+<!-- F005: existências de uma localização. -->
+<section id="detalhe-localizacao">
+    <div class="d-flex align-items-center gap-2 mb-3">
+        <h3 class="h5 mb-0">Localização {{ l.codigo }}</h3>
+        <span class="text-muted">(armazém {{ l.armazemId }})</span>
+        @if (!l.ativa) {
+        <span id="localizacao-inativa" class="badge text-bg-secondary">inativa</span>
+        }
+        <button id="voltar-pesquisa" type="button" class="btn btn-outline-secondary btn-sm ms-auto"
+            (click)="fecharLocalizacao()">
+            Voltar à pesquisa
+        </button>
+    </div>
+
+    @if (!l.temRegistos) {
+    <p id="sem-registos" class="alert alert-secondary" role="status">
+        Esta localização não tem registos de existência.
+    </p>
+    } @else {
+    @if (!l.temStock) {
+    <p id="so-quantidade-zero" class="alert alert-warning" role="status">
+        Esta localização tem registos de existência, todos com quantidade zero.
+    </p>
+    }
+
+    <table id="tabela-localizacao" class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th scope="col">Artigo</th>
+                <th scope="col">Lote</th>
+                <th scope="col">Validade</th>
+                <th scope="col" class="text-end">Quantidade</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (e of l.existencias; track $index) {
+            <tr>
+                <td>{{ e.nomeArtigo }}</td>
+                <td>{{ e.referenciaLote }}</td>
+                <td>
+                    {{ e.validade ?? '—' }}
+                    @if (e.expirado) {
+                    <span class="badge text-bg-danger ms-1">expirado</span>
+                    }
+                </td>
+                <td class="text-end">
+                    {{ e.quantidade }} {{ e.unidade }}
+                    @if (quantidadeZero(e.quantidade)) {
+                    <span class="badge text-bg-warning ms-1">quantidade zero</span>
+                    }
+                </td>
+            </tr>
+            }
+        </tbody>
+    </table>
+    }
+</section>
+} @else {
+@if (resultado(); as pagina) {
+@if (pagina.itens.length === 0) {
+<p id="sem-resultados" class="alert alert-secondary" role="status">
+    Não foram encontradas existências para a pesquisa.
+</p>
+} @else {
+<table id="tabela-existencias" class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th scope="col">Artigo</th>
+            <th scope="col">Lote</th>
+            <th scope="col">Validade</th>
+            <th scope="col">Localização</th>
+            <th scope="col">Armazém</th>
+            <th scope="col" class="text-end">Quantidade</th>
+        </tr>
+    </thead>
+    <tbody>
+        @for (e of pagina.itens; track $index) {
+        <tr>
+            <td>{{ e.nomeArtigo }}</td>
+            <td>{{ e.referenciaLote }}</td>
+            <td>{{ e.validade ?? '—' }}</td>
+            <td>
+                <button type="button" class="btn btn-link p-0 localizacao" title="Ver as existências desta localização"
+                    (click)="abrirLocalizacao(e)">
+                    {{ e.codigoLocalizacao }}
+                </button>
+            </td>
+            <td>{{ e.armazemId }}</td>
+            <td class="text-end">
+                {{ e.quantidade }} {{ e.unidade }}
+                @if (quantidadeZero(e.quantidade)) {
+                <span class="badge text-bg-warning ms-1">quantidade zero</span>
+                }
+            </td>
+        </tr>
+        }
+    </tbody>
+</table>
+
+<nav class="d-flex align-items-center gap-3" aria-label="Paginação das existências">
+    <button id="pagina-anterior" type="button" class="btn btn-outline-secondary btn-sm"
+        [disabled]="pagina.numeroPagina <= 1 || aCarregar()" (click)="irParaPagina(pagina.numeroPagina - 1)">
+        Anterior
+    </button>
+    <span id="estado-pagina">
+        Página {{ pagina.numeroPagina }} de {{ totalPaginas() }} ({{ pagina.total }} registos)
+    </span>
+    <button id="pagina-seguinte" type="button" class="btn btn-outline-secondary btn-sm"
+        [disabled]="pagina.numeroPagina >= totalPaginas() || aCarregar()"
+        (click)="irParaPagina(pagina.numeroPagina + 1)">
+        Seguinte
+    </button>
+</nav>
+}
+}
+}
