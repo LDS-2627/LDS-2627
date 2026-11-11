@@ -20,19 +20,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import pt.ipp.estg.dockin.core.network.ApiClient
-import pt.ipp.estg.dockin.core.network.ApiResult
+import pt.ipp.estg.dockin.core.network.RetrofitHelper
+import java.io.IOException
 
 @Composable
 fun HomeScreen(profile: DemoProfile, onAreaClick: (InternalRoutes) -> Unit) {
-    val context = LocalContext.current
-    val api = remember(context) { ApiClient(context.applicationContext) }
     val scope = rememberCoroutineScope()
 
-    var result by remember { mutableStateOf<ApiResult?>(null) }
+    var result by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
 
     Column(
@@ -59,7 +56,11 @@ fun HomeScreen(profile: DemoProfile, onAreaClick: (InternalRoutes) -> Unit) {
                     loading = true
                     result = null
                     try {
-                        result = api.get("auth/me")
+                        // Qualquer resposta HTTP (incluindo 401 sem sessão) prova que a API está acessível.
+                        val resposta = RetrofitHelper.api.obterSessao()
+                        result = "API acessível (HTTP ${resposta.code()})."
+                    } catch (_: IOException) {
+                        result = "Não foi possível contactar a API. Verifique a ligação e o endereço."
                     } finally {
                         loading = false
                     }
@@ -71,15 +72,9 @@ fun HomeScreen(profile: DemoProfile, onAreaClick: (InternalRoutes) -> Unit) {
             Text(if (loading) "A contactar a API…" else "Verificar comunicação com a API")
         }
 
-        result?.let { response ->
+        result?.let { texto ->
             Spacer(Modifier.height(12.dp))
-            Text(
-                when (response) {
-                    is ApiResult.Success -> "API acessível."
-                    is ApiResult.Failure -> listOfNotNull(response.code, response.message)
-                        .joinToString(": ")
-                },
-            )
+            Text(texto)
         }
     }
 }
