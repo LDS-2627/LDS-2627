@@ -40,5 +40,4 @@ export class ShellComponent {
     const perfil = this.utilizador()?.perfil;
     return perfil ? NOME_PERFIL[perfil] : '';
   });
-
 }
