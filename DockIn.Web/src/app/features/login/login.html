@@ -1,0 +1,71 @@
+<!-- Ecrã W-ACC-01 — Acesso (protótipo de baixa fidelidade m2 v01, secção 3.1). -->
+<header class="barra-topo">
+  <span class="marca">DockIn</span>
+  <span class="contexto">Autenticação</span>
+</header>
+
+<div class="corpo">
+  <!-- O menu lateral só tem entradas depois da autenticação: depende do perfil. -->
+  <aside class="menu-lateral" aria-hidden="true"></aside>
+
+  <main class="conteudo">
+    <h1 class="titulo">Acesso</h1>
+
+    <section class="painel">
+      <h2 class="subtitulo">Iniciar sessão</h2>
+
+      @if (aviso(); as texto) {
+        <div
+          id="aviso-sessao"
+          data-testid="login-aviso-sessao"
+          class="alert alert-info"
+          role="status"
+        >
+          {{ texto }}
+        </div>
+      }
+
+      <app-mensagem-erro [erro]="erro()" />
+
+      <form #formulario="ngForm" (ngSubmit)="entrar()" novalidate>
+        <label class="visually-hidden" for="email">Identificação</label>
+        <input
+          id="email"
+          data-testid="login-email"
+          name="email"
+          type="email"
+          class="campo"
+          placeholder="Identificação"
+          autocomplete="username"
+          required
+          [(ngModel)]="email"
+        />
+
+        <label class="visually-hidden" for="palavra-passe">Palavra-passe</label>
+        <input
+          id="palavra-passe"
+          data-testid="login-palavra-passe"
+          name="palavraPasse"
+          type="password"
+          class="campo"
+          placeholder="Palavra-passe"
+          autocomplete="current-password"
+          required
+          [(ngModel)]="palavraPasse"
+        />
+
+        <button
+          id="entrar"
+          data-testid="login-entrar"
+          type="submit"
+          class="botao-entrar"
+          [disabled]="formulario.invalid || aEnviar()"
+        >
+          {{ aEnviar() ? 'A entrar…' : 'Entrar' }}
+        </button>
+      </form>
+
+      <p class="nota">A navegação apresentada após autenticação depende do perfil.</p>
+    </section>
+  </main>
+</div>

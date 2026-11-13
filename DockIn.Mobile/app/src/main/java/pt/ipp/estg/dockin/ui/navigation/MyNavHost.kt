@@ -1,36 +1,46 @@
 package pt.ipp.estg.dockin.ui.navigation
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import pt.ipp.estg.dockin.model.Perfil
+import pt.ipp.estg.dockin.ui.features.gestorstock.pesquisa.PesquisaScreen
+import pt.ipp.estg.dockin.ui.features.gestorstock.GestorStockScreen
+import pt.ipp.estg.dockin.ui.features.operador.entrada.EntradaStockScreen
+import pt.ipp.estg.dockin.ui.features.operador.inicio.OperadorScreen
 
 @Composable
 fun MyNavHost(
     navController: NavHostController,
-    profile: DemoProfile,
+    profile: Perfil,
     modifier: Modifier = Modifier,
 ) {
     NavHost(
         navController = navController,
-        startDestination = InternalRoutes.Home.name,
+        startDestination = profile.areas.first().name,
         modifier = modifier,
     ) {
-        composable(InternalRoutes.Home.name) {
-            HomeScreen(profile = profile, onAreaClick = { route -> navController.navigate(route.name) })
+        if (profile == Perfil.Operador) {
+            // Ecrã inicial do Operador: mostra alguns itens de stock para não abrir vazio.
+            composable(InternalRoutes.OperatorHome.name) {
+                OperadorScreen()
+            }
+
+            // Registo de entradas de stock e comprovativo (I059).
+            composable(InternalRoutes.StockEntry.name) {
+                EntradaStockScreen()
+            }
+
+            composable(InternalRoutes.Stock.name) {
+                PesquisaScreen(area = InternalRoutes.Stock)
+            }
         }
-        profile.areas.forEach { route ->
-            composable(route.name) {
-                Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                    Text("${route.label} — ecrã em preparação")
-                }
+
+        if (profile == Perfil.GestorStock) {
+            composable(InternalRoutes.StockManagement.name) {
+                GestorStockScreen()
             }
         }
     }

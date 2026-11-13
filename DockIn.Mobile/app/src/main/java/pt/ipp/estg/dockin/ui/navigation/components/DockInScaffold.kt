@@ -1,38 +1,45 @@
 package pt.ipp.estg.dockin.ui.navigation.components
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import kotlinx.coroutines.launch
-import pt.ipp.estg.dockin.ui.navigation.DemoProfile
+import pt.ipp.estg.dockin.model.Perfil
 import pt.ipp.estg.dockin.ui.navigation.MyNavHost
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DockInScaffold(
-    profile: DemoProfile,
+    profile: Perfil,
     drawerState: DrawerState,
     navController: NavHostController,
-    onChangeProfile: () -> Unit,
+    onTerminarSessao: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("DockIn") },
+                title = {},
                 navigationIcon = {
-                    TextButton(onClick = { scope.launch { drawerState.open() } }) { Text("Menu") }
+                    IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                        Icon(Icons.Default.Menu, contentDescription = "Abrir menu de navegação")
+                    }
                 },
                 actions = {
-                    TextButton(onClick = onChangeProfile) { Text("Trocar perfil") }
+                    IconButton(onClick = onTerminarSessao) {
+                        Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Terminar sessão")
+                    }
                 },
             )
         },

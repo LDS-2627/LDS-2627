@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ROTA_LOGIN } from '../../core/rota-inicial';
 import { AuthService } from '../../services/auth';
 import { Perfil } from '../../models/perfil';
 
@@ -11,7 +12,13 @@ interface ItemMenu {
 // Cada funcionalidade acrescenta aqui as suas entradas, só nos perfis autorizados.
 const MENU: Record<Perfil, ItemMenu[]> = {
   Administrador: [{ rotulo: 'Início', rota: '/administrador' }],
-  GestorStock: [{ rotulo: 'Início', rota: '/gestor' }],
+
+  GestorStock: [
+    { rotulo: 'Início', rota: '/gestor' },
+    { rotulo: 'Existências', rota: '/gestor/existencias' },
+    { rotulo: 'Artigos', rota: '/gestor/artigos' },
+  ],
+
   Licitador: [{ rotulo: 'Início', rota: '/licitador' }],
 };
 
@@ -30,14 +37,33 @@ const NOME_PERFIL: Record<Perfil, string> = {
 })
 export class ShellComponent {
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
   protected readonly utilizador = this.auth.utilizador;
   protected readonly menu = computed(() => {
     const perfil = this.utilizador()?.perfil;
     return perfil ? MENU[perfil] : [];
   });
+
   protected readonly nomePerfil = computed(() => {
     const perfil = this.utilizador()?.perfil;
     return perfil ? NOME_PERFIL[perfil] : '';
   });
+
+  constructor() {
+    // Sempre que deixa de haver sessão (logout, expiração ou revogação), volta ao login.
+    effect(() => {
+      if (!this.auth.autenticado()) {
+        void this.router.navigateByUrl(ROTA_LOGIN);
+      }
+    });
+  }
+
+  protected async terminarSessao(): Promise<void> {
+    try {
+      await this.auth.terminarSessao();
+    } catch {
+      // A sessão local termina mesmo que o servidor não responda; não há nada a mostrar aqui.
+    }
+  }
 }

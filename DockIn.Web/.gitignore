@@ -42,3 +42,7 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Capturas dos testes de sistema falhados
+/e2e/resultados
+/e2e/.env
