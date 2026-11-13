@@ -60,6 +60,16 @@ A URL base da API está em `public/config.json`, lido no arranque da aplicação
 | `npm run build` | Build de produção em `dist/dockin-web` |
 | `npm test` | Testes unitários em modo watch |
 | `npm run test:ci` | Testes unitários uma vez (pipeline) |
+| `npm run lint` | ESLint no código TypeScript de produção; erros devolvem código de saída diferente de zero |
+| `npm run lint:fix` | Aplica as correções automáticas disponíveis do ESLint |
+| `npm run format:check` | Verifica a formatação com Prettier |
+| `npm run format` | Aplica a formatação com Prettier |
+
+O ESLint 9 usa `eslint.config.mjs`, com os perfis `@eslint/js` recomendado e
+`typescript-eslint` recomendado. A análise abrange `src/**/*.ts`; exclui dependências,
+resultados gerados e `*.spec.ts`, que são testes. O Prettier verifica também os templates
+HTML e os estilos. As terminações de linha existentes são preservadas para permitir a
+execução em Windows e Linux.
 
 ## Estrutura
 
