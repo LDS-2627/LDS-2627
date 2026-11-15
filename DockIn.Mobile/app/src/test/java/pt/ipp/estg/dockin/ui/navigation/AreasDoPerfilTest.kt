@@ -7,14 +7,22 @@ import pt.ipp.estg.dockin.model.Perfil
 
 class AreasDoPerfilTest {
     @Test
-    fun `TC-UT-MOB-ACC-024 o Operador ve a consulta de stock primeiro e a pesquisa de artigos`() {
-        // Arrange
-        val esperado = listOf(InternalRoutes.Stock, InternalRoutes.Articles)
-        // Act
-        val areas = Perfil.Operador.areas
-        // Assert
-        assertEquals(esperado, areas)
+    fun `o Operador ve o inicio, a entrada e a consulta de stock`() {
+        assertEquals(
+            listOf(
+                InternalRoutes.OperatorHome,
+                InternalRoutes.StockEntry,
+                InternalRoutes.Stock,
+            ),
+            Perfil.Operador.areas,
+        )
         assertEquals("Operador", Perfil.Operador.label)
+    }
+
+    @Test
+    fun `o inicio e o ecra de partida do Operador e o destino do voltar`() {
+        // A primeira área é o startDestination e o alvo do popUpTo do menu.
+        assertEquals(InternalRoutes.OperatorHome, Perfil.Operador.areas.first())
     }
 
     @Test

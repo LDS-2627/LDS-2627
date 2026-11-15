@@ -44,7 +44,9 @@ describe('paraErroApi', () => {
   });
 
   it('usa uma mensagem genérica quando o corpo não segue o formato Problema', () => {
-    const erro = paraErroApi(new HttpErrorResponse({ status: 404, error: '<html>Not Found</html>' }));
+    const erro = paraErroApi(
+      new HttpErrorResponse({ status: 404, error: '<html>Not Found</html>' }),
+    );
 
     expect(erro.status).toBe(404);
     expect(erro.codigo).toBe('ERRO_DESCONHECIDO');

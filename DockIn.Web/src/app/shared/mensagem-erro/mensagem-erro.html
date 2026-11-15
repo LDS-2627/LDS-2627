@@ -1,15 +1,13 @@
 @if (erro(); as e) {
-
-<div class="alert alert-danger" role="alert" data-testid="mensagem-erro">
+  <div class="alert alert-danger" role="alert" data-testid="mensagem-erro">
     <div>{{ e.message }}</div>
 
     @if (detalhes().length > 0) {
-    <ul class="mb-0 mt-2">
-
+      <ul class="mb-0 mt-2">
         @for (detalhe of detalhes(); track $index) {
-        <li>{{ detalhe }}</li>
+          <li>{{ detalhe }}</li>
         }
-    </ul>
+      </ul>
     }
-</div>
+  </div>
 }
