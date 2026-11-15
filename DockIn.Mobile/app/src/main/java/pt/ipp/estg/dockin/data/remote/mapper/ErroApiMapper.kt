@@ -45,7 +45,7 @@ private fun lerProblema(corpo: String?): Problema? {
 
     return try {
         gson.fromJson(corpo, Problema::class.java)
-    } catch (_: JsonParseException) {
+    } catch (erro: JsonParseException) {
         null
     }
 }

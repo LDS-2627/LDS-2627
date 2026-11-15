@@ -16,10 +16,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.NavDestination.Companion.hierarchy
 import kotlinx.coroutines.launch
 import pt.ipp.estg.dockin.model.Perfil
 import pt.ipp.estg.dockin.ui.navigation.areas
@@ -30,7 +32,6 @@ fun DockInNavigationDrawer(profile: Perfil, onTerminarSessao: () -> Unit) {
     val navController = rememberNavController()
     val scope = rememberCoroutineScope()
     val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = backStackEntry?.destination?.route
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -47,16 +48,16 @@ fun DockInNavigationDrawer(profile: Perfil, onTerminarSessao: () -> Unit) {
 
                     NavigationDrawerItem(
                         label = { Text(route.label) },
-                        selected = currentRoute == route.name,
+                        selected = backStackEntry?.destination?.hierarchy?.any { it.route == route.name } == true,
                         onClick = {
                             navController.navigate(route.name) {
                                 popUpTo(profile.areas.first().name) { saveState = true }
                                 launchSingleTop = true
-                                restoreState = true
+                                restoreState = false
                             }
                             scope.launch { drawerState.close() }
                         },
-                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding).testTag("menu-${route.name}"),
                     )
                 }
             }

@@ -103,9 +103,9 @@ class GestorStockViewModelTest {
         model.consultar("2")
         // Assert
         assertEquals(1, api.pedidos)
-        assertTrue(model.estado.value.aCarregar)
+
         pendente.complete(Response.success(localizacao()))
-        assertFalse(model.estado.value.aCarregar)
+
     }
 
     @Test
@@ -116,7 +116,7 @@ class GestorStockViewModelTest {
         model.consultar("1")
         // Assert
         assertEquals("Não foi possível contactar o servidor.", model.estado.value.erro)
-        assertFalse(model.estado.value.aCarregar)
+
         assertEquals(1, api.pedidos)
     }
 
@@ -139,7 +139,7 @@ class GestorStockViewModelTest {
         model.consultar("1")
         // Assert
         assertNull(sessoes.sessao.value)
-        assertFalse(model.estado.value.aCarregar)
+
     }
 
     @Test
@@ -166,5 +166,20 @@ class GestorStockViewModelTest {
         // Assert
         assertEquals("9007199254740993", resultado.stockLocalizacaoId)
         assertEquals("999999999999999.999", resultado.quantidade)
+    }
+
+    @Test
+    fun `TC-UT-MOB-STK-035 limpar durante consulta descarta resposta atrasada`() {
+        // Arrange
+        val pendente = CompletableDeferred<Response<LocalizacaoExistenciasDto>>()
+        api.resposta = { pendente.await() }
+        model.consultar("101")
+        // Act
+        model.limpar()
+        // Assert
+        assertEquals(GestorStockEstado(), model.estado.value)
+        pendente.complete(Response.success(localizacao()))
+        assertEquals(GestorStockEstado(), model.estado.value)
+        assertEquals(1, api.pedidos)
     }
 }

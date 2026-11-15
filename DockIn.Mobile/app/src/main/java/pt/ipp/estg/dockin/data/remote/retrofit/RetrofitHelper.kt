@@ -12,6 +12,8 @@ object RetrofitHelper {
             .addConverterFactory(GsonConverterFactory.create())
             .build()
     }
+    // Pesquisa de inventário do Operador (I065).
+    val inventarioApi: InventarioApi by lazy { retrofit.create(InventarioApi::class.java) }
     val api: AuthApi by lazy { retrofit.create(AuthApi::class.java) }
     val gestorStockApi: GestorStockApi by lazy { retrofit.create(GestorStockApi::class.java) }
     // Entradas de stock do Operador (I059); partilha a mesma instância do Retrofit e a mesma URL da API.

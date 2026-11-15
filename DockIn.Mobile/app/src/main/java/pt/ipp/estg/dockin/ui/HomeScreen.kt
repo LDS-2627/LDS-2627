@@ -22,7 +22,10 @@ fun HomeScreen() {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { homeViewModel.verificarSessao() }
 
     if (atual == null) {
-        val acesso = viewModel { AcessoViewModel(Dependencias.sessaoRepository) }
+        val acesso = viewModel {
+            AcessoViewModel(Dependencias.sessaoRepository)
+        }
+
         AcessoScreen(acesso)
     } else {
 
