@@ -7,6 +7,7 @@ enum class InternalRoutes(val label: String) {
     OperatorHome("Início"),
     StockEntry("Entrada de stock"),
     Stock("Consulta de stock"),
+    Articles("Pesquisa de artigos"),
     StockManagement("Existências por localização"),
 }
 
@@ -26,6 +27,7 @@ val Perfil.areas: List<InternalRoutes>
             InternalRoutes.OperatorHome,
             InternalRoutes.StockEntry,
             InternalRoutes.Stock,
+            InternalRoutes.Articles,
         )
         Perfil.GestorStock -> listOf(
             InternalRoutes.StockManagement,
