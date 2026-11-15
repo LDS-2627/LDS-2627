@@ -11,6 +11,11 @@ class HomeViewModel(
     // Observa a mesma sessão usada pelo acesso; não mantém uma cópia independente.
     val sessao = sessoes.sessao
 
+    // Chamado quando a aplicação volta ao primeiro plano.
+    fun verificarSessao() {
+        sessoes.verificarExpiracao()
+    }
+
     fun terminarSessao() {
         viewModelScope.launch { sessoes.terminarSessao() }
     }

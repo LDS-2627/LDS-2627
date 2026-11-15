@@ -11,10 +11,13 @@ import retrofit2.Response
 
 val OPERADOR = Utilizador("7", "Operador de Teste", "operador@dockin.local", Perfil.Operador, true)
 
+// Longe no futuro, para a sessão não expirar a meio de um teste que não é sobre a expiração.
+const val EXPIRA_EM = "2099-01-01T00:00:00Z"
+
 // API a fingir, partilhada pelos testes: devolve o que cada teste definir e regista o que recebeu.
 class ApiFalsa : AuthApi {
     var respostaLogin: () -> Response<RespostaSessao> = {
-        Response.success(RespostaSessao("token-123", "Bearer", "2026-11-11T15:30:00Z", OPERADOR))
+        Response.success(RespostaSessao("token-123", "Bearer", EXPIRA_EM, OPERADOR))
     }
     var respostaLogout: () -> Response<Unit> = { Response.success(Unit) }
 
