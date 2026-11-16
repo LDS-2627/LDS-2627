@@ -25,7 +25,16 @@ public sealed class ConsultaStockBaixoService(
         }
 
         var dataReferencia = DateOnly.FromDateTime(relogio.GetUtcNow().UtcDateTime);
-        return repository.ConsultarAsync(dataReferencia,
-            filtro with { Pesquisa = filtro.Pesquisa?.Trim() }, cancellationToken);
+
+        // O repositório recebe um critério construído aqui, e não a entrada do caso de uso.
+        var criterio = new CriterioStockBaixo
+        {
+            ArtigoId = filtro.ArtigoId,
+            Pesquisa = filtro.Pesquisa?.Trim(),
+            NumeroPagina = filtro.NumeroPagina,
+            TamanhoPagina = filtro.TamanhoPagina
+        };
+
+        return repository.ConsultarAsync(dataReferencia, criterio, cancellationToken);
     }
 }

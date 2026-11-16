@@ -1,5 +1,6 @@
 using Application.Tests;
 using DockIn.Application.Dtos.Artigos;
+using DockIn.Application.DTOs;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
@@ -29,10 +30,20 @@ public sealed class ConsultaInventarioServiceTests
 
     [Fact]
     [Trait("TestCase", "TC-UT-STK-3001")]
-    public async Task ConsultarExistenciasAsync_FiltrosValidos_DevolvePaginaDoRepositorio()
+    public async Task ConsultarExistenciasAsync_FiltrosValidos_ConstroiCriterioEDevolvePaginaDoRepositorio()
     {
         // Arrange
-        var filtro = new FiltroInventario
+        var pedido = new PesquisaExistenciasDto
+        {
+            ArmazemId = 1,
+            LocalizacaoId = 2,
+            ArtigoId = 3,
+            LoteId = 4,
+            Pesquisa = " Caixa ",
+            NumeroPagina = 2,
+            TamanhoPagina = 10
+        };
+        var criterioEsperado = new FiltroInventario
         {
             ArmazemId = 1,
             LocalizacaoId = 2,
@@ -43,15 +54,15 @@ public sealed class ConsultaInventarioServiceTests
             TamanhoPagina = 10
         };
         var pagina = new PaginaPesquisa<PesquisaExistenciaResultado>([], 2, 10, 0);
-        _inventario.Setup(r => r.ConsultarAsync(filtro)).ReturnsAsync(pagina);
+        _inventario.Setup(r => r.ConsultarAsync(criterioEsperado)).ReturnsAsync(pagina);
 
         // Act
-        var resultado = await _service.ConsultarExistenciasAsync(filtro);
+        var resultado = await _service.ConsultarExistenciasAsync(pedido);
 
         // Assert
         resultado.Should().BeSameAs(pagina);
         _autorizacao.Verify(a => a.ExigirPesquisaInventario(), Times.Once);
-        _inventario.Verify(r => r.ConsultarAsync(filtro), Times.Once);
+        _inventario.Verify(r => r.ConsultarAsync(criterioEsperado), Times.Once);
         _artigos.VerifyNoOtherCalls();
     }
 
@@ -64,8 +75,8 @@ public sealed class ConsultaInventarioServiceTests
     public async Task ConsultarExistenciasAsync_PaginacaoNosLimites_Aceita(int numero, int tamanho)
     {
         // Arrange
-        var filtro = new FiltroInventario { NumeroPagina = numero, TamanhoPagina = tamanho };
-        _inventario.Setup(r => r.ConsultarAsync(filtro))
+        var filtro = new PesquisaExistenciasDto { NumeroPagina = numero, TamanhoPagina = tamanho };
+        _inventario.Setup(r => r.ConsultarAsync(new FiltroInventario { NumeroPagina = numero, TamanhoPagina = tamanho }))
             .ReturnsAsync(new PaginaPesquisa<PesquisaExistenciaResultado>([], numero, tamanho, 0));
 
         // Act
@@ -88,7 +99,7 @@ public sealed class ConsultaInventarioServiceTests
     public async Task ConsultarExistenciasAsync_PaginacaoInvalida_RecusaSemConsultar(int numero, int tamanho)
     {
         // Arrange
-        var filtro = new FiltroInventario { NumeroPagina = numero, TamanhoPagina = tamanho };
+        var filtro = new PesquisaExistenciasDto { NumeroPagina = numero, TamanhoPagina = tamanho };
 
         // Act
         var executar = () => _service.ConsultarExistenciasAsync(filtro);
@@ -112,7 +123,7 @@ public sealed class ConsultaInventarioServiceTests
         long? armazem, long? local, long? artigo, long? lote)
     {
         // Arrange
-        var filtro = new FiltroInventario { ArmazemId = armazem, LocalizacaoId = local, ArtigoId = artigo, LoteId = lote };
+        var filtro = new PesquisaExistenciasDto { ArmazemId = armazem, LocalizacaoId = local, ArtigoId = artigo, LoteId = lote };
 
         // Act
         var executar = () => _service.ConsultarExistenciasAsync(filtro);
@@ -130,7 +141,7 @@ public sealed class ConsultaInventarioServiceTests
         _autorizacao.Setup(a => a.ExigirPesquisaInventario()).Throws(new AcessoNegadoException("Sem acesso."));
 
         // Act
-        var executar = () => _service.ConsultarExistenciasAsync(new FiltroInventario { LocalizacaoId = -1 });
+        var executar = () => _service.ConsultarExistenciasAsync(new PesquisaExistenciasDto { LocalizacaoId = -1 });
 
         // Assert
         await executar.Should().ThrowAsync<AcessoNegadoException>();
@@ -197,7 +208,7 @@ public sealed class ConsultaInventarioServiceTests
     public async Task ConsultarExistenciasAsync_FiltroNulo_RecusaSemConsultar()
     {
         // Arrange
-        FiltroInventario filtro = null!;
+        PesquisaExistenciasDto filtro = null!;
 
         // Act
         var executar = () => _service.ConsultarExistenciasAsync(filtro);

@@ -1,6 +1,7 @@
 using System.Globalization;
 using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Artigos;
+using DockIn.Application.DTOs;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
@@ -26,13 +27,25 @@ public sealed class ConsultaInventarioService(
             total);
     }
 
-    public Task<PaginaPesquisa<PesquisaExistenciaResultado>> ConsultarExistenciasAsync(FiltroInventario filtro)
+    public Task<PaginaPesquisa<PesquisaExistenciaResultado>> ConsultarExistenciasAsync(PesquisaExistenciasDto pedido)
     {
         autorizacao.ExigirPesquisaInventario();
-        ArgumentNullException.ThrowIfNull(filtro);
-        ValidarPagina(filtro.NumeroPagina, filtro.TamanhoPagina);
-        if (filtro.ArmazemId <= 0 || filtro.LocalizacaoId <= 0 || filtro.ArtigoId <= 0 || filtro.LoteId <= 0)
+        ArgumentNullException.ThrowIfNull(pedido);
+        ValidarPagina(pedido.NumeroPagina, pedido.TamanhoPagina);
+        if (pedido.ArmazemId <= 0 || pedido.LocalizacaoId <= 0 || pedido.ArtigoId <= 0 || pedido.LoteId <= 0)
             throw new ConsultaExistenciasInvalidaException("Os identificadores dos filtros devem ser positivos.");
+
+        // O repositório recebe um critério construído aqui, como na F009 (PoliticaValidade + FiltroInventario).
+        var filtro = new FiltroInventario
+        {
+            ArmazemId = pedido.ArmazemId,
+            LocalizacaoId = pedido.LocalizacaoId,
+            ArtigoId = pedido.ArtigoId,
+            LoteId = pedido.LoteId,
+            Pesquisa = pedido.Pesquisa,
+            NumeroPagina = pedido.NumeroPagina,
+            TamanhoPagina = pedido.TamanhoPagina
+        };
 
         return inventario.ConsultarAsync(filtro);
     }

@@ -1,3 +1,5 @@
+using DockIn.Api.Contratos.Artigos;
+using DockIn.Api.Contratos.Consultas;
 using DockIn.Api.Contratos.Movimentos;
 using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Artigos;
@@ -17,15 +19,16 @@ public sealed class InventarioController(IPesquisaInventario consulta, IAlocacao
 {
     [HttpGet("artigos")]
     [ProducesResponseType(typeof(DockIn.Application.Dtos.Pagina<ArtigoDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<DockIn.Application.Dtos.Pagina<ArtigoDto>>> PesquisarArtigos([FromQuery] FiltroArtigosDto filtro)
-        => Ok(await consulta.PesquisarArtigosAsync(filtro));
+    public async Task<ActionResult<DockIn.Application.Dtos.Pagina<ArtigoDto>>> PesquisarArtigos(
+        [FromQuery] ListarArtigosRequest pedido)
+        => Ok(await consulta.PesquisarArtigosAsync(pedido.ParaFiltro()));
 
     [HttpGet("existencias")]
     [HttpGet("stock")]
     [ProducesResponseType(typeof(PaginaPesquisa<PesquisaExistenciaResultado>), StatusCodes.Status200OK)]
     public async Task<ActionResult<PaginaPesquisa<PesquisaExistenciaResultado>>> ConsultarExistencias(
-        [FromQuery] FiltroInventario filtro)
-        => Ok(await consulta.ConsultarExistenciasAsync(filtro));
+        [FromQuery] PesquisaExistenciasRequest pedido)
+        => Ok(await consulta.ConsultarExistenciasAsync(pedido.ParaEntrada()));
 
     [HttpPost("alocacoes")]
     [Authorize(Policy = "GestorStock")]

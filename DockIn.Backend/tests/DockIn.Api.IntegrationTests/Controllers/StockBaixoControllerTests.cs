@@ -44,7 +44,7 @@ public sealed class StockBaixoControllerTests : IDisposable
     {
         // Arrange
         await IniciarSessaoAsync(perfil, plataforma);
-        repo.Setup(x => x.ConsultarAsync(It.IsAny<DateOnly>(), It.IsAny<FiltroStockBaixoDto>(), It.IsAny<CancellationToken>()))
+        repo.Setup(x => x.ConsultarAsync(It.IsAny<DateOnly>(), It.IsAny<CriterioStockBaixo>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Pagina<StockBaixoResultado>([new(9007199254740993L, "Farinha", UnidadeMedida.Quilograma, 1.250m, 2.001m)], 1, 30, 1));
 
         // Act
@@ -62,7 +62,7 @@ public sealed class StockBaixoControllerTests : IDisposable
         item.GetProperty("unidade").GetString().Should().Be("Quilograma");
         item.GetProperty("totalDisponivel").GetString().Should().Be("1.250");
         item.GetProperty("nivelMinimoStock").GetString().Should().Be("2.001");
-        repo.Verify(x => x.ConsultarAsync(It.IsAny<DateOnly>(), It.IsAny<FiltroStockBaixoDto>(), It.IsAny<CancellationToken>()), Times.Once);
+        repo.Verify(x => x.ConsultarAsync(It.IsAny<DateOnly>(), It.IsAny<CriterioStockBaixo>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Theory]
