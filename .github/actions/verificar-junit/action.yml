@@ -1,0 +1,51 @@
+name: Verificar totais JUnit
+description: >
+  Confere os relatórios JUnit XML de uma suite (Web e Mobile). Falha quando não há relatório,
+  quando a suite está vazia ou quando algum teste falhou, deu erro ou foi ignorado: os totais
+  descobertos, executados e aprovados têm de coincidir e ser superiores a zero.
+inputs:
+  suite:
+    description: Nome da suite, usado nas mensagens.
+    required: true
+  caminhos:
+    description: Ficheiros ou pastas com relatórios JUnit XML, separados por espaços, a partir da raiz do repositório.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Conferir totais JUnit (${{ inputs.suite }})
+      shell: bash
+      env:
+        SUITE: ${{ inputs.suite }}
+        CAMINHOS: ${{ inputs.caminhos }}
+      run: |
+        ficheiros=()
+        for caminho in $CAMINHOS; do
+          if [ -d "$caminho" ]; then
+            mapfile -t -O "${#ficheiros[@]}" ficheiros < <(find "$caminho" -type f -name '*.xml' | sort)
+          elif [ -f "$caminho" ]; then
+            ficheiros+=("$caminho")
+          fi
+        done
+
+        # Conta as ocorrências de um elemento JUnit (<x>, <x .../> ou <x/>) em todos os relatórios.
+        contar() {
+          if [ "${#ficheiros[@]}" -eq 0 ]; then echo 0; return; fi
+          cat "${ficheiros[@]}" | { grep -o "<$1[[:space:]/>]" || true; } | wc -l
+        }
+
+        total=$(contar testcase)
+        falhados=$(contar failure)
+        erros=$(contar error)
+        ignorados=$(contar skipped)
+        aprovados=$((total - falhados - erros - ignorados))
+
+        echo "$SUITE: ${#ficheiros[@]} relatório(s), $total descobertos, $aprovados aprovados, $falhados falhados, $erros com erro, $ignorados ignorados"
+        if [ "${#ficheiros[@]}" -eq 0 ] || [ "$total" -eq 0 ]; then
+          echo "$SUITE: suite vazia ou sem relatório JUnit." >&2
+          exit 1
+        fi
+        if [ "$aprovados" -ne "$total" ]; then
+          echo "$SUITE: há testes falhados, com erro ou ignorados." >&2
+          exit 1
+        fi
