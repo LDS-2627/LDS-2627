@@ -53,3 +53,17 @@ data class MovimentoDto(
     val quantidadeResultante: String?,
     val data: String?,
 )
+
+data class RegistarSaidaDto(
+    val localizacaoId: String,
+    val loteId: String,
+    val quantidade: String,
+)
+
+data class RegistarAjusteDto(
+    val localizacaoId: String,
+    val loteId: String,
+    val quantidade: String,
+    val justificacao: String,
+    val versaoObservada: String,
+)
