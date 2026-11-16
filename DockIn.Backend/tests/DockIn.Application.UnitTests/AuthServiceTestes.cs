@@ -164,4 +164,44 @@ public class AuthServiceTestes
         await FluentActions.Awaiting(() => Sut().ValidarAsync("jti", 1)).Should().ThrowExactlyAsync<AcessoNegadoException>();
         _sessoes.Verify(s => s.Remover("jti"), Times.Once);
     }
+
+    [Trait("TestCase", "TC-UT-ACC-46038")]
+    [Trait("Area", "ACC")]
+    [Theory]
+    [InlineData("ana.dockin.local")]
+    [InlineData("@dockin.local")]
+    [InlineData("ana@")]
+    [InlineData("ana@@dockin.local")]
+    public async Task LoginAsync_ChamadoDiretamenteComEmailInvalido_DeveFalharSemConsultarRepositorio(string email)
+    {
+        // Arrange
+        var dto = new LoginDTO { Email = email, PalavraPasse = "segredo", Plataforma = "Web" };
+
+        // Act
+        var acao = () => Sut().LoginAsync(dto);
+
+        // Assert
+        await acao.Should().ThrowExactlyAsync<ArgumentException>();
+        _repo.Verify(r => r.ObterUserEmail(It.IsAny<string>()), Times.Never);
+    }
+
+    [Trait("TestCase", "TC-UT-ACC-46039")]
+    [Trait("Area", "ACC")]
+    [Theory]
+    [InlineData("")]
+    [InlineData("web")]
+    [InlineData("Desktop")]
+    public async Task LoginAsync_ChamadoDiretamenteComPlataformaInvalida_DeveFalharSemConsultarRepositorio(
+        string plataforma)
+    {
+        // Arrange
+        var dto = new LoginDTO { Email = "ana@dockin.local", PalavraPasse = "segredo", Plataforma = plataforma };
+
+        // Act
+        var acao = () => Sut().LoginAsync(dto);
+
+        // Assert
+        await acao.Should().ThrowExactlyAsync<ArgumentException>();
+        _repo.Verify(r => r.ObterUserEmail(It.IsAny<string>()), Times.Never);
+    }
 }

@@ -28,7 +28,7 @@ public class UtilizadorServicoTestes
             Nome = " Ana ",
             Email = " ANA@dockin.local ",
             PalavraPasse = " segredo ",
-            Perfil = Perfil.Operador
+            Perfil = "Operador"
         };
     }
 
@@ -206,5 +206,129 @@ public class UtilizadorServicoTestes
         await FluentActions.Awaiting(() => Sut().CriarUtilizador(Dados())).Should().ThrowExactlyAsync<AcessoNegadoException>();
 
         _repo.Verify(r => r.ObterUserEmail(It.IsAny<string>()), Times.Never);
+    }
+
+    [Trait("TestCase", "TC-UT-ACC-46033")]
+    [Trait("Area", "ACC")]
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("ana.dockin.local")]
+    [InlineData("@dockin.local")]
+    [InlineData("ana@")]
+    [InlineData("ana@@dockin.local")]
+    public async Task CriarUtilizador_ChamadoDiretamenteComEmailInvalido_DeveFalharSemGravar(string email)
+    {
+        // Arrange
+        var dto = Dados();
+        dto.Email = email;
+
+        // Act
+        var acao = () => Sut().CriarUtilizador(dto);
+
+        // Assert
+        await acao.Should().ThrowExactlyAsync<PedidoInvalidoException>();
+        _repo.Verify(r => r.CriarUser(It.IsAny<Utilizador>()), Times.Never);
+    }
+
+    [Trait("TestCase", "TC-UT-ACC-46034")]
+    [Trait("Area", "ACC")]
+    [Theory]
+    [InlineData(1)]
+    [InlineData(50)]
+    [InlineData(100)]
+    public async Task CriarUtilizador_ChamadoDiretamenteComNomeDentroDoLimite_DeveGravar(int tamanhoNome)
+    {
+        // Arrange
+        var dto = Dados();
+        dto.Nome = new string('a', tamanhoNome);
+        _hasher.Setup(h => h.GerarHash(It.IsAny<Utilizador>(), It.IsAny<string>())).Returns("hash");
+
+        // Act
+        await Sut().CriarUtilizador(dto);
+
+        // Assert
+        _repo.Verify(r => r.CriarUser(It.IsAny<Utilizador>()), Times.Once);
+        _repo.Verify(r => r.GuardarAlteracoes(), Times.Once);
+    }
+
+    [Trait("TestCase", "TC-UT-ACC-46035")]
+    [Trait("Area", "ACC")]
+    [Theory]
+    [InlineData(0)]
+    [InlineData(101)]
+    public async Task CriarUtilizador_ChamadoDiretamenteComNomeForaDoLimite_DeveFalharSemGravar(int tamanhoNome)
+    {
+        // Arrange
+        var dto = Dados();
+        dto.Nome = new string('a', tamanhoNome);
+
+        // Act
+        var acao = () => Sut().CriarUtilizador(dto);
+
+        // Assert
+        await acao.Should().ThrowExactlyAsync<PedidoInvalidoException>();
+        _repo.Verify(r => r.CriarUser(It.IsAny<Utilizador>()), Times.Never);
+    }
+
+    [Trait("TestCase", "TC-UT-ACC-46041")]
+    [Trait("Area", "ACC")]
+    [Theory]
+    [InlineData("1")]
+    [InlineData("Gestor")]
+    [InlineData("Desconhecido")]
+    public async Task CriarUtilizador_ChamadoDiretamenteComPerfilInexistenteOuNumerico_DeveFalharSemGravar(string perfil)
+    {
+        // Arrange
+        var dto = Dados();
+        dto.Perfil = perfil;
+
+        // Act
+        var acao = () => Sut().CriarUtilizador(dto);
+
+        // Assert
+        await acao.Should().ThrowExactlyAsync<PedidoInvalidoException>();
+        _repo.Verify(r => r.CriarUser(It.IsAny<Utilizador>()), Times.Never);
+    }
+
+    [Trait("TestCase", "TC-UT-ACC-46036")]
+    [Trait("Area", "ACC")]
+    [Theory]
+    [InlineData(11)]
+    [InlineData(100)]
+    public async Task EditarUtilizador_ChamadoDiretamenteComEmailAte100Caracteres_DeveGravar(int tamanhoEmail)
+    {
+        // Arrange
+        var dto = new EditarUtilizadorDTO { Nome = "Ana", Email = EmailComTamanho(tamanhoEmail) };
+        _repo.Setup(r => r.ObterUserId(1)).ReturnsAsync(Conta());
+
+        // Act
+        await Sut().EditarUtilizador(1, dto);
+
+        // Assert
+        _repo.Verify(r => r.GuardarAlteracoes(), Times.Once);
+    }
+
+    [Trait("TestCase", "TC-UT-ACC-46037")]
+    [Trait("Area", "ACC")]
+    [Fact]
+    public async Task EditarUtilizador_ChamadoDiretamenteComEmailDe101Caracteres_DeveFalharSemGravar()
+    {
+        // Arrange
+        var dto = new EditarUtilizadorDTO { Nome = "Ana", Email = EmailComTamanho(101) };
+        _repo.Setup(r => r.ObterUserId(1)).ReturnsAsync(Conta());
+
+        // Act
+        var acao = () => Sut().EditarUtilizador(1, dto);
+
+        // Assert
+        await acao.Should().ThrowExactlyAsync<PedidoInvalidoException>();
+        _repo.Verify(r => r.GuardarAlteracoes(), Times.Never);
+    }
+
+    private static string EmailComTamanho(int tamanho)
+    {
+        const string dominio = "@dockin.pt";
+        return new string('a', tamanho - dominio.Length) + dominio;
     }
 }
