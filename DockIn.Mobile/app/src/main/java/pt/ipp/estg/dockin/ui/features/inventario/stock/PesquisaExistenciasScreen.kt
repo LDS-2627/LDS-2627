@@ -10,16 +10,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import pt.ipp.estg.dockin.data.remote.dto.PesquisaExistenciaDto
 import pt.ipp.estg.dockin.ui.components.BarraPesquisa
 import pt.ipp.estg.dockin.ui.navigation.InternalRoutes
 
-// F011 — pesquisa de existências do Operador: cada resultado é um lote de um artigo numa localização.
 @Composable
-fun PesquisaExistenciasScreen(model: PesquisaExistenciasViewModel) {
+fun PesquisaExistenciasScreen(
+    model: PesquisaExistenciasViewModel,
+    titulo: String = InternalRoutes.Stock.label,
+    selecionar: ((PesquisaExistenciaDto) -> Unit)? = null,
+) {
     val estado by model.estado.collectAsStateWithLifecycle()
     var pesquisa by rememberSaveable { mutableStateOf(estado.pesquisa) }
 
-    // Abre já com a primeira página (pesquisa vazia = sem filtro); não repete depois de recriar o ecrã.
     LaunchedEffect(Unit) {
         if (!estado.pesquisaConcluida) {
             model.pesquisar(estado.pesquisa)
@@ -32,7 +35,7 @@ fun PesquisaExistenciasScreen(model: PesquisaExistenciasViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Text(InternalRoutes.Stock.label, style = MaterialTheme.typography.headlineSmall)
+            Text(titulo, style = MaterialTheme.typography.headlineSmall)
         }
         item {
             BarraPesquisa(
@@ -51,7 +54,8 @@ fun PesquisaExistenciasScreen(model: PesquisaExistenciasViewModel) {
 
         estado.erro?.let { mensagem ->
             item {
-                Text(mensagem, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("pesquisa-erro"))
+                Text(mensagem, color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("pesquisa-erro"))
                 TextButton(onClick = { model.atualizar() }) {
                     Text("Tentar novamente")
                 }
@@ -60,7 +64,8 @@ fun PesquisaExistenciasScreen(model: PesquisaExistenciasViewModel) {
 
         if (estado.erro == null && estado.pesquisaConcluida) {
             item {
-                Text("${estado.total} resultados", modifier = Modifier.testTag("pesquisa-total"))
+                Text("${estado.total} resultados",
+                    modifier = Modifier.testTag("pesquisa-total"))
                 if (estado.resultados.isEmpty()) {
                     Text(
                         "Não foram encontradas existências para esta pesquisa.",
@@ -71,11 +76,15 @@ fun PesquisaExistenciasScreen(model: PesquisaExistenciasViewModel) {
             items(estado.resultados, key = { it.stockLocalizacaoId }) { existencia ->
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(existencia.nomeArtigo, style = MaterialTheme.typography.titleMedium)
+                        Text(existencia.nomeArtigo,
+                            style = MaterialTheme.typography.titleMedium)
                         Text("Lote: ${existencia.referenciaLote}")
                         Text("Validade: ${existencia.validade ?: "Sem validade"}")
                         Text("Localização: ${existencia.codigoLocalizacao} · Armazém ${existencia.armazemId}")
                         Text("Quantidade: ${existencia.quantidade} ${existencia.unidade}")
+                        if (selecionar != null) {
+                            TextButton(onClick = { selecionar(existencia) }) { Text("Selecionar existência") }
+                        }
                         if (!existencia.localizacaoAtiva) {
                             Text("Localização inativa")
                         }

@@ -10,7 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -25,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import pt.ipp.estg.dockin.di.Dependencias
-import pt.ipp.estg.dockin.model.Movimento
+import pt.ipp.estg.dockin.ui.components.ComprovativoMovimento
 
 /**
  * Ecrã de entrada de stock do Operador (M-OP-03 do protótipo), aberto na área "Movimentos".
@@ -62,7 +61,7 @@ fun EntradaStockConteudo(estado: EntradaStockEstado, acoes: AcoesEntradaStock) {
 
         val comprovativo = estado.comprovativo
         if (comprovativo != null) {
-            Comprovativo(movimento = comprovativo, aoNovaEntrada = acoes::novaEntrada)
+            ComprovativoMovimento(comprovativo, "Entrada registada", "Registar nova entrada", acoes::novaEntrada, "nova-entrada")
         } else {
             Formulario(estado = estado, acoes = acoes)
         }
@@ -122,31 +121,6 @@ private fun Formulario(estado: EntradaStockEstado, acoes: AcoesEntradaStock) {
 }
 
 /**
- * Comprovativo do movimento registado, com os dados devolvidos pela API.
- * Destaca a quantidade resultante, que é o que os critérios de aceitação da I059 pedem para mostrar.
- */
-@Composable
-private fun Comprovativo(movimento: Movimento, aoNovaEntrada: () -> Unit) {
-    Text("Entrada registada", style = MaterialTheme.typography.titleMedium)
-    Card(modifier = Modifier.fillMaxWidth().testTag("comprovativo")) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Movimento n.º: ${movimento.id}")
-            Text("Tipo: ${movimento.tipo}")
-            Text("Posição de stock: ${movimento.stockLocalizacaoId}")
-            Text(
-                text = "Quantidade resultante: ${movimento.quantidadeResultante}",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.testTag("quantidade-resultante"),
-            )
-            Text("Registado em: ${formatarInstante(movimento.data)}")
-        }
-    }
-    Button(onClick = aoNovaEntrada, modifier = Modifier.fillMaxWidth().testTag("nova-entrada")) {
-        Text("Registar nova entrada")
-    }
-}
-
-/**
  * Campo de texto de uma linha usado em todo o formulário, para todos os campos terem o mesmo aspeto.
  *
  * @param etiqueta testTag do campo, usada nos testes de UI.
@@ -170,14 +144,4 @@ private fun CampoTexto(
         keyboardOptions = KeyboardOptions(keyboardType = teclado),
         modifier = Modifier.fillMaxWidth().testTag(etiqueta),
     )
-}
-
-/**
- * Torna legível o instante enviado pela API.
- * Ex.: "2026-11-11T14:00:00.1234567Z" → "2026-11-11 14:00:00 UTC" (sem as frações de segundo).
- * Não usa java.time porque o minSdk 24 da aplicação não o inclui.
- */
-private fun formatarInstante(instante: String): String {
-    val semZona = instante.removeSuffix("Z").replace('T', ' ')
-    return semZona.take("yyyy-MM-dd HH:mm:ss".length) + " UTC"
 }
