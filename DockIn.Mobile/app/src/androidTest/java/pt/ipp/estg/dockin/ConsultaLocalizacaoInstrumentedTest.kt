@@ -1,5 +1,8 @@
 package pt.ipp.estg.dockin
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasText
@@ -71,8 +74,15 @@ class ConsultaLocalizacaoInstrumentedTest {
         // Assert
         regra.onNodeWithTag("consulta-resumo").assertTextContains("quantidade zero", substring = true)
         regra.onNodeWithTag("consulta-resumo").assertTextContains("Localização inativa", substring = true)
-        regra.onNodeWithTag("lista-consulta").performScrollToNode(hasText("Quantidade: 0 Unidade"))
-        regra.onNodeWithText("Quantidade: 0 Unidade").assertIsDisplayed()
+        // O decimal da API pode conservar casas decimais (0, 0.000, ...).
+        // Exige zero e a unidade exata; não aceita, por exemplo, 0.001 ou 10.
+        val quantidadeZero = SemanticsMatcher("Quantidade zero em Unidade") { no ->
+            no.config.getOrNull(SemanticsProperties.Text)?.any {
+                Regex("Quantidade: 0(?:\\.0+)? Unidade").matches(it.text)
+            } == true
+        }
+        regra.onNodeWithTag("lista-consulta").performScrollToNode(quantidadeZero)
+        regra.onNode(quantidadeZero).assertIsDisplayed()
     }
 
     @Test
