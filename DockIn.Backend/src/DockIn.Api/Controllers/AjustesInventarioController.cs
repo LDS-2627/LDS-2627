@@ -1,3 +1,4 @@
+using DockIn.Api.Contratos.Movimentos;
 using DockIn.Application.DTOs;
 using DockIn.Application.Interfaces.Stocks;
 using Microsoft.AspNetCore.Authorization;
@@ -18,9 +19,9 @@ public sealed class AjustesInventarioController(IAjusteInventarioService service
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
-    public async Task<ActionResult<MovimentoStockDto>> Registar([FromBody] RegistarAjusteDto pedido)
+    public async Task<ActionResult<MovimentoStockDto>> Registar([FromBody] RegistarAjusteRequest pedido)
     {
-        var movimento = await service.RegistarAsync(pedido);
+        var movimento = await service.RegistarAsync(pedido.ParaEntrada());
         return CreatedAtAction(nameof(MovimentosController.Obter), "Movimentos",
             new { id = movimento.OperacaoStockId }, movimento);
     }

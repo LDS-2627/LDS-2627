@@ -1,3 +1,4 @@
+using DockIn.Api.Contratos.Movimentos;
 using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Artigos;
 using DockIn.Application.DTOs;
@@ -28,6 +29,6 @@ public sealed class InventarioController(IPesquisaInventario consulta, IAlocacao
 
     [HttpPost("alocacoes")]
     [Authorize(Policy = "GestorStock")]
-    public async Task<ActionResult<AlocacaoStockDto>> Alocar([FromBody] AlocarStockDto pedido)
-        => Ok(await alocacao.AlocarAsync(pedido));
+    public async Task<ActionResult<AlocacaoStockDto>> Alocar([FromBody] AlocarStockRequest pedido)
+        => Ok(await alocacao.AlocarAsync(pedido.ParaEntrada()));
 }

@@ -1,3 +1,4 @@
+using DockIn.Api.Contratos.Movimentos;
 using DockIn.Application.DTOs;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Stocks;
@@ -22,9 +23,9 @@ public sealed class MovimentosController : ControllerBase
 
     [HttpPost("entradas")]
     [ProducesResponseType(typeof(MovimentoStockDto), StatusCodes.Status201Created)]
-    public async Task<ActionResult<MovimentoStockDto>> RegistarEntrada([FromBody] RegistarEntradaStockDto pedido)
+    public async Task<ActionResult<MovimentoStockDto>> RegistarEntrada([FromBody] RegistarEntradaStockRequest pedido)
     {
-        var movimento = await _entradaService.RegistarAsync(pedido);
+        var movimento = await _entradaService.RegistarAsync(pedido.ParaEntrada());
         return CreatedAtAction(nameof(Obter), new { id = movimento.OperacaoStockId }, movimento);
     }
 
@@ -37,9 +38,9 @@ public sealed class MovimentosController : ControllerBase
 
     [HttpPost("saidas")]
     [ProducesResponseType(typeof(MovimentoStockDto), StatusCodes.Status201Created)]
-    public async Task<ActionResult<MovimentoStockDto>> RegistarSaida([FromBody] RegistarSaidaDto pedido)
+    public async Task<ActionResult<MovimentoStockDto>> RegistarSaida([FromBody] RegistarSaidaRequest pedido)
     {
-        var movimento = await _saidaStock.RegistarSaidaAsync(pedido);
+        var movimento = await _saidaStock.RegistarSaidaAsync(pedido.ParaEntrada());
         return CreatedAtAction(nameof(Obter), new { id = movimento.OperacaoStockId }, movimento);
     }
 }
