@@ -93,23 +93,60 @@ public sealed class SubmeterPropostaTests
         VerificarSemGravacao();
     }
 
-    public static TheoryData<decimal, int> PedidosInvalidos => new()
+    public static TheoryData<decimal, int> PedidosForaDosLimites => new()
     {
-        { 0m, 1 }, { -1m, 1 }, { 0.001m, 1 }, { 1000000000000000m, 1 },
+        { 0m, 1 }, { -1m, 1 }, { 1000000000000000m, 1 },
         { 1m, 0 }, { 1m, -1 }
     };
 
-    [Theory, MemberData(nameof(PedidosInvalidos))]
+    [Theory, MemberData(nameof(PedidosForaDosLimites))]
     [Trait("TestCase", "TC-UT-LIC-3614")]
-    public async Task ExecutarAsync_ComDadosInvalidos_NaoGravaNemConfirma(decimal valor, int dias)
+    public async Task ExecutarAsync_ComValorOuPrazoForaDosLimites_RecusaSemAbrirTransacao(decimal valor, int dias)
     {
         // Arrange
         var service = CriarServico(Prazo.AddMinutes(-1));
         // Act
         Func<Task> act = () => service.ExecutarAsync(new SubmeterPropostaPedido(42, valor, dias));
         // Assert
-        (await act.Should().ThrowAsync<ErroAplicacaoException>()).Which.Tipo.Should().Be(TipoErroAplicacao.PedidoInvalido);
+        await act.Should().ThrowExactlyAsync<PedidoInvalidoException>();
+        _repository.Verify(r => r.IniciarAsync(), Times.Never);
         VerificarSemGravacao();
+    }
+
+    public static TheoryData<decimal> ValoresComTresCasas => new() { 0.001m, 1.005m, 999999999999999.991m };
+
+    [Theory, MemberData(nameof(ValoresComTresCasas))]
+    [Trait("TestCase", "TC-UT-LIC-46019")]
+    public async Task ExecutarAsync_ComValorComMaisDeDuasCasas_RecusaSemArredondarNemAbrirTransacao(decimal valor)
+    {
+        // Arrange
+        var service = CriarServico(Prazo.AddMinutes(-1));
+        var pedido = new SubmeterPropostaPedido(42, valor, 1);
+        // Act
+        Func<Task> act = () => service.ExecutarAsync(pedido);
+        // Assert
+        await act.Should().ThrowExactlyAsync<ArgumentException>();
+        _repository.Verify(r => r.IniciarAsync(), Times.Never);
+        VerificarSemGravacao();
+    }
+
+    public static TheoryData<decimal, int> PedidosNosLimitesValidos => new()
+    {
+        { 0.01m, 1 }, { 4850.00m, 15 }, { 999999999999999.99m, 1 }, { 1m, int.MaxValue }
+    };
+
+    [Theory, MemberData(nameof(PedidosNosLimitesValidos))]
+    [Trait("TestCase", "TC-UT-LIC-46020")]
+    public async Task ExecutarAsync_ComValorEPrazoNosLimitesValidos_GravaProposta(decimal valor, int dias)
+    {
+        // Arrange
+        var service = CriarServico(Prazo.AddMinutes(-1));
+        // Act
+        await service.ExecutarAsync(new SubmeterPropostaPedido(42, valor, dias));
+        // Assert
+        _transacao.Verify(t => t.AdicionarPropostaAsync(It.Is<Proposta>(p =>
+            p.ValorTotal == valor && p.PrazoEntregaDias == dias)), Times.Once);
+        _transacao.Verify(t => t.ConfirmarAsync(), Times.Once);
     }
 
     [Fact, Trait("TestCase", "TC-UT-LIC-3615")]

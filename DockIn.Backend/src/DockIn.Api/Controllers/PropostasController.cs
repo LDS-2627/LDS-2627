@@ -1,7 +1,7 @@
+using DockIn.Api.Contratos.Licitacoes;
 using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Licitacoes;
 using DockIn.Application.Exceptions;
-using DockIn.Application.Mappers;
 using DockIn.Application.Models;
 using DockIn.Application.Service;
 using Microsoft.AspNetCore.Authorization;
@@ -31,9 +31,9 @@ public sealed class PropostasController(SubmeterProposta submissao, ConsultaProp
 
     [HttpPost("licitacoes/{id}/propostas")]
     [Authorize(Policy = "LicitadorWeb")]
-    public async Task<ActionResult<PropostaResultado>> SubmeterAsync(long id, [FromBody] SubmeterPropostaDto pedido)
+    public async Task<ActionResult<PropostaResultado>> SubmeterAsync(long id, [FromBody] SubmeterPropostaRequest pedido)
     {
-        var resultado = await submissao.ExecutarAsync(PropostaMapper.ParaPedido(id, pedido));
+        var resultado = await submissao.ExecutarAsync(pedido.ParaEntrada(id));
         return Created($"/minhas-propostas/{resultado.Id}", resultado);
     }
 

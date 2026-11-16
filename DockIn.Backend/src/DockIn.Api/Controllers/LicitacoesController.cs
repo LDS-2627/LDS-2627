@@ -1,3 +1,4 @@
+using DockIn.Api.Contratos.Licitacoes;
 using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Licitacoes;
 using DockIn.Application.Interfaces;
@@ -21,9 +22,9 @@ public sealed class LicitacoesController : ControllerBase
 
     [HttpPost]
     public async Task<ActionResult<LicitacaoDto>> CriarAsync(
-        [FromBody] CriarLicitacaoDto pedido)
+        [FromBody] CriarLicitacaoRequest pedido)
     {
-        var licitacao = await _service.CriarAsync(pedido);
+        var licitacao = await _service.CriarAsync(pedido.ParaEntrada());
 
         return StatusCode(
             StatusCodes.Status201Created,
@@ -31,9 +32,10 @@ public sealed class LicitacoesController : ControllerBase
     }
 
     [HttpGet("historico")]
-    public async Task<ActionResult<Pagina<LicitacaoPublica>>> HistoricoConsulta([FromQuery] FiltrarHistoricoConsultas filtro)
+    public async Task<ActionResult<Pagina<LicitacaoPublica>>> HistoricoConsulta(
+        [FromQuery] HistoricoLicitacoesRequest pedido)
     {
-        return Ok(await _service.HistoricoConsultas(filtro));
+        return Ok(await _service.HistoricoConsultas(pedido.ParaFiltro()));
     }
 
     [HttpGet("{id}")]
@@ -45,8 +47,8 @@ public sealed class LicitacoesController : ControllerBase
     [HttpPost("{id}/encerramento")]
     public async Task<ActionResult<LicitacaoDto>> EncerrarAsync(
         long id,
-        [FromBody] EncerrarLicitacaoDto pedido)
+        [FromBody] EncerrarLicitacaoRequest pedido)
     {
-        return Ok(await _service.EncerrarAsync(id, pedido));
+        return Ok(await _service.EncerrarAsync(id, pedido.ParaEntrada()));
     }
 }
