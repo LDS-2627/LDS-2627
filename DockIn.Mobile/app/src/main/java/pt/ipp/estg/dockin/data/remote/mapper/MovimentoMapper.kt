@@ -41,12 +41,9 @@ fun PedidoEntrada.paraDto(): RegistarEntradaDto {
  * O tipo é opcional para o ecrã: se faltar, mostra-se vazio.
  */
 fun MovimentoDto.paraMovimento(): Movimento? {
-    if (operacaoStockId == null || stockLocalizacaoId == null) {
+    if (operacaoStockId == null || stockLocalizacaoId == null || quantidadeResultante == null || data == null) {
         return null
     }
-    return if (quantidadeResultante == null || data == null) {
-        null
-    } else {
-        Movimento(operacaoStockId, stockLocalizacaoId, tipo.orEmpty(), quantidadeResultante, data)
-    }
+
+    return Movimento(operacaoStockId, stockLocalizacaoId, tipo.orEmpty(), quantidadeResultante, data)
 }

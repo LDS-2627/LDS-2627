@@ -33,8 +33,6 @@ interface StockRepository {
 
 object DemoStockRepository : StockRepository {
     private val mutex = Mutex()
-    // Valores de exemplo do catálogo de demonstração, sem significado como limites de negócio.
-    @Suppress("MagicNumber")
     private val items = MutableStateFlow(
         listOf(
             StockItem(1, "Luvas de proteção", "LUV-2026-01", "A01 · Prateleira 1", 120, 50, "un", "Sem validade"),

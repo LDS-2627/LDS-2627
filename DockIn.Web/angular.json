@@ -75,23 +75,7 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test",
-          "configurations": {
-            "ci": {
-              "watch": false,
-              "reporters": ["default", "junit"],
-              "outputFile": "resultados/unitarios/junit.xml",
-              "coverage": true,
-              "coverageInclude": [
-                "src/app/core/**/*.ts",
-                "src/app/services/**/*.ts",
-                "src/app/models/**/*.ts",
-                "src/app/shared/quantidade-formatada.ts"
-              ],
-              "coverageExclude": ["**/*.spec.ts"],
-              "coverageReporters": ["text-summary", "html", "cobertura", "json-summary"]
-            }
-          }
+          "builder": "@angular/build:unit-test"
         }
       }
     }

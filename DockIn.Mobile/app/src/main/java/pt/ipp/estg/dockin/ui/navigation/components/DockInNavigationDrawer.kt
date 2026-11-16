@@ -57,9 +57,7 @@ fun DockInNavigationDrawer(profile: Perfil, onTerminarSessao: () -> Unit) {
                             }
                             scope.launch { drawerState.close() }
                         },
-                        modifier = Modifier
-                            .padding(NavigationDrawerItemDefaults.ItemPadding)
-                            .testTag("menu-${route.name}"),
+                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding).testTag("menu-${route.name}"),
                     )
                 }
             }

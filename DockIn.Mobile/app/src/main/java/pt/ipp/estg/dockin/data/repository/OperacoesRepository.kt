@@ -1,6 +1,8 @@
 package pt.ipp.estg.dockin.data.repository
 
+import kotlinx.coroutines.CancellationException
 import pt.ipp.estg.dockin.data.remote.mapper.paraDto
+import pt.ipp.estg.dockin.data.remote.mapper.paraErroApi
 import pt.ipp.estg.dockin.data.remote.mapper.paraMovimento
 import pt.ipp.estg.dockin.data.remote.retrofit.MovimentosApi
 import pt.ipp.estg.dockin.data.repository.auth.SessaoRepository
@@ -32,9 +34,30 @@ class OperacoesRepository(
      *   - falta de ligação ou resposta incompleta do servidor.
      */
     suspend fun registarEntrada(pedido: PedidoEntrada): Movimento {
-        val resposta = pedidoComSessao(sessoes) { autorizacao ->
-            api.registarEntrada(autorizacao, pedido.paraDto())
+        val token = sessoes.sessao.value?.token ?: throw ErroApi(401, "SEM_SESSAO", "Inicie sessão para continuar.")
+
+        try {
+            val resposta = api.registarEntrada("Bearer $token", pedido.paraDto())
+
+            // 401 = o servidor já não reconhece o token (sessão expirada ou revogada).
+            // Invalidar a sessão local faz a aplicação voltar ao ecrã de acesso (critério da I058).
+            if (resposta.code() == 401) {
+                sessoes.invalidarSessao(token)
+            }
+
+            // 4xx/5xx: o ErroApiMapper lê o corpo de erro da API (código + mensagem).
+            if (!resposta.isSuccessful) {
+                throw paraErroApi(resposta)
+            }
+
+            return resposta.body()?.paraMovimento()
+                ?: throw ErroApi(0, "RESPOSTA_INVALIDA", "O servidor devolveu uma resposta inválida.")
+        } catch (erro: CancellationException) {
+            // O ecrã foi fechado a meio do pedido: a corrotina tem de terminar, não é um erro a mostrar.
+            throw erro
+        } catch (erro: Exception) {
+            // Falta de rede, JSON inválido, etc. Um ErroApi lançado acima passa sem alterações.
+            throw paraErroApi(erro)
         }
-        return resposta.paraMovimento() ?: throw respostaInvalida()
     }
 }

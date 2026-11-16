@@ -1,5 +1,6 @@
 package pt.ipp.estg.dockin.data.repository.auth
 
+import com.google.gson.JsonParseException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -12,7 +13,6 @@ import kotlinx.coroutines.launch
 import pt.ipp.estg.dockin.data.remote.retrofit.AuthApi
 import pt.ipp.estg.dockin.data.remote.dto.acesso.PedidoSessao
 import pt.ipp.estg.dockin.data.remote.mapper.paraErroApi
-import pt.ipp.estg.dockin.data.repository.executarPedidoApi
 import pt.ipp.estg.dockin.model.Sessao
 import java.io.IOException
 import java.text.ParseException
@@ -53,8 +53,12 @@ class SessaoRepository(
 
     // Inicia a sessão. Em caso de falha lança ErroApi, com a mensagem pronta a mostrar.
     suspend fun autenticar(email: String, palavraPasse: String) {
-        val resposta = executarPedidoApi {
+        val resposta = try {
             api.iniciarSessao(PedidoSessao(email, palavraPasse))
+        } catch (erro: IOException) {
+            throw paraErroApi(erro)
+        } catch (erro: JsonParseException) {
+            throw paraErroApi(erro)
         }
 
         val corpo = resposta.body()
@@ -75,7 +79,7 @@ class SessaoRepository(
 
         try {
             api.terminarSessao("Bearer ${atual.token}")
-        } catch (_: IOException) {
+        } catch (erro: IOException) {
             // Sem ligação: não há nada a fazer nem a mostrar.
         }
     }
@@ -99,21 +103,18 @@ class SessaoRepository(
     }
 }
 
-private const val COMPRIMENTO_DATA_HORA = 19
-private const val COMPRIMENTO_INSTANTE_UTC = COMPRIMENTO_DATA_HORA + 1
-
 // Converte o expiraEm da API (UTC, por exemplo "2026-11-11T15:30:00Z" ou com frações de segundo)
 // em milissegundos. Devolve null se o texto não tiver esse formato.
 // Não se usa java.time porque a versão mínima do Android (API 24) não o tem.
 internal fun instanteDe(expiraEm: String): Long? {
-    if (expiraEm.length < COMPRIMENTO_INSTANTE_UTC || !expiraEm.endsWith("Z")) return null
+    if (expiraEm.length < 20 || !expiraEm.endsWith("Z")) return null
 
     val formato = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
     formato.timeZone = TimeZone.getTimeZone("UTC")
     formato.isLenient = false
 
     return try {
-        formato.parse(expiraEm.substring(0, COMPRIMENTO_DATA_HORA))?.time
+        formato.parse(expiraEm.substring(0, 19))?.time
     } catch (_: ParseException) {
         null
     }
