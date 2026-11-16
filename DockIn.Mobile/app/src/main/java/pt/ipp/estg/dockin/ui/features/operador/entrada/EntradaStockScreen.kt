@@ -78,8 +78,8 @@ private fun Formulario(estado: EntradaStockEstado, acoes: AcoesEntradaStock) {
     val ativo = !estado.aEnviar
 
     // Teclado numérico nos ids e decimal na quantidade, para o Operador escrever mais depressa no terreno.
-    CampoTexto(estado.localizacaoId, acoes::alterarLocalizacaoId, "Localização (id)", ativo, "localizacao", KeyboardType.Number)
-    CampoTexto(estado.quantidade, acoes::alterarQuantidade, "Quantidade", ativo, "quantidade", KeyboardType.Decimal)
+    CampoTexto(estado.localizacaoId, acoes::alterarLocalizacaoId, CampoEntrada.Localizacao, ativo)
+    CampoTexto(estado.quantidade, acoes::alterarQuantidade, CampoEntrada.Quantidade, ativo)
 
     // Escolha entre lote existente e lote novo: só um pode estar selecionado.
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -102,12 +102,12 @@ private fun Formulario(estado: EntradaStockEstado, acoes: AcoesEntradaStock) {
     // Os campos do lote mudam conforme a escolha acima (loteId ou novoLote no pedido).
     when (estado.modo) {
         ModoLote.Existente -> {
-            CampoTexto(estado.loteId, acoes::alterarLoteId, "Lote (id)", ativo, "lote", KeyboardType.Number)
+            CampoTexto(estado.loteId, acoes::alterarLoteId, CampoEntrada.Lote, ativo)
         }
         ModoLote.Novo -> {
-            CampoTexto(estado.artigoId, acoes::alterarArtigoId, "Artigo (id)", ativo, "artigo", KeyboardType.Number)
-            CampoTexto(estado.referenciaLote, acoes::alterarReferenciaLote, "Referência do lote", ativo, "referencia")
-            CampoTexto(estado.validade, acoes::alterarValidade, "Validade (AAAA-MM-DD), se o artigo exigir", ativo, "validade")
+            CampoTexto(estado.artigoId, acoes::alterarArtigoId, CampoEntrada.Artigo, ativo)
+            CampoTexto(estado.referenciaLote, acoes::alterarReferenciaLote, CampoEntrada.Referencia, ativo)
+            CampoTexto(estado.validade, acoes::alterarValidade, CampoEntrada.Validade, ativo)
         }
     }
 
@@ -149,26 +149,23 @@ private fun Comprovativo(movimento: Movimento, aoNovaEntrada: () -> Unit) {
 /**
  * Campo de texto de uma linha usado em todo o formulário, para todos os campos terem o mesmo aspeto.
  *
- * @param etiqueta testTag do campo, usada nos testes de UI.
- * @param teclado tipo de teclado do telemóvel (texto, números inteiros ou decimais).
+ * @param campo rótulo, testTag e tipo de teclado do campo.
  */
 @Composable
 private fun CampoTexto(
     valor: String,
     aoAlterar: (String) -> Unit,
-    rotulo: String,
+    campo: CampoEntrada,
     ativo: Boolean,
-    etiqueta: String,
-    teclado: KeyboardType = KeyboardType.Text,
 ) {
     OutlinedTextField(
         value = valor,
         onValueChange = aoAlterar,
-        label = { Text(rotulo) },
+        label = { Text(campo.rotulo) },
         singleLine = true,
         enabled = ativo,
-        keyboardOptions = KeyboardOptions(keyboardType = teclado),
-        modifier = Modifier.fillMaxWidth().testTag(etiqueta),
+        keyboardOptions = KeyboardOptions(keyboardType = campo.teclado),
+        modifier = Modifier.fillMaxWidth().testTag(campo.etiqueta),
     )
 }
 
@@ -180,4 +177,17 @@ private fun CampoTexto(
 private fun formatarInstante(instante: String): String {
     val semZona = instante.removeSuffix("Z").replace('T', ' ')
     return semZona.take("yyyy-MM-dd HH:mm:ss".length) + " UTC"
+}
+
+private enum class CampoEntrada(
+    val rotulo: String,
+    val etiqueta: String,
+    val teclado: KeyboardType = KeyboardType.Text,
+) {
+    Localizacao("Localização (id)", "localizacao", KeyboardType.Number),
+    Quantidade("Quantidade", "quantidade", KeyboardType.Decimal),
+    Lote("Lote (id)", "lote", KeyboardType.Number),
+    Artigo("Artigo (id)", "artigo", KeyboardType.Number),
+    Referencia("Referência do lote", "referencia"),
+    Validade("Validade (AAAA-MM-DD), se o artigo exigir", "validade"),
 }

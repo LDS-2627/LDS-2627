@@ -6,6 +6,7 @@ import pt.ipp.estg.dockin.data.remote.dto.Problema
 import pt.ipp.estg.dockin.model.ErroApi
 import retrofit2.Response
 import java.io.IOException
+import java.net.HttpURLConnection.HTTP_INTERNAL_ERROR
 
 const val CODIGO_SEM_LIGACAO = "SEM_LIGACAO"
 const val CODIGO_DESCONHECIDO = "ERRO_DESCONHECIDO"
@@ -21,7 +22,7 @@ fun paraErroApi(resposta: Response<*>): ErroApi {
     val problema = lerProblema(resposta.errorBody()?.string())
 
     // Nos 5xx não se mostra o detalhe ao utilizador; o traceId fica para diagnóstico.
-    if (status >= 500 || problema?.codigo == null || problema.mensagem == null) {
+    if (status >= HTTP_INTERNAL_ERROR || problema?.codigo == null || problema.mensagem == null) {
         return ErroApi(status, problema?.codigo ?: CODIGO_DESCONHECIDO, MENSAGEM_GENERICA, problema?.traceId)
     }
 

@@ -12,6 +12,7 @@ import pt.ipp.estg.dockin.data.repository.StockRepository
 
 /** Número de itens mostrados no ecrã inicial: só alguns, para dar contexto sem ocupar o ecrã todo. */
 const val MAXIMO_ITENS_INICIO = 3
+private const val ESPERA_SEM_SUBSCRITORES_MS = 5_000L
 
 /**
  * Lógica do ecrã inicial do Operador.
@@ -29,5 +30,5 @@ class OperadorViewModel(repository: StockRepository = DemoStockRepository) : Vie
      */
     val itens: StateFlow<List<StockItem>> = repository.stock
         .map { it.take(MAXIMO_ITENS_INICIO) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(ESPERA_SEM_SUBSCRITORES_MS), emptyList())
 }

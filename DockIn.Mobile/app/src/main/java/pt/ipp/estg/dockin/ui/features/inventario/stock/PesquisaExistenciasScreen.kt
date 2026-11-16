@@ -1,15 +1,29 @@
 package pt.ipp.estg.dockin.ui.features.inventario.stock
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import pt.ipp.estg.dockin.data.remote.dto.PesquisaExistenciaDto
 import pt.ipp.estg.dockin.ui.components.BarraPesquisa
 import pt.ipp.estg.dockin.ui.navigation.InternalRoutes
 
@@ -69,34 +83,44 @@ fun PesquisaExistenciasScreen(model: PesquisaExistenciasViewModel) {
                 }
             }
             items(estado.resultados, key = { it.stockLocalizacaoId }) { existencia ->
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(existencia.nomeArtigo, style = MaterialTheme.typography.titleMedium)
-                        Text("Lote: ${existencia.referenciaLote}")
-                        Text("Validade: ${existencia.validade ?: "Sem validade"}")
-                        Text("Localização: ${existencia.codigoLocalizacao} · Armazém ${existencia.armazemId}")
-                        Text("Quantidade: ${existencia.quantidade} ${existencia.unidade}")
-                        if (!existencia.localizacaoAtiva) {
-                            Text("Localização inativa")
-                        }
-                    }
-                }
+                CartaoExistencia(existencia)
             }
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TextButton(
-                        onClick = { model.irParaPagina(estado.numeroPagina - 1) },
-                        enabled = estado.numeroPagina > 1,
-                        modifier = Modifier.testTag("pesquisa-anterior"),
-                    ) { Text("Anterior") }
-                    Text("Página ${estado.numeroPagina}")
-                    TextButton(
-                        onClick = { model.irParaPagina(estado.numeroPagina + 1) },
-                        enabled = estado.numeroPagina.toLong() * estado.tamanhoPagina < estado.total,
-                        modifier = Modifier.testTag("pesquisa-seguinte"),
-                    ) { Text("Seguinte") }
-                }
+                PaginacaoExistencias(estado, model::irParaPagina)
             }
         }
+    }
+}
+
+@Composable
+private fun CartaoExistencia(existencia: PesquisaExistenciaDto) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(existencia.nomeArtigo, style = MaterialTheme.typography.titleMedium)
+            Text("Lote: ${existencia.referenciaLote}")
+            Text("Validade: ${existencia.validade ?: "Sem validade"}")
+            Text("Localização: ${existencia.codigoLocalizacao} · Armazém ${existencia.armazemId}")
+            Text("Quantidade: ${existencia.quantidade} ${existencia.unidade}")
+            if (!existencia.localizacaoAtiva) {
+                Text("Localização inativa")
+            }
+        }
+    }
+}
+
+@Composable
+private fun PaginacaoExistencias(estado: PesquisaExistenciasEstado, aoMudarPagina: (Int) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        TextButton(
+            onClick = { aoMudarPagina(estado.numeroPagina - 1) },
+            enabled = estado.numeroPagina > 1,
+            modifier = Modifier.testTag("pesquisa-anterior"),
+        ) { Text("Anterior") }
+        Text("Página ${estado.numeroPagina}")
+        TextButton(
+            onClick = { aoMudarPagina(estado.numeroPagina + 1) },
+            enabled = estado.numeroPagina.toLong() * estado.tamanhoPagina < estado.total,
+            modifier = Modifier.testTag("pesquisa-seguinte"),
+        ) { Text("Seguinte") }
     }
 }
