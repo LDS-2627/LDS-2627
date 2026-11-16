@@ -1,3 +1,4 @@
+using DockIn.Api.Contratos.Armazens;
 using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Armazem;
 using DockIn.Application.Interfaces;
@@ -24,9 +25,9 @@ public sealed class ArmazensController : ControllerBase
         typeof(Pagina<ArmazemDto>),
         StatusCodes.Status200OK)]
     public async Task<ActionResult<Pagina<ArmazemDto>>> Listar(
-        [FromQuery] FiltroArmazensDto filtro)
+        [FromQuery] ListarArmazensRequest pedido)
     {
-        var resultado = await _armazemService.ListarAsync(filtro);
+        var resultado = await _armazemService.ListarAsync(pedido.ParaFiltro());
 
         return Ok(resultado);
     }
@@ -36,9 +37,9 @@ public sealed class ArmazensController : ControllerBase
         typeof(ArmazemDto),
         StatusCodes.Status201Created)]
     public async Task<ActionResult<ArmazemDto>> Criar(
-        [FromBody] CriarArmazemDto dto)
+        [FromBody] CriarArmazemRequest pedido)
     {
-        var armazem = await _armazemService.CriarAsync(dto);
+        var armazem = await _armazemService.CriarAsync(pedido.ParaEntrada());
 
         return CreatedAtAction(
             nameof(ObterPorId),
@@ -67,9 +68,9 @@ public sealed class ArmazensController : ControllerBase
         StatusCodes.Status200OK)]
     public async Task<ActionResult<ArmazemDto>> Atualizar(
         [FromRoute] long id,
-        [FromBody] AtualizarArmazemDto dto)
+        [FromBody] AtualizarArmazemRequest pedido)
     {
-        var armazem = await _armazemService.AtualizarAsync(id, dto);
+        var armazem = await _armazemService.AtualizarAsync(id, pedido.ParaEntrada());
 
         return Ok(armazem);
     }
@@ -80,9 +81,9 @@ public sealed class ArmazensController : ControllerBase
         StatusCodes.Status200OK)]
     public async Task<ActionResult<ArmazemDto>> AlterarEstado(
         [FromRoute] long id,
-        [FromBody] AlterarEstadoArmazemDto dto)
+        [FromBody] AlterarEstadoArmazemRequest pedido)
     {
-        var armazem = await _armazemService.AlterarEstadoAsync(id, dto);
+        var armazem = await _armazemService.AlterarEstadoAsync(id, pedido.ParaEntrada());
 
         return Ok(armazem);
     }

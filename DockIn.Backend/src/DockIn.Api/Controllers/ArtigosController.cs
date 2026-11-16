@@ -1,3 +1,4 @@
+using DockIn.Api.Contratos.Artigos;
 using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Artigos;
 using DockIn.Application.Interfaces;
@@ -45,9 +46,9 @@ public sealed class ArtigosController : ControllerBase
     [ProducesResponseType(
         typeof(Pagina<ArtigoDto>),
         StatusCodes.Status200OK)]
-    public async Task<ActionResult<Pagina<ArtigoDto>>> ListarAsync([FromQuery] FiltroArtigosDto filtro)
+    public async Task<ActionResult<Pagina<ArtigoDto>>> ListarAsync([FromQuery] ListarArtigosRequest pedido)
     {
-        var resultado = await _artigoService.ListarAsync(filtro);
+        var resultado = await _artigoService.ListarAsync(pedido.ParaFiltro());
 
         return Ok(resultado);
     }
@@ -78,9 +79,9 @@ public sealed class ArtigosController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<ArtigoDto>> CriarAsync(
-        [FromBody] CriarArtigoDto dto)
+        [FromBody] CriarArtigoRequest pedido)
     {
-        var artigo = await _artigoService.CriarAsync(dto);
+        var artigo = await _artigoService.CriarAsync(pedido.ParaEntrada());
 
         return Created($"/catalogo/artigos/{artigo.Id}", artigo);
     }
@@ -96,9 +97,9 @@ public sealed class ArtigosController : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<ArtigoDto>> AtualizarAsync(
         [FromRoute] long id,
-        [FromBody] AtualizarArtigoDto dto)
+        [FromBody] AtualizarArtigoRequest pedido)
     {
-        var artigo = await _artigoService.AtualizarAsync(id, dto);
+        var artigo = await _artigoService.AtualizarAsync(id, pedido.ParaEntrada());
 
         return Ok(artigo);
     }
@@ -113,9 +114,9 @@ public sealed class ArtigosController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ArtigoDto>> AlterarEstadoAsync(
         [FromRoute] long id,
-        [FromBody] AlterarEstadoArtigoDto dto)
+        [FromBody] AlterarEstadoArtigoRequest pedido)
     {
-        var artigo = await _artigoService.AlterarEstadoAsync(id, dto);
+        var artigo = await _artigoService.AlterarEstadoAsync(id, pedido.ParaEntrada());
 
         return Ok(artigo);
     }

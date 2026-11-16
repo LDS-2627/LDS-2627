@@ -1,4 +1,5 @@
 using System.Globalization;
+using DockIn.Api.Contratos.Localizacoes;
 using DockIn.Application.Dtos;
 using DockIn.Application.Dtos.Localizacao;
 using DockIn.Application.Service;
@@ -36,9 +37,9 @@ public class LocalizacaoController(LocalizacaoService service) : ControllerBase
 
     [HttpPost]
     [ProducesResponseType(typeof(LocalizacaoDto), StatusCodes.Status201Created)]
-    public async Task<ActionResult<LocalizacaoDto>> Criar([FromBody] CriarLocalizacaoDto pedido)
+    public async Task<ActionResult<LocalizacaoDto>> Criar([FromBody] CriarLocalizacaoRequest pedido)
     {
-        var criada = await service.CriarAsync(pedido);
+        var criada = await service.CriarAsync(pedido.ParaEntrada());
         return CreatedAtAction(nameof(Obter), new { id = criada.LocalizacaoId }, criada);
     }
 
@@ -46,16 +47,16 @@ public class LocalizacaoController(LocalizacaoService service) : ControllerBase
     [ProducesResponseType(typeof(LocalizacaoDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<LocalizacaoDto>> Alterar(
         [FromRoute] long id,
-        [FromBody] AlterarLocalizacaoDto pedido)
+        [FromBody] AlterarLocalizacaoRequest pedido)
     {
-        return Ok(await service.AlterarAsync(id, pedido));
+        return Ok(await service.AlterarAsync(id, pedido.ParaEntrada()));
     }
 
     [HttpPut("{id}/estado")]
     [ProducesResponseType(typeof(LocalizacaoDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<LocalizacaoDto>> Estado(
         [FromRoute] long id,
-        [FromBody] EstadoLocalizacaoDto pedido)
+        [FromBody] AlterarEstadoLocalizacaoRequest pedido)
     {
         return Ok(await service.AlterarEstadoAsync(id, pedido.Ativa));
     }
