@@ -27,6 +27,21 @@ describe('perfilGuard', () => {
     expect(String(executar('Licitador', ['Administrador']))).toBe('/licitador');
   });
 
+  // TC-UT-WEB-ARM: só o Administrador entra na gestão de armazéns (I060).
+  it('deixa o Administrador entrar na área de administração', () => {
+    expect(executar('Administrador', ['Administrador'])).toBe(true);
+  });
+
+  it.each([
+    ['GestorStock', '/gestor'],
+    ['Licitador', '/licitador'],
+  ] as const)(
+    'envia o %s para a sua página inicial na área de administração',
+    (perfil, destino) => {
+      expect(String(executar(perfil, ['Administrador']))).toBe(destino);
+    },
+  );
+
   it('envia para o login quando não há utilizador autenticado', () => {
     expect(String(executar(null, ['Administrador']))).toBe('/login');
   });
