@@ -1,32 +1,33 @@
 using DockIn.Application.DTOs;
+using DockIn.Application.DTOs.Existencias;
 
 namespace DockIn.Api.Contratos.Movimentos;
 
 public static class MovimentosMapeamento
 {
-    public static RegistarEntradaStockDto ParaEntrada(this RegistarEntradaStockRequest pedido)
+    public static RegistarEntradaStockDTO ParaEntrada(this RegistarEntradaStockRequest pedido)
     {
         var novoLote = pedido.NovoLote is null
             ? null
-            : new NovoLoteEntradaDto(pedido.NovoLote.ArtigoId, pedido.NovoLote.Referencia, pedido.NovoLote.Validade);
+            : new NovoLoteEntradaDTO(pedido.NovoLote.ArtigoId, pedido.NovoLote.Referencia, pedido.NovoLote.Validade);
 
-        return new RegistarEntradaStockDto(pedido.LocalizacaoId, pedido.Quantidade, pedido.LoteId, novoLote);
+        return new RegistarEntradaStockDTO(pedido.LocalizacaoId, pedido.Quantidade, pedido.LoteId, novoLote);
     }
 
-    public static RegistarSaidaDto ParaEntrada(this RegistarSaidaRequest pedido)
+    public static RegistarSaidaDTO ParaEntrada(this RegistarSaidaRequest pedido)
     {
-        return new RegistarSaidaDto(pedido.Quantidade, pedido.LoteId, pedido.LocalizacaoId);
+        return new RegistarSaidaDTO(pedido.Quantidade, pedido.LoteId, pedido.LocalizacaoId);
     }
 
-    public static RegistarAjusteDto ParaEntrada(this RegistarAjusteRequest pedido)
+    public static RegistarAjusteDTO ParaEntrada(this RegistarAjusteRequest pedido)
     {
-        return new RegistarAjusteDto(pedido.LocalizacaoId, pedido.LoteId, pedido.Quantidade, pedido.Justificacao,
+        return new RegistarAjusteDTO(pedido.LocalizacaoId, pedido.LoteId, pedido.Quantidade, pedido.Justificacao,
             pedido.VersaoObservada);
     }
 
-    public static AlocarStockDto ParaEntrada(this AlocarStockRequest pedido)
+    public static AlocarStockDTO ParaEntrada(this AlocarStockRequest pedido)
     {
-        return new AlocarStockDto(pedido.LoteId, pedido.LocalizacaoOrigemId, pedido.LocalizacaoDestinoId,
+        return new AlocarStockDTO(pedido.LoteId, pedido.LocalizacaoOrigemId, pedido.LocalizacaoDestinoId,
             pedido.Quantidade);
     }
 }

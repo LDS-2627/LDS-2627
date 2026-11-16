@@ -1,6 +1,6 @@
 using DockIn.Api.Contratos.Licitacoes;
-using DockIn.Application.Dtos;
-using DockIn.Application.Dtos.Licitacoes;
+using DockIn.Application.DTOs;
+using DockIn.Application.DTOs.Licitacoes;
 using DockIn.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,7 +21,7 @@ public sealed class LicitacoesController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<LicitacaoDto>> CriarAsync(
+    public async Task<ActionResult<LicitacaoDTO>> CriarAsync(
         [FromBody] CriarLicitacaoRequest pedido)
     {
         var licitacao = await _service.CriarAsync(pedido.ParaEntrada());
@@ -35,17 +35,17 @@ public sealed class LicitacoesController : ControllerBase
     public async Task<ActionResult<Pagina<LicitacaoPublica>>> HistoricoConsulta(
         [FromQuery] HistoricoLicitacoesRequest pedido)
     {
-        return Ok(await _service.HistoricoConsultas(pedido.ParaFiltro()));
+        return Ok(await _service.ConsultarHistoricoAsync(pedido.ParaFiltro()));
     }
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<LicitacaoDto>> ObterAsync(long id)
+    public async Task<ActionResult<LicitacaoDTO>> ObterAsync(long id)
     {
         return Ok(await _service.ObterAsync(id));
     }
 
     [HttpPost("{id}/encerramento")]
-    public async Task<ActionResult<LicitacaoDto>> EncerrarAsync(
+    public async Task<ActionResult<LicitacaoDTO>> EncerrarAsync(
         long id,
         [FromBody] EncerrarLicitacaoRequest pedido)
     {

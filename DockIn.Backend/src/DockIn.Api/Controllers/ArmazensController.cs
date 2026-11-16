@@ -1,6 +1,6 @@
 using DockIn.Api.Contratos.Armazens;
-using DockIn.Application.Dtos;
-using DockIn.Application.Dtos.Armazem;
+using DockIn.Application.DTOs;
+using DockIn.Application.DTOs.Armazem;
 using DockIn.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -22,9 +22,9 @@ public sealed class ArmazensController : ControllerBase
 
     [HttpGet]
     [ProducesResponseType(
-        typeof(Pagina<ArmazemDto>),
+        typeof(Pagina<ArmazemDTO>),
         StatusCodes.Status200OK)]
-    public async Task<ActionResult<Pagina<ArmazemDto>>> Listar(
+    public async Task<ActionResult<Pagina<ArmazemDTO>>> Listar(
         [FromQuery] ListarArmazensRequest pedido)
     {
         var resultado = await _armazemService.ListarAsync(pedido.ParaFiltro());
@@ -34,9 +34,9 @@ public sealed class ArmazensController : ControllerBase
 
     [HttpPost]
     [ProducesResponseType(
-        typeof(ArmazemDto),
+        typeof(ArmazemDTO),
         StatusCodes.Status201Created)]
-    public async Task<ActionResult<ArmazemDto>> Criar(
+    public async Task<ActionResult<ArmazemDTO>> Criar(
         [FromBody] CriarArmazemRequest pedido)
     {
         var armazem = await _armazemService.CriarAsync(pedido.ParaEntrada());
@@ -52,9 +52,9 @@ public sealed class ArmazensController : ControllerBase
 
     [HttpGet("{id}")]
     [ProducesResponseType(
-        typeof(ArmazemDto),
+        typeof(ArmazemDTO),
         StatusCodes.Status200OK)]
-    public async Task<ActionResult<ArmazemDto>> ObterPorId(
+    public async Task<ActionResult<ArmazemDTO>> ObterPorId(
         [FromRoute] long id)
     {
         var armazem = await _armazemService.ObterPorIdAsync(id);
@@ -64,9 +64,9 @@ public sealed class ArmazensController : ControllerBase
 
     [HttpPut("{id}")]
     [ProducesResponseType(
-        typeof(ArmazemDto),
+        typeof(ArmazemDTO),
         StatusCodes.Status200OK)]
-    public async Task<ActionResult<ArmazemDto>> Atualizar(
+    public async Task<ActionResult<ArmazemDTO>> Atualizar(
         [FromRoute] long id,
         [FromBody] AtualizarArmazemRequest pedido)
     {
@@ -77,9 +77,9 @@ public sealed class ArmazensController : ControllerBase
 
     [HttpPut("{id}/estado")]
     [ProducesResponseType(
-        typeof(ArmazemDto),
+        typeof(ArmazemDTO),
         StatusCodes.Status200OK)]
-    public async Task<ActionResult<ArmazemDto>> AlterarEstado(
+    public async Task<ActionResult<ArmazemDTO>> AlterarEstado(
         [FromRoute] long id,
         [FromBody] AlterarEstadoArmazemRequest pedido)
     {

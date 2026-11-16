@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using DockIn.Application.Dtos;
-using DockIn.Application.Dtos.Artigos;
 using DockIn.Application.DTOs;
+using DockIn.Application.DTOs.Artigos;
+using DockIn.Application.DTOs.Existencias;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Models.Consultas;
 using FluentAssertions;
@@ -23,13 +23,13 @@ namespace DockIn.Api.IntegrationTests.Controllers;
 [Trait("Area", "API")]
 public sealed class ContratosConsultasHttpTests
 {
-    public static TheoryData<string, PesquisaExistenciasDto> PesquisasExistencias => new()
+    public static TheoryData<string, PesquisaExistenciasDTO> PesquisasExistencias => new()
     {
-        { "/inventario/existencias", new PesquisaExistenciasDto() },
-        { "/inventario/stock", new PesquisaExistenciasDto() },
+        { "/inventario/existencias", new PesquisaExistenciasDTO() },
+        { "/inventario/stock", new PesquisaExistenciasDTO() },
         {
             "/inventario/existencias?armazemId=1&localizacaoId=2&artigoId=3&loteId=4&pesquisa=cx&numeroPagina=2&tamanhoPagina=100",
-            new PesquisaExistenciasDto
+            new PesquisaExistenciasDTO
             {
                 ArmazemId = 1, LocalizacaoId = 2, ArtigoId = 3, LoteId = 4, Pesquisa = "cx",
                 NumeroPagina = 2, TamanhoPagina = 100
@@ -41,7 +41,7 @@ public sealed class ContratosConsultasHttpTests
     [Theory]
     [MemberData(nameof(PesquisasExistencias))]
     public async Task ConsultarExistencias_ComOuSemQuery_EntregaAoServicoOsMesmosValoresDeAntes(
-        string url, PesquisaExistenciasDto esperado)
+        string url, PesquisaExistenciasDTO esperado)
     {
         // Arrange
         var servico = new Mock<IPesquisaInventario>(MockBehavior.Strict);
@@ -67,10 +67,10 @@ public sealed class ContratosConsultasHttpTests
         string url, int numero, int tamanho, string? pesquisa, bool? ativo)
     {
         // Arrange
-        var esperado = new FiltroArtigosDto(numero, tamanho, pesquisa, ativo);
+        var esperado = new FiltroArtigosDTO(numero, tamanho, pesquisa, ativo);
         var servico = new Mock<IPesquisaInventario>(MockBehavior.Strict);
         servico.Setup(s => s.PesquisarArtigosAsync(esperado))
-            .ReturnsAsync(new Pagina<ArtigoDto>([], numero, tamanho, 0));
+            .ReturnsAsync(new Pagina<ArtigoDTO>([], numero, tamanho, 0));
         using var factory = new DockInApiFactory();
         using var app = Substituir(factory, servico.Object);
         using var cliente = await ClienteGestorWebAsync(app);

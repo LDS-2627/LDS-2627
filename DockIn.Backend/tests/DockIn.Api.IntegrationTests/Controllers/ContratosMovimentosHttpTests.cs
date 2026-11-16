@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using DockIn.Application.DTOs;
+using DockIn.Application.DTOs.Existencias;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Stocks;
 using DockIn.Domain.Enums;
@@ -23,22 +24,22 @@ namespace DockIn.Api.IntegrationTests.Controllers;
 [Trait("Area", "API")]
 public sealed class ContratosMovimentosHttpTests
 {
-    private static readonly MovimentoStockDto Movimento = new(9, 77, 3, TipoOperacaoStock.Entrada, 12.5m, null,
+    private static readonly MovimentoStockDTO Movimento = new(9, 77, 3, TipoOperacaoStock.Entrada, 12.5m, null,
         new DateTimeOffset(2026, 11, 16, 10, 0, 0, TimeSpan.Zero));
 
-    public static TheoryData<string, RegistarEntradaStockDto> EntradasValidas => new()
+    public static TheoryData<string, RegistarEntradaStockDTO> EntradasValidas => new()
     {
         {
             """{"localizacaoId":"10","quantidade":"12.500","loteId":"5"}""",
-            new RegistarEntradaStockDto(10, 12.500m, 5)
+            new RegistarEntradaStockDTO(10, 12.500m, 5)
         },
         {
             """{"localizacaoId":10,"quantidade":3,"novoLote":{"artigoId":"4","referencia":"L-01","validade":"2026-12-31"}}""",
-            new RegistarEntradaStockDto(10, 3m, null, new NovoLoteEntradaDto(4, "L-01", new DateOnly(2026, 12, 31)))
+            new RegistarEntradaStockDTO(10, 3m, null, new NovoLoteEntradaDTO(4, "L-01", new DateOnly(2026, 12, 31)))
         },
         {
             """{"localizacaoId":"10","quantidade":"1","novoLote":{"artigoId":"4","referencia":"L-02"}}""",
-            new RegistarEntradaStockDto(10, 1m, null, new NovoLoteEntradaDto(4, "L-02"))
+            new RegistarEntradaStockDTO(10, 1m, null, new NovoLoteEntradaDTO(4, "L-02"))
         }
     };
 
@@ -46,7 +47,7 @@ public sealed class ContratosMovimentosHttpTests
     [Theory]
     [MemberData(nameof(EntradasValidas))]
     public async Task RegistarEntrada_ComLoteExistenteOuLoteNovo_EntregaAoServicoOMesmoPedidoDeAntes(
-        string json, RegistarEntradaStockDto esperado)
+        string json, RegistarEntradaStockDTO esperado)
     {
         // Arrange
         var servico = new Mock<IEntradaStockService>(MockBehavior.Strict);
@@ -84,15 +85,15 @@ public sealed class ContratosMovimentosHttpTests
         servico.VerifyNoOtherCalls();
     }
 
-    public static TheoryData<string, RegistarAjusteDto> Ajustes => new()
+    public static TheoryData<string, RegistarAjusteDTO> Ajustes => new()
     {
         {
             """{"localizacaoId":"10","loteId":"5","quantidade":"7","justificacao":"Contagem","versaoObservada":"2"}""",
-            new RegistarAjusteDto(10, 5, 7m, "Contagem", 2)
+            new RegistarAjusteDTO(10, 5, 7m, "Contagem", 2)
         },
         {
             """{"localizacaoId":10,"loteId":5,"quantidade":0,"justificacao":null,"versaoObservada":0}""",
-            new RegistarAjusteDto(10, 5, 0m, null, 0)
+            new RegistarAjusteDTO(10, 5, 0m, null, 0)
         }
     };
 
@@ -100,7 +101,7 @@ public sealed class ContratosMovimentosHttpTests
     [Theory]
     [MemberData(nameof(Ajustes))]
     public async Task RegistarAjuste_ComOuSemJustificacao_EntregaAoServicoQueDecideAValidacao(
-        string json, RegistarAjusteDto esperado)
+        string json, RegistarAjusteDTO esperado)
     {
         // Arrange
         var servico = new Mock<IAjusteInventarioService>(MockBehavior.Strict);
@@ -122,10 +123,10 @@ public sealed class ContratosMovimentosHttpTests
     public async Task Alocar_ComIdsEQuantidadeEmString_EntregaAoServicoOMesmoPedidoDeAntes()
     {
         // Arrange
-        var esperado = new AlocarStockDto(5, 10, 11, 2.250m);
+        var esperado = new AlocarStockDTO(5, 10, 11, 2.250m);
         var servico = new Mock<IAlocacaoStock>(MockBehavior.Strict);
-        servico.Setup(s => s.AlocarAsync(esperado)).ReturnsAsync(new AlocacaoStockDto(5,
-            new ExistenciaAlocadaDto(10, 7.750m, 3), new ExistenciaAlocadaDto(11, 2.250m, 1)));
+        servico.Setup(s => s.AlocarAsync(esperado)).ReturnsAsync(new AlocacaoStockDTO(5,
+            new ExistenciaAlocadaDTO(10, 7.750m, 3), new ExistenciaAlocadaDTO(11, 2.250m, 1)));
         using var factory = new DockInApiFactory();
         using var app = Substituir(factory, servico.Object);
         using var cliente = await ClienteAsync(app, "gestor-web", "Web");

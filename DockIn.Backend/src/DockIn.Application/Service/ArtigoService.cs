@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using DockIn.Application.Dtos;
-using DockIn.Application.Dtos.Artigos;
+using DockIn.Application.DTOs;
+using DockIn.Application.DTOs.Artigos;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Mappers;
@@ -21,7 +21,7 @@ public sealed class ArtigoService : IArtigoService
             ?? throw new ArgumentNullException(nameof(artigoRepository));
     }
 
-    public async Task<ArtigoDto> CriarAsync(CriarArtigoDto dto)
+    public async Task<ArtigoDTO> CriarAsync(CriarArtigoDTO dto)
     {
         ArgumentNullException.ThrowIfNull(dto);
         ValidarNomeObrigatorio(dto.Nome);
@@ -41,18 +41,18 @@ public sealed class ArtigoService : IArtigoService
 
         await _artigoRepository.AdicionarAsync(artigo);
 
-        return artigo.ParaDto();
+        return artigo.ParaDTO();
     }
 
-    public async Task<ArtigoDto> ObterPorIdAsync(long id)
+    public async Task<ArtigoDTO> ObterPorIdAsync(long id)
     {
         var artigo = await ObterEntidadePorIdAsync(id);
 
-        return artigo.ParaDto();
+        return artigo.ParaDTO();
     }
 
-    public async Task<Pagina<ArtigoDto>> ListarAsync(
-        FiltroArtigosDto filtro)
+    public async Task<Pagina<ArtigoDTO>> ListarAsync(
+        FiltroArtigosDTO filtro)
     {
         ArgumentNullException.ThrowIfNull(filtro);
 
@@ -71,20 +71,20 @@ public sealed class ArtigoService : IArtigoService
             filtro.Pesquisa,
             filtro.Ativo);
 
-        IReadOnlyList<ArtigoDto> artigos = itens
-            .Select(artigo => artigo.ParaDto())
+        IReadOnlyList<ArtigoDTO> artigos = itens
+            .Select(artigo => artigo.ParaDTO())
             .ToArray();
 
-        return new Pagina<ArtigoDto>(
+        return new Pagina<ArtigoDTO>(
             artigos,
             filtro.NumeroPagina,
             filtro.TamanhoPagina,
             total);
     }
 
-    public async Task<ArtigoDto> AtualizarAsync(
+    public async Task<ArtigoDTO> AtualizarAsync(
         long id,
-        AtualizarArtigoDto dto)
+        AtualizarArtigoDTO dto)
     {
         ArgumentNullException.ThrowIfNull(dto);
         ValidarNomeObrigatorio(dto.Nome);
@@ -149,12 +149,12 @@ public sealed class ArtigoService : IArtigoService
 
         await _artigoRepository.AtualizarAsync(artigo);
 
-        return artigo.ParaDto();
+        return artigo.ParaDTO();
     }
 
-    public async Task<ArtigoDto> AlterarEstadoAsync(
+    public async Task<ArtigoDTO> AlterarEstadoAsync(
         long id,
-        AlterarEstadoArtigoDto dto)
+        AlterarEstadoArtigoDTO dto)
     {
         ArgumentNullException.ThrowIfNull(dto);
 
@@ -179,22 +179,22 @@ public sealed class ArtigoService : IArtigoService
 
         await _artigoRepository.AtualizarAsync(artigo);
 
-        return ArtigoMapper.ParaDto(artigo);
+        return ArtigoMapper.ParaDTO(artigo);
     }
 
-    public async Task<Pagina<UnidadeMedidaDto>>
+    public async Task<Pagina<UnidadeMedidaDTO>>
         ListarUnidadesAsync()
     {
         var unidades =
             await _artigoRepository.ListarUnidadesAsync();
 
-        IReadOnlyList<UnidadeMedidaDto> itens = unidades
-            .Select(unidade => new UnidadeMedidaDto(
+        IReadOnlyList<UnidadeMedidaDTO> itens = unidades
+            .Select(unidade => new UnidadeMedidaDTO(
                 unidade.ToString(),
                 PoliticaQuantidade.ObterCasasDecimais(unidade)))
             .ToArray();
 
-        return new Pagina<UnidadeMedidaDto>(
+        return new Pagina<UnidadeMedidaDTO>(
             itens,
             1,
             30,

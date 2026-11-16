@@ -1,16 +1,16 @@
-using DockIn.Application.Dtos.Localizacao;
+using DockIn.Application.DTOs.Localizacao;
 
 namespace DockIn.Api.Contratos.Localizacoes;
 
 public static class LocalizacoesMapeamento
 {
-    public static CriarLocalizacaoDto ParaEntrada(this CriarLocalizacaoRequest pedido)
+    public static CriarLocalizacaoDTO ParaEntrada(this CriarLocalizacaoRequest pedido)
     {
-        return new CriarLocalizacaoDto(pedido.ArmazemId, pedido.Codigo, pedido.Tipo);
+        return new CriarLocalizacaoDTO(pedido.ArmazemId, pedido.Codigo, pedido.Tipo);
     }
 
-    public static AlterarLocalizacaoDto ParaEntrada(this AlterarLocalizacaoRequest pedido)
+    public static AlterarLocalizacaoDTO ParaEntrada(this AlterarLocalizacaoRequest pedido)
     {
-        return new AlterarLocalizacaoDto(pedido.Codigo, pedido.Tipo);
+        return new AlterarLocalizacaoDTO(pedido.Codigo, pedido.Tipo);
     }
 }

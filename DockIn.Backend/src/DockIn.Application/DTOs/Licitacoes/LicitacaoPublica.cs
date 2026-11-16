@@ -1,6 +1,6 @@
 using DockIn.Domain.Enums;
 
-namespace DockIn.Application.Dtos.Licitacoes;
+namespace DockIn.Application.DTOs.Licitacoes;
 
 public sealed record LicitacaoPublica(
     long Id,
@@ -10,7 +10,3 @@ public sealed record LicitacaoPublica(
     decimal QuantidadePretendida,
     DateTimeOffset PrazoSubmissao,
     EstadoLicitacao Estado);
-
-public sealed record FiltrarHistoricoConsultas(
-    int pagina = 1,
-    int tamanho = 30);

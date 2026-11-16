@@ -1,4 +1,4 @@
-using DockIn.Application.Dtos.Ligacao;
+using DockIn.Application.DTOs.Ligacao;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Mappers;
@@ -12,7 +12,7 @@ public class LigacaoService(
     ILocalizacaoRepository localizacoes,
     IArmazemRepository armazens)
 {
-    public async Task<(IReadOnlyList<LigacaoDto> Itens, long Total)> ListarAsync(
+    public async Task<(IReadOnlyList<LigacaoDTO> Itens, long Total)> ListarAsync(
         int numeroPagina,
         int tamanhoPagina,
         long? armazemId)
@@ -24,10 +24,10 @@ public class LigacaoService(
 
         var (itens, total) = await ligacoes.ListarAsync(numeroPagina, tamanhoPagina, armazemId);
 
-        return (itens.Select(l => l.ToDto()).ToArray(), total);
+        return (itens.Select(l => l.ParaDTO()).ToArray(), total);
     }
 
-    public async Task<LigacaoDto> AssegurarAsync(long localizacaoAId, long localizacaoBId)
+    public async Task<LigacaoDTO> AssegurarAsync(long localizacaoAId, long localizacaoBId)
     {
         ValidarParCanonico(localizacaoAId, localizacaoBId);
 
@@ -47,18 +47,18 @@ public class LigacaoService(
         var existente = await ligacoes.ObterAsync(localizacaoAId, localizacaoBId);
         if (existente is not null)
         {
-            return existente.ToDto();
+            return existente.ParaDTO();
         }
 
         try
         {
             await ligacoes.AdicionarAsync(ligacao);
-            return ligacao.ToDto();
+            return ligacao.ParaDTO();
         }
         catch (LigacaoDuplicadaException)
         {
             // Outro pedido criou a mesma ligação entretanto; a operação é idempotente.
-            return (await ligacoes.ObterAsync(localizacaoAId, localizacaoBId))!.ToDto();
+            return (await ligacoes.ObterAsync(localizacaoAId, localizacaoBId))!.ParaDTO();
         }
     }
 

@@ -1,12 +1,12 @@
-using DockIn.Application.Dtos.Armazem;
+using DockIn.Application.DTOs.Armazem;
 
 namespace DockIn.Api.Contratos.Armazens;
 
 public static class ArmazensMapeamento
 {
-    public static FiltroArmazensDto ParaFiltro(this ListarArmazensRequest pedido)
+    public static FiltroArmazensDTO ParaFiltro(this ListarArmazensRequest pedido)
     {
-        return new FiltroArmazensDto
+        return new FiltroArmazensDTO
         {
             NumeroPagina = pedido.NumeroPagina,
             TamanhoPagina = pedido.TamanhoPagina,
@@ -15,18 +15,18 @@ public static class ArmazensMapeamento
         };
     }
 
-    public static CriarArmazemDto ParaEntrada(this CriarArmazemRequest pedido)
+    public static CriarArmazemDTO ParaEntrada(this CriarArmazemRequest pedido)
     {
-        return new CriarArmazemDto(pedido.Nome, pedido.Descricao);
+        return new CriarArmazemDTO(pedido.Nome, pedido.Descricao);
     }
 
-    public static AtualizarArmazemDto ParaEntrada(this AtualizarArmazemRequest pedido)
+    public static AtualizarArmazemDTO ParaEntrada(this AtualizarArmazemRequest pedido)
     {
-        return new AtualizarArmazemDto(pedido.Nome, pedido.Descricao);
+        return new AtualizarArmazemDTO(pedido.Nome, pedido.Descricao);
     }
 
-    public static AlterarEstadoArmazemDto ParaEntrada(this AlterarEstadoArmazemRequest pedido)
+    public static AlterarEstadoArmazemDTO ParaEntrada(this AlterarEstadoArmazemRequest pedido)
     {
-        return new AlterarEstadoArmazemDto(pedido.Ativo);
+        return new AlterarEstadoArmazemDTO(pedido.Ativo);
     }
 }

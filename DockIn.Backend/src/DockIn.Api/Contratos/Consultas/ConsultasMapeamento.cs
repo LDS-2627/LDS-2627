@@ -1,13 +1,14 @@
-using DockIn.Application.Dtos.Alertas;
 using DockIn.Application.DTOs;
+using DockIn.Application.DTOs.Alertas;
+using DockIn.Application.DTOs.Existencias;
 
 namespace DockIn.Api.Contratos.Consultas;
 
 public static class ConsultasMapeamento
 {
-    public static PesquisaExistenciasDto ParaEntrada(this PesquisaExistenciasRequest pedido)
+    public static PesquisaExistenciasDTO ParaEntrada(this PesquisaExistenciasRequest pedido)
     {
-        return new PesquisaExistenciasDto
+        return new PesquisaExistenciasDTO
         {
             ArmazemId = pedido.ArmazemId,
             LocalizacaoId = pedido.LocalizacaoId,
@@ -19,9 +20,9 @@ public static class ConsultasMapeamento
         };
     }
 
-    public static FiltroStockBaixoDto ParaEntrada(this StockBaixoRequest pedido)
+    public static FiltroStockBaixoDTO ParaEntrada(this StockBaixoRequest pedido)
     {
-        return new FiltroStockBaixoDto
+        return new FiltroStockBaixoDTO
         {
             ArtigoId = pedido.ArtigoId,
             Pesquisa = pedido.Pesquisa,
@@ -30,9 +31,9 @@ public static class ConsultasMapeamento
         };
     }
 
-    public static FiltroValidadesDto ParaEntrada(this ValidadesRequest pedido)
+    public static FiltroValidadesDTO ParaEntrada(this ValidadesRequest pedido)
     {
-        return new FiltroValidadesDto
+        return new FiltroValidadesDTO
         {
             ArmazemId = pedido.ArmazemId,
             LocalizacaoId = pedido.LocalizacaoId,

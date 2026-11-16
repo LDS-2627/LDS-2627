@@ -1,5 +1,5 @@
 using DockIn.Api.Contratos.Consultas;
-using DockIn.Application.Dtos;
+using DockIn.Application.DTOs;
 using DockIn.Application.Models.Consultas;
 using DockIn.Application.Service;
 using Microsoft.AspNetCore.Authorization;

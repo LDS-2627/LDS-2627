@@ -1,4 +1,4 @@
-using DockIn.Application.Dtos;
+using DockIn.Application.DTOs;
 using DockIn.Application.Models.Consultas;
 
 namespace DockIn.Application.Interfaces;

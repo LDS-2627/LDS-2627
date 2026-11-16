@@ -1,6 +1,6 @@
 using DockIn.Api.Contratos.Licitacoes;
-using DockIn.Application.Dtos;
-using DockIn.Application.Dtos.Licitacoes;
+using DockIn.Application.DTOs;
+using DockIn.Application.DTOs.Licitacoes;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Models;
 using DockIn.Application.Service;
@@ -11,7 +11,7 @@ namespace DockIn.Api.Controllers;
 
 [ApiController]
 [Produces("application/json")]
-public sealed class PropostasController(SubmeterProposta submissao, ConsultaPropostas consulta) : ControllerBase
+public sealed class PropostasController(SubmeterProposta submissao, ConsultaPropostasService consulta) : ControllerBase
 {
     [HttpGet("minhas-participacoes")]
     [Authorize(Policy = "LicitadorWeb")]

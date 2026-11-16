@@ -20,7 +20,7 @@ public class SaidaService : ISaidaStock
         _relogio = relogio;
     }
 
-    public async Task<MovimentoStockDto> RegistarSaidaAsync(RegistarSaidaDto dto)
+    public async Task<MovimentoStockDTO> RegistarSaidaAsync(RegistarSaidaDTO dto)
     {
         long id = _entradaAtual.ExigirOperadorMobile();
 
@@ -76,6 +76,6 @@ public class SaidaService : ISaidaStock
         _repository.AdicionarMovimento(movimento);
         await _repository.GuardarAsync();
 
-        return movimento.ToDto();
+        return movimento.ParaDTO();
     }
 }

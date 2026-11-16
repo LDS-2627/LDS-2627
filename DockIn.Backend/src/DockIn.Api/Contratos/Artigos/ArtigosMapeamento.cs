@@ -1,28 +1,28 @@
-using DockIn.Application.Dtos.Artigos;
+using DockIn.Application.DTOs.Artigos;
 
 namespace DockIn.Api.Contratos.Artigos;
 
 public static class ArtigosMapeamento
 {
-    public static FiltroArtigosDto ParaFiltro(this ListarArtigosRequest pedido)
+    public static FiltroArtigosDTO ParaFiltro(this ListarArtigosRequest pedido)
     {
-        return new FiltroArtigosDto(pedido.NumeroPagina, pedido.TamanhoPagina, pedido.Pesquisa, pedido.Ativo);
+        return new FiltroArtigosDTO(pedido.NumeroPagina, pedido.TamanhoPagina, pedido.Pesquisa, pedido.Ativo);
     }
 
-    public static CriarArtigoDto ParaEntrada(this CriarArtigoRequest pedido)
+    public static CriarArtigoDTO ParaEntrada(this CriarArtigoRequest pedido)
     {
-        return new CriarArtigoDto(pedido.Nome, pedido.Descricao, pedido.Unidade, pedido.RequerValidade,
+        return new CriarArtigoDTO(pedido.Nome, pedido.Descricao, pedido.Unidade, pedido.RequerValidade,
             pedido.NivelMinimoStock);
     }
 
-    public static AtualizarArtigoDto ParaEntrada(this AtualizarArtigoRequest pedido)
+    public static AtualizarArtigoDTO ParaEntrada(this AtualizarArtigoRequest pedido)
     {
-        return new AtualizarArtigoDto(pedido.Nome, pedido.Descricao, pedido.Unidade, pedido.RequerValidade,
+        return new AtualizarArtigoDTO(pedido.Nome, pedido.Descricao, pedido.Unidade, pedido.RequerValidade,
             pedido.NivelMinimoStock);
     }
 
-    public static AlterarEstadoArtigoDto ParaEntrada(this AlterarEstadoArtigoRequest pedido)
+    public static AlterarEstadoArtigoDTO ParaEntrada(this AlterarEstadoArtigoRequest pedido)
     {
-        return new AlterarEstadoArtigoDto(pedido.Ativo);
+        return new AlterarEstadoArtigoDTO(pedido.Ativo);
     }
 }

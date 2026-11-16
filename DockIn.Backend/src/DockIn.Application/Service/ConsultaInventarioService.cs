@@ -1,7 +1,7 @@
 using System.Globalization;
-using DockIn.Application.Dtos;
-using DockIn.Application.Dtos.Artigos;
 using DockIn.Application.DTOs;
+using DockIn.Application.DTOs.Artigos;
+using DockIn.Application.DTOs.Existencias;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
@@ -15,7 +15,7 @@ public sealed class ConsultaInventarioService(
     IArtigoRepository artigos,
     IAutorizacao autorizacao) : IPesquisaInventario
 {
-    public async Task<DockIn.Application.Dtos.Pagina<ArtigoDto>> PesquisarArtigosAsync(FiltroArtigosDto filtro)
+    public async Task<DockIn.Application.DTOs.Pagina<ArtigoDTO>> PesquisarArtigosAsync(FiltroArtigosDTO filtro)
     {
         autorizacao.ExigirPesquisaInventario();
         ArgumentNullException.ThrowIfNull(filtro);
@@ -23,11 +23,11 @@ public sealed class ConsultaInventarioService(
 
         var (itens, total) = await artigos.ListarAsync(filtro.NumeroPagina, filtro.TamanhoPagina,
             filtro.Pesquisa, filtro.Ativo);
-        return new(itens.Select(a => a.ParaDto()).ToArray(), filtro.NumeroPagina, filtro.TamanhoPagina,
+        return new(itens.Select(a => a.ParaDTO()).ToArray(), filtro.NumeroPagina, filtro.TamanhoPagina,
             total);
     }
 
-    public Task<PaginaPesquisa<PesquisaExistenciaResultado>> ConsultarExistenciasAsync(PesquisaExistenciasDto pedido)
+    public Task<PaginaPesquisa<PesquisaExistenciaResultado>> ConsultarExistenciasAsync(PesquisaExistenciasDTO pedido)
     {
         autorizacao.ExigirPesquisaInventario();
         ArgumentNullException.ThrowIfNull(pedido);

@@ -1,23 +1,23 @@
 using System.Globalization;
-using DockIn.Application.Dtos.Armazem;
+using DockIn.Application.DTOs.Armazem;
 using DockIn.Domain.Models;
 
 namespace DockIn.Application.Mappers;
 
 public static class ArmazemMapper
 {
-    public static Armazem ParaModelo(CriarArmazemDto dto)
+    public static Armazem ParaModelo(CriarArmazemDTO dto)
     {
         ArgumentNullException.ThrowIfNull(dto);
 
         return Armazem.Criar(dto.Nome, dto.Descricao);
     }
 
-    public static ArmazemDto ParaDto(this Armazem armazem)
+    public static ArmazemDTO ParaDTO(this Armazem armazem)
     {
         ArgumentNullException.ThrowIfNull(armazem);
 
-        return new ArmazemDto(
+        return new ArmazemDTO(
             armazem.Id.ToString(CultureInfo.InvariantCulture),
             armazem.Nome,
             armazem.Descricao,

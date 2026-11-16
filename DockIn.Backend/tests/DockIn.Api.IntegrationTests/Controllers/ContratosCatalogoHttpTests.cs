@@ -2,10 +2,9 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
-using DockIn.Application.Dtos;
-using DockIn.Application.Dtos.Armazem;
-using DockIn.Application.Dtos.Artigos;
 using DockIn.Application.DTOs;
+using DockIn.Application.DTOs.Armazem;
+using DockIn.Application.DTOs.Artigos;
 using DockIn.Application.Interfaces;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -34,9 +33,9 @@ public sealed class ContratosCatalogoHttpTests
     {
         // Arrange
         var servico = new Mock<IArtigoService>(MockBehavior.Strict);
-        var esperado = new FiltroArtigosDto(numero, tamanho, pesquisa, ativo);
+        var esperado = new FiltroArtigosDTO(numero, tamanho, pesquisa, ativo);
         servico.Setup(s => s.ListarAsync(esperado))
-            .ReturnsAsync(new Pagina<ArtigoDto>([], numero, tamanho, 0));
+            .ReturnsAsync(new Pagina<ArtigoDTO>([], numero, tamanho, 0));
         using var factory = new DockInApiFactory();
         using var app = Substituir(factory, servico.Object);
         using var cliente = await ClienteAdministradorAsync(app);
@@ -80,8 +79,8 @@ public sealed class ContratosCatalogoHttpTests
     {
         // Arrange
         var servico = new Mock<IArmazemService>(MockBehavior.Strict);
-        servico.Setup(s => s.ListarAsync(It.IsAny<FiltroArmazensDto>()))
-            .ReturnsAsync(new Pagina<ArmazemDto>([], numero, tamanho, 0));
+        servico.Setup(s => s.ListarAsync(It.IsAny<FiltroArmazensDTO>()))
+            .ReturnsAsync(new Pagina<ArmazemDTO>([], numero, tamanho, 0));
         using var factory = new DockInApiFactory();
         using var app = Substituir(factory, servico.Object);
         using var cliente = await ClienteAdministradorAsync(app);
@@ -91,7 +90,7 @@ public sealed class ContratosCatalogoHttpTests
 
         // Assert
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
-        servico.Verify(s => s.ListarAsync(It.Is<FiltroArmazensDto>(f =>
+        servico.Verify(s => s.ListarAsync(It.Is<FiltroArmazensDTO>(f =>
             f.NumeroPagina == numero && f.TamanhoPagina == tamanho &&
             f.Pesquisa == pesquisa && f.Ativo == ativo)), Times.Once);
     }
@@ -102,8 +101,8 @@ public sealed class ContratosCatalogoHttpTests
     {
         // Arrange
         var servico = new Mock<IArmazemService>(MockBehavior.Strict);
-        servico.Setup(s => s.AlterarEstadoAsync(7, new AlterarEstadoArmazemDto(null)))
-            .ReturnsAsync(new ArmazemDto("7", "Norte", null, true));
+        servico.Setup(s => s.AlterarEstadoAsync(7, new AlterarEstadoArmazemDTO(null)))
+            .ReturnsAsync(new ArmazemDTO("7", "Norte", null, true));
         using var factory = new DockInApiFactory();
         using var app = Substituir(factory, servico.Object);
         using var cliente = await ClienteAdministradorAsync(app);
@@ -113,7 +112,7 @@ public sealed class ContratosCatalogoHttpTests
 
         // Assert
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
-        servico.Verify(s => s.AlterarEstadoAsync(7, new AlterarEstadoArmazemDto(null)), Times.Once);
+        servico.Verify(s => s.AlterarEstadoAsync(7, new AlterarEstadoArmazemDTO(null)), Times.Once);
     }
 
     private static WebApplicationFactory<Program> Substituir<TServico>(DockInApiFactory factory, TServico mock)

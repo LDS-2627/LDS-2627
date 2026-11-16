@@ -1,5 +1,5 @@
-using DockIn.Application.Dtos;
-using DockIn.Application.Dtos.Licitacoes;
+using DockIn.Application.DTOs;
+using DockIn.Application.DTOs.Licitacoes;
 using DockIn.Domain.Enums;
 using DockIn.Domain.Models;
 

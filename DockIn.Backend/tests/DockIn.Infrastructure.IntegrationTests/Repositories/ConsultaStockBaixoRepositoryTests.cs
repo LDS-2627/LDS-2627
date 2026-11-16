@@ -1,4 +1,4 @@
-using DockIn.Application.Dtos.Alertas;
+using DockIn.Application.DTOs.Alertas;
 using DockIn.Application.Models.Consultas;
 using DockIn.Domain.Enums;
 using DockIn.Infrastructure.IntegrationTests.Fixtures;

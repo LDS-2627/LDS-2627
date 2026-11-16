@@ -1,18 +1,18 @@
-using DockIn.Application.Dtos.Licitacoes;
+using DockIn.Application.DTOs.Licitacoes;
 using DockIn.Application.Models;
 
 namespace DockIn.Api.Contratos.Licitacoes;
 
 public static class LicitacoesMapeamento
 {
-    public static CriarLicitacaoDto ParaEntrada(this CriarLicitacaoRequest pedido)
+    public static CriarLicitacaoDTO ParaEntrada(this CriarLicitacaoRequest pedido)
     {
-        return new CriarLicitacaoDto(pedido.ArtigoId, pedido.QuantidadePretendida, pedido.PrazoSubmissao);
+        return new CriarLicitacaoDTO(pedido.ArtigoId, pedido.QuantidadePretendida, pedido.PrazoSubmissao);
     }
 
-    public static EncerrarLicitacaoDto ParaEntrada(this EncerrarLicitacaoRequest pedido)
+    public static EncerrarLicitacaoDTO ParaEntrada(this EncerrarLicitacaoRequest pedido)
     {
-        return new EncerrarLicitacaoDto(pedido.Justificacao, pedido.PropostaSelecionadaId);
+        return new EncerrarLicitacaoDTO(pedido.Justificacao, pedido.PropostaSelecionadaId);
     }
 
     public static FiltrarHistoricoConsultas ParaFiltro(this HistoricoLicitacoesRequest pedido)

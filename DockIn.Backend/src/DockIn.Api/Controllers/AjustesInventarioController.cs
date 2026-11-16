@@ -12,14 +12,14 @@ namespace DockIn.Api.Controllers;
 public sealed class AjustesInventarioController(IAjusteInventarioService service) : ControllerBase
 {
     [HttpPost]
-    [ProducesResponseType(typeof(MovimentoStockDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(MovimentoStockDTO), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
-    public async Task<ActionResult<MovimentoStockDto>> Registar([FromBody] RegistarAjusteRequest pedido)
+    public async Task<ActionResult<MovimentoStockDTO>> Registar([FromBody] RegistarAjusteRequest pedido)
     {
         var movimento = await service.RegistarAsync(pedido.ParaEntrada());
         return CreatedAtAction(nameof(MovimentosController.Obter), "Movimentos",

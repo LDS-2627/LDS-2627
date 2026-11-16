@@ -1,5 +1,5 @@
 using System.Globalization;
-using DockIn.Application.Dtos;
+using DockIn.Application.DTOs;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Models.Consultas;
 using DockIn.Infrastructure.Persistence;

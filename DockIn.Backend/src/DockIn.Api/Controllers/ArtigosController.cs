@@ -1,6 +1,6 @@
 using DockIn.Api.Contratos.Artigos;
-using DockIn.Application.Dtos;
-using DockIn.Application.Dtos.Artigos;
+using DockIn.Application.DTOs;
+using DockIn.Application.DTOs.Artigos;
 using DockIn.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -29,9 +29,9 @@ public sealed class ArtigosController : ControllerBase
     /// </summary>
     [HttpGet("unidades")]
     [ProducesResponseType(
-        typeof(Pagina<UnidadeMedidaDto>),
+        typeof(Pagina<UnidadeMedidaDTO>),
         StatusCodes.Status200OK)]
-    public async Task<ActionResult<Pagina<UnidadeMedidaDto>>>
+    public async Task<ActionResult<Pagina<UnidadeMedidaDTO>>>
         ListarUnidadesAsync()
     {
         var resultado = await _artigoService.ListarUnidadesAsync();
@@ -44,9 +44,9 @@ public sealed class ArtigosController : ControllerBase
     /// </summary>
     [HttpGet("artigos")]
     [ProducesResponseType(
-        typeof(Pagina<ArtigoDto>),
+        typeof(Pagina<ArtigoDTO>),
         StatusCodes.Status200OK)]
-    public async Task<ActionResult<Pagina<ArtigoDto>>> ListarAsync([FromQuery] ListarArtigosRequest pedido)
+    public async Task<ActionResult<Pagina<ArtigoDTO>>> ListarAsync([FromQuery] ListarArtigosRequest pedido)
     {
         var resultado = await _artigoService.ListarAsync(pedido.ParaFiltro());
 
@@ -58,10 +58,10 @@ public sealed class ArtigosController : ControllerBase
     /// </summary>
     [HttpGet("artigos/{id:long}")]
     [ProducesResponseType(
-        typeof(ArtigoDto),
+        typeof(ArtigoDTO),
         StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<ArtigoDto>> ObterPorIdAsync(
+    public async Task<ActionResult<ArtigoDTO>> ObterPorIdAsync(
         [FromRoute] long id)
     {
         var artigo = await _artigoService.ObterPorIdAsync(id);
@@ -74,11 +74,11 @@ public sealed class ArtigosController : ControllerBase
     /// </summary>
     [HttpPost("artigos")]
     [ProducesResponseType(
-        typeof(ArtigoDto),
+        typeof(ArtigoDTO),
         StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
-    public async Task<ActionResult<ArtigoDto>> CriarAsync(
+    public async Task<ActionResult<ArtigoDTO>> CriarAsync(
         [FromBody] CriarArtigoRequest pedido)
     {
         var artigo = await _artigoService.CriarAsync(pedido.ParaEntrada());
@@ -91,11 +91,11 @@ public sealed class ArtigosController : ControllerBase
     /// </summary>
     [HttpPut("artigos/{id:long}")]
     [ProducesResponseType(
-        typeof(ArtigoDto),
+        typeof(ArtigoDTO),
         StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<ArtigoDto>> AtualizarAsync(
+    public async Task<ActionResult<ArtigoDTO>> AtualizarAsync(
         [FromRoute] long id,
         [FromBody] AtualizarArtigoRequest pedido)
     {
@@ -109,10 +109,10 @@ public sealed class ArtigosController : ControllerBase
     /// </summary>
     [HttpPut("artigos/{id:long}/estado")]
     [ProducesResponseType(
-        typeof(ArtigoDto),
+        typeof(ArtigoDTO),
         StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<ArtigoDto>> AlterarEstadoAsync(
+    public async Task<ActionResult<ArtigoDTO>> AlterarEstadoAsync(
         [FromRoute] long id,
         [FromBody] AlterarEstadoArtigoRequest pedido)
     {
