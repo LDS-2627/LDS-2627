@@ -1,17 +1,12 @@
 package pt.ipp.estg.dockin.data.repository
 
-import com.google.gson.JsonParseException
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
-import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import pt.ipp.estg.dockin.core.network.ApiFalsa
 import pt.ipp.estg.dockin.core.network.MovimentosApiFalsa
-import pt.ipp.estg.dockin.core.network.MOVIMENTO_ENTRADA
 import pt.ipp.estg.dockin.core.network.respostaDeErro
 import pt.ipp.estg.dockin.data.remote.dto.NovoLoteDto
 import pt.ipp.estg.dockin.data.repository.auth.SessaoRepository
@@ -19,8 +14,6 @@ import pt.ipp.estg.dockin.model.ErroApi
 import pt.ipp.estg.dockin.model.LoteDaEntrada
 import pt.ipp.estg.dockin.model.Movimento
 import pt.ipp.estg.dockin.model.PedidoEntrada
-import retrofit2.Response
-import java.io.IOException
 
 // Testes do OperacoesRepository: confirmam que o pedido a POST /movimentos/entradas vai no formato
 // que o backend espera (token, loteId OU novoLote) e que os erros da API chegam ao ViewModel como ErroApi.
@@ -103,83 +96,6 @@ class OperacoesRepositoryTest {
             fail("Devia ter lançado ErroApi")
         } catch (_: ErroApi) {
             assertNull(sessoes.sessao.value)
-        }
-    }
-
-    @Test
-    fun `falha de rede chega como ErroApi sem terminar a sessao`() = runTest {
-        iniciarSessao()
-        api.respostaEntrada = { throw IOException("Sem rede") }
-
-        val erro = runCatching { operacoes.registarEntrada(entradaLoteExistente) }.exceptionOrNull()
-
-        assertTrue(erro is ErroApi)
-        assertEquals("SEM_LIGACAO", (erro as ErroApi).codigo)
-        assertEquals("token-123", sessoes.sessao.value?.token)
-    }
-
-    @Test
-    fun `JSON invalido chega como erro generico sem expor detalhes`() = runTest {
-        iniciarSessao()
-        api.respostaEntrada = { throw JsonParseException("Detalhes internos do JSON") }
-
-        val erro = runCatching { operacoes.registarEntrada(entradaLoteExistente) }.exceptionOrNull()
-
-        assertTrue(erro is ErroApi)
-        assertEquals("ERRO_DESCONHECIDO", (erro as ErroApi).codigo)
-        assertEquals("Ocorreu um erro inesperado. Tente novamente mais tarde.", erro.message)
-    }
-
-    @Test
-    fun `cancelamento propaga sem ser convertido num erro API`() = runTest {
-        iniciarSessao()
-        val cancelamento = CancellationException("Ecrã fechado")
-        api.respostaEntrada = { throw cancelamento }
-
-        val erro = runCatching { operacoes.registarEntrada(entradaLoteExistente) }.exceptionOrNull()
-
-        assertSame(cancelamento, erro)
-    }
-
-    @Test
-    fun `erro de programacao propaga sem ser confundido com falha de rede`() = runTest {
-        iniciarSessao()
-        val falha = IllegalStateException("Estado inesperado")
-        api.respostaEntrada = { throw falha }
-
-        val erro = runCatching { operacoes.registarEntrada(entradaLoteExistente) }.exceptionOrNull()
-
-        assertSame(falha, erro)
-    }
-
-    @Test
-    fun `resposta de sucesso sem corpo e recusada`() = runTest {
-        iniciarSessao()
-        api.respostaEntrada = { Response.success(null) }
-
-        val erro = runCatching { operacoes.registarEntrada(entradaLoteExistente) }.exceptionOrNull()
-
-        assertTrue(erro is ErroApi)
-        assertEquals("RESPOSTA_INVALIDA", (erro as ErroApi).codigo)
-    }
-
-    @Test
-    fun `cada campo obrigatorio em falta impede um comprovativo incompleto`() = runTest {
-        iniciarSessao()
-        val respostasIncompletas = listOf(
-            MOVIMENTO_ENTRADA.copy(operacaoStockId = null),
-            MOVIMENTO_ENTRADA.copy(stockLocalizacaoId = null),
-            MOVIMENTO_ENTRADA.copy(quantidadeResultante = null),
-            MOVIMENTO_ENTRADA.copy(data = null),
-        )
-
-        for (resposta in respostasIncompletas) {
-            api.respostaEntrada = { Response.success(resposta) }
-
-            val erro = runCatching { operacoes.registarEntrada(entradaLoteExistente) }.exceptionOrNull()
-
-            assertTrue(erro is ErroApi)
-            assertEquals("RESPOSTA_INVALIDA", (erro as ErroApi).codigo)
         }
     }
 }

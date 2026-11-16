@@ -90,13 +90,13 @@ class EntradaStockViewModel(private val operacoes: OperacoesRepository) : ViewMo
     val estado: StateFlow<EntradaStockEstado> = _estado.asStateFlow()
 
     // Cada campo do formulário só atualiza o seu valor no estado (ver alterar()).
-    override fun escolherModo(modo: ModoLote) = _estado.alterar { copy(modo = modo) }
-    override fun alterarLocalizacaoId(texto: String) = _estado.alterar { copy(localizacaoId = texto) }
-    override fun alterarQuantidade(texto: String) = _estado.alterar { copy(quantidade = texto) }
-    override fun alterarLoteId(texto: String) = _estado.alterar { copy(loteId = texto) }
-    override fun alterarArtigoId(texto: String) = _estado.alterar { copy(artigoId = texto) }
-    override fun alterarReferenciaLote(texto: String) = _estado.alterar { copy(referenciaLote = texto) }
-    override fun alterarValidade(texto: String) = _estado.alterar { copy(validade = texto) }
+    override fun escolherModo(modo: ModoLote) = alterar { copy(modo = modo) }
+    override fun alterarLocalizacaoId(texto: String) = alterar { copy(localizacaoId = texto) }
+    override fun alterarQuantidade(texto: String) = alterar { copy(quantidade = texto) }
+    override fun alterarLoteId(texto: String) = alterar { copy(loteId = texto) }
+    override fun alterarArtigoId(texto: String) = alterar { copy(artigoId = texto) }
+    override fun alterarReferenciaLote(texto: String) = alterar { copy(referenciaLote = texto) }
+    override fun alterarValidade(texto: String) = alterar { copy(validade = texto) }
 
     /**
      * Valida o formulário e, se estiver completo, envia a entrada à API.
@@ -145,6 +145,12 @@ class EntradaStockViewModel(private val operacoes: OperacoesRepository) : ViewMo
             }
         }
     }
+
+    // Aplica a alteração de um campo e apaga a mensagem anterior,
+    // porque depois de o utilizador mexer no formulário ela já não se aplica.
+    private fun alterar(mudanca: EntradaStockEstado.() -> EntradaStockEstado) {
+        _estado.update { it.mudanca().copy(mensagemErro = null, conflitoVersao = false) }
+    }
 }
 
 /**
@@ -184,9 +190,4 @@ private fun paraPedido(estado: EntradaStockEstado): PedidoEntrada {
         quantidade = estado.quantidade.trim().replace(',', '.'),
         lote = lote,
     )
-}
-
-// Aplica a alteração de um campo e limpa o erro que deixou de se aplicar.
-private fun MutableStateFlow<EntradaStockEstado>.alterar(mudanca: EntradaStockEstado.() -> EntradaStockEstado) {
-    update { it.mudanca().copy(mensagemErro = null, conflitoVersao = false) }
 }

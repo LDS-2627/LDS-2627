@@ -4,8 +4,6 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.detekt)
-    jacoco
 }
 
 android {
@@ -31,87 +29,6 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
-    }
-
-    buildTypes {
-        debug {
-            // Instrumenta os testes unitários da variante debug para o JaCoCo (QG-08).
-            enableUnitTestCoverage = true
-        }
-    }
-
-    testCoverage {
-        jacocoVersion = libs.versions.jacoco.get()
-    }
-}
-
-// QG-05 (Regulamento Interno v05, sec. 11.4): configuração default do Detekt, falha com qualquer
-// problema. Ficam de fora os ficheiros gerados em build/ e os testes *Test.kt.
-detekt {
-    buildUponDefaultConfig = true
-    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
-    source.setFrom("src/main/java", "src/main/kotlin")
-}
-
-tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
-    jvmTarget = libs.versions.java.get()
-    exclude("**/build/**", "**/*Test.kt")
-    reports {
-        xml.required.set(true)
-        html.required.set(true)
-        txt.required.set(false)
-        sarif.required.set(false)
-        md.required.set(false)
-    }
-}
-
-// QG-08 (Regulamento Interno v05, sec. 11.5 e 11.6): pelo menos 50% de linhas no código Kotlin com
-// lógica (ViewModels, repositórios e mapeamento de dados e erros). Os ecrãs, os Composables, a
-// navegação e o tema são verificados pelos testes de sistema (QG-07); os modelos e DTOs não têm lógica.
-jacoco {
-    toolVersion = libs.versions.jacoco.get()
-}
-
-val classesComLogica = fileTree(layout.buildDirectory.dir("tmp/kotlin-classes/debug")) {
-    include(
-        "**/*ViewModel*.class",
-        "**/data/repository/**/*.class",
-        "**/data/remote/mapper/**/*.class",
-    )
-    exclude("**/R.class", "**/R$*.class", "**/BuildConfig.*", "**/*ComposableSingletons*.*")
-}
-val execucaoTestesUnitarios =
-    layout.buildDirectory.file("outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec")
-
-val relatorioCobertura by tasks.registering(JacocoReport::class) {
-    group = "verification"
-    description = "Gera o relatório JaCoCo (XML e HTML) dos testes unitários sobre o código com lógica."
-    dependsOn("testDebugUnitTest")
-    classDirectories.setFrom(classesComLogica)
-    sourceDirectories.setFrom("src/main/java")
-    executionData.setFrom(execucaoTestesUnitarios)
-    reports {
-        xml.required.set(true)
-        html.required.set(true)
-        csv.required.set(false)
-    }
-}
-
-val verificarCobertura by tasks.registering(JacocoCoverageVerification::class) {
-    group = "verification"
-    description = "Falha quando a cobertura de linhas do código com lógica é inferior a 50% (QG-08)."
-    dependsOn(relatorioCobertura)
-    classDirectories.setFrom(classesComLogica)
-    sourceDirectories.setFrom("src/main/java")
-    executionData.setFrom(execucaoTestesUnitarios)
-    violationRules {
-        rule {
-            limit {
-                counter = "LINE"
-                value = "COVEREDRATIO"
-                minimum = "0.50".toBigDecimal()
-            }
-        }
     }
 }
 

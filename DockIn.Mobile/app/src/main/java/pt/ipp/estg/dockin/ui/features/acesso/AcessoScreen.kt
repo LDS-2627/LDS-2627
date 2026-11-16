@@ -17,6 +17,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -63,7 +64,33 @@ fun AcessoConteudo(
             Spacer(Modifier.height(32.dp))
 
             Column(modifier = Modifier.padding(horizontal = 8.dp)) {
-                CamposAcesso(estado, aoAlterarIdentificacao, aoAlterarPalavraPasse, aoEntrar)
+                OutlinedTextField(
+                    value = estado.identificacao,
+                    onValueChange = aoAlterarIdentificacao,
+                    label = { Text("Identificação") },
+                    singleLine = true,
+                    enabled = !estado.aEnviar,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Email,
+                        imeAction = ImeAction.Next,
+                    ),
+                    modifier = Modifier.fillMaxWidth().testTag("identificacao"),
+                )
+                Spacer(Modifier.height(16.dp))
+                OutlinedTextField(
+                    value = estado.palavraPasse,
+                    onValueChange = aoAlterarPalavraPasse,
+                    label = { Text("Palavra-passe") },
+                    singleLine = true,
+                    enabled = !estado.aEnviar,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { aoEntrar() }),
+                    modifier = Modifier.fillMaxWidth().testTag("palavra-passe"),
+                )
                 Spacer(Modifier.height(20.dp))
                 Button(
                     onClick = aoEntrar,
@@ -90,40 +117,4 @@ fun AcessoConteudo(
             }
         }
     }
-}
-
-@Composable
-private fun CamposAcesso(
-    estado: AcessoEstado,
-    aoAlterarIdentificacao: (String) -> Unit,
-    aoAlterarPalavraPasse: (String) -> Unit,
-    aoEntrar: () -> Unit,
-) {
-    OutlinedTextField(
-        value = estado.identificacao,
-        onValueChange = aoAlterarIdentificacao,
-        label = { Text("Identificação") },
-        singleLine = true,
-        enabled = !estado.aEnviar,
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Email,
-            imeAction = ImeAction.Next,
-        ),
-        modifier = Modifier.fillMaxWidth().testTag("identificacao"),
-    )
-    Spacer(Modifier.height(16.dp))
-    OutlinedTextField(
-        value = estado.palavraPasse,
-        onValueChange = aoAlterarPalavraPasse,
-        label = { Text("Palavra-passe") },
-        singleLine = true,
-        enabled = !estado.aEnviar,
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Password,
-            imeAction = ImeAction.Done,
-        ),
-        keyboardActions = KeyboardActions(onDone = { aoEntrar() }),
-        modifier = Modifier.fillMaxWidth().testTag("palavra-passe"),
-    )
 }
