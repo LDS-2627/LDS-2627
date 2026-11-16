@@ -7,11 +7,13 @@ import pt.ipp.estg.dockin.model.Perfil
 
 class AreasDoPerfilTest {
     @Test
-    fun `o Operador ve o inicio, a entrada, a consulta de stock e a pesquisa de artigos`() {
+    fun `o Operador ve o inicio, os movimentos, a consulta de stock e a pesquisa de artigos`() {
         assertEquals(
             listOf(
                 InternalRoutes.OperatorHome,
                 InternalRoutes.StockEntry,
+                InternalRoutes.StockExit,
+                InternalRoutes.StockAdjustment,
                 InternalRoutes.Stock,
                 InternalRoutes.Articles,
             ),

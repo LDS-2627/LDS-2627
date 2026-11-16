@@ -24,6 +24,7 @@ import pt.ipp.estg.dockin.ui.features.inventario.stock.PesquisaExistenciasViewMo
 import pt.ipp.estg.dockin.ui.features.operador.movimento.*
 import pt.ipp.estg.dockin.ui.theme.DockInTheme
 
+@Suppress("TestFunctionName")
 @RunWith(AndroidJUnit4::class)
 class MovimentoStockInstrumentedTest {
     @get:Rule(order = 0) val ui = createComposeRule()
