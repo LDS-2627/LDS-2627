@@ -127,7 +127,12 @@ jobs:
       fail-fast: false
       matrix:
         # 34: referência (targetSdk); 24: compatibilidade mínima (minSdk).
-        api-level: [34, 24]
+        # As imagens x86_64 das APIs antigas não arrancam de forma fiável nos runners; a API 24 usa x86.
+        include:
+          - api-level: 34
+            arch: x86_64
+          - api-level: 24
+            arch: x86
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: '1'
     steps:
@@ -205,7 +210,8 @@ jobs:
         with:
           api-level: ${{ matrix.api-level }}
           target: google_apis
-          arch: x86_64
+          arch: ${{ matrix.arch }}
+          emulator-boot-timeout: 900
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           working-directory: DockIn.Mobile
