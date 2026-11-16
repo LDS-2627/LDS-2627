@@ -1,0 +1,230 @@
+# Frontend mobile: build (QG-01) -> detekt (QG-05) -> unit-tests -> coverage (QG-08) -> system-tests (QG-07).
+# Regulamento Interno v05, sec. 11.6; Plano de Testes do Frontend Mobile, sec. 8 e 9.
+name: Mobile CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [development, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: DockIn.Mobile
+
+jobs:
+  build:
+    name: mobile:build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/mobile-setup
+        with:
+          evidence-name: build
+      - run: ./gradlew :app:assembleDebug --console=plain
+      - name: Identificar o APK
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/ci-results/apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/ci-results/apk/"
+          (cd "$GITHUB_WORKSPACE/ci-results/apk" && sha256sum app-debug.apk | tee app-debug.apk.sha256)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-build-${{ github.sha }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            ci-results/apk/
+            ci-results/metadata/
+
+  detekt:
+    name: mobile:detekt
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/mobile-setup
+        with:
+          evidence-name: detekt
+      - name: Detekt (0 problemas, configuração default)
+        run: ./gradlew :app:detekt --console=plain
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-detekt-${{ github.sha }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            DockIn.Mobile/app/build/reports/detekt/
+            ci-results/metadata/
+
+  unit-tests:
+    name: mobile:unit-tests
+    needs: detekt
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/mobile-setup
+        with:
+          evidence-name: unit-tests
+      - name: Executar testes unitários (JUnit)
+        run: ./gradlew :app:testDebugUnitTest --console=plain
+      - uses: ./.github/actions/verificar-junit
+        if: always()
+        with:
+          suite: mobile-unitarios
+          caminhos: DockIn.Mobile/app/build/test-results/testDebugUnitTest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-unit-tests-${{ github.sha }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            DockIn.Mobile/app/build/test-results/testDebugUnitTest/
+            DockIn.Mobile/app/build/reports/tests/testDebugUnitTest/
+            ci-results/metadata/
+
+  coverage:
+    name: mobile:coverage
+    needs: unit-tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/mobile-setup
+        with:
+          evidence-name: coverage
+      - name: Verificar limite de cobertura (JaCoCo, 50% de linhas)
+        run: ./gradlew :app:verificarCobertura --console=plain
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-coverage-${{ github.sha }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            DockIn.Mobile/app/build/reports/jacoco/relatorioCobertura/
+            ci-results/metadata/
+
+  system-tests:
+    name: mobile:system-tests (API ${{ matrix.api-level }})
+    needs: coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # 34: referência (targetSdk); 24: compatibilidade mínima (minSdk).
+        api-level: [34, 24]
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - uses: actions/checkout@v6
+
+      # Credenciais geradas em cada execução: nada é versionado nem guardado em Secrets.
+      - name: Gerar credenciais da execução
+        run: |
+          for variavel in POSTGRES_PASSWORD JWT_KEY; do
+            valor=$(openssl rand -hex 32)
+            echo "::add-mask::$valor"
+            echo "$variavel=$valor" >> "$GITHUB_ENV"
+          done
+
+      - uses: ./.github/actions/mobile-setup
+        with:
+          evidence-name: system-tests-api${{ matrix.api-level }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.401
+
+      - name: Ativar KVM para o emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Arrancar PostgreSQL descartável
+        run: |
+          docker run --detach --name dockin-mobile-db --publish 127.0.0.1:5432:5432 \
+            --env POSTGRES_DB=dockin_mobile_test --env POSTGRES_USER=mobile \
+            --env POSTGRES_PASSWORD="$POSTGRES_PASSWORD" --env TZ=UTC --env PGTZ=UTC \
+            postgres:18-alpine -c timezone=UTC
+          for tentativa in $(seq 1 30); do
+            docker exec dockin-mobile-db pg_isready -U mobile -d dockin_mobile_test && exit 0
+            sleep 2
+          done
+          echo 'O PostgreSQL não ficou disponível.' >&2
+          exit 1
+
+      - name: Aplicar migrações oficiais e dados de teste
+        env:
+          MOBILE_TEST_DB: Host=127.0.0.1;Port=5432;Database=dockin_mobile_test;Username=mobile;Password=${{ env.POSTGRES_PASSWORD }}
+        run: dotnet run --project tests/AmbienteInstrumentado/AmbienteInstrumentado.csproj --artifacts-path app/build/ambiente-instrumentado
+
+      - name: Arrancar a API
+        working-directory: DockIn.Backend
+        env:
+          ConnectionStrings__DockIn: Host=127.0.0.1;Port=5432;Database=dockin_mobile_test;Username=mobile;Password=${{ env.POSTGRES_PASSWORD }}
+          Jwt__Key: ${{ env.JWT_KEY }}
+          Jwt__Issuer: DockInMobileTestes
+          Jwt__Audience: DockInMobileTestes
+          BootstrapAdmin__Enabled: 'false'
+          ASPNETCORE_ENVIRONMENT: Testing
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/ci-results/system-tests"
+          dotnet build src/DockIn.Api --configuration Release
+          nohup dotnet run --project src/DockIn.Api --configuration Release --no-build --no-launch-profile \
+            --urls http://127.0.0.1:5000 > "$GITHUB_WORKSPACE/ci-results/system-tests/api-${{ matrix.api-level }}.log" 2>&1 &
+          for tentativa in $(seq 1 60); do
+            curl --silent --output /dev/null --max-time 2 http://127.0.0.1:5000/auth/me && exit 0
+            sleep 1
+          done
+          echo 'A API não ficou disponível.' >&2
+          exit 1
+
+      - name: Compilar APK da aplicação e APK dos testes
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --console=plain
+
+      - name: Executar testes de sistema (Espresso / Compose) no emulador
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          RESULTADOS: ${{ github.workspace }}/ci-results/system-tests/api-${{ matrix.api-level }}
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          working-directory: DockIn.Mobile
+          script: bash ../.github/scripts/mobile-instrumentados.sh
+
+      - uses: ./.github/actions/verificar-junit
+        if: always()
+        with:
+          suite: mobile-sistema-api${{ matrix.api-level }}
+          caminhos: DockIn.Mobile/app/build/outputs/androidTest-results/connected
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-system-tests-api${{ matrix.api-level }}-${{ github.sha }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            DockIn.Mobile/app/build/outputs/androidTest-results/connected/
+            DockIn.Mobile/app/build/reports/androidTests/connected/
+            ci-results/system-tests/
+            ci-results/metadata/
