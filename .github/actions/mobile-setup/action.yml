@@ -29,5 +29,5 @@ runs:
         printf 'componente=mobile\ncommit=%s\nref=%s\npipeline=%s\njob=%s\nrunner=%s\njava=%s\ngradle=%s\n' \
           "$GITHUB_SHA" "$GITHUB_REF" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
           "$GITHUB_JOB" "$RUNNER_NAME" "$(java -version 2>&1 | head -n 1)" "$gradle_versao" \
-          > "$GITHUB_WORKSPACE/ci-results/metadata/$EVIDENCE_NAME.txt"
-        cat "$GITHUB_WORKSPACE/ci-results/metadata/$EVIDENCE_NAME.txt"
+          > "$GITHUB_WORKSPACE/ci-results/metadata/$EVIDENCE_NAME.md"
+        cat "$GITHUB_WORKSPACE/ci-results/metadata/$EVIDENCE_NAME.md"

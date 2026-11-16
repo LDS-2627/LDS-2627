@@ -26,8 +26,8 @@ runs:
         printf 'componente=web\ncommit=%s\nref=%s\npipeline=%s\njob=%s\nrunner=%s\nnode=%s\nnpm=%s\n' \
           "$GITHUB_SHA" "$GITHUB_REF" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
           "$GITHUB_JOB" "$RUNNER_NAME" "$(node --version)" "$(npm --version)" \
-          > "$GITHUB_WORKSPACE/ci-results/metadata/$EVIDENCE_NAME.txt"
-        cat "$GITHUB_WORKSPACE/ci-results/metadata/$EVIDENCE_NAME.txt"
+          > "$GITHUB_WORKSPACE/ci-results/metadata/$EVIDENCE_NAME.md"
+        cat "$GITHUB_WORKSPACE/ci-results/metadata/$EVIDENCE_NAME.md"
 
     - name: Instalar dependências
       shell: bash
