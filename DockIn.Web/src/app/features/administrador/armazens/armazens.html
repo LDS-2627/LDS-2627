@@ -6,7 +6,7 @@
     data-testid="armazens-criar"
     type="button"
     class="btn btn-outline-primary ms-auto"
-    [disabled]="formulario() !== null"
+    [disabled]="ocupado()"
     (click)="abrirCriacao()"
   >
     Criar armazém
@@ -25,6 +25,52 @@
     (guardado)="aposGuardar($event)"
     (cancelado)="fecharFormulario()"
   />
+}
+
+@if (confirmacao(); as c) {
+  <section
+    id="confirmar-estado"
+    data-testid="armazens-confirmar-estado"
+    class="alert alert-warning mb-4"
+    role="alertdialog"
+    aria-labelledby="confirmar-estado-titulo"
+  >
+    <h3 id="confirmar-estado-titulo" class="h6">
+      {{ c.ativo ? 'Inativar' : 'Reativar' }} o armazém {{ c.nome }}?
+    </h3>
+    <p class="mb-3">
+      @if (c.ativo) {
+        O armazém deixa de receber novas operações. Os registos e o histórico não são apagados.
+      } @else {
+        O armazém volta a poder receber novas operações.
+      }
+    </p>
+
+    <app-mensagem-erro [erro]="erroEstado()" />
+
+    <div class="d-flex gap-2">
+      <button
+        id="confirmar-alteracao-estado"
+        data-testid="armazens-confirmar"
+        type="button"
+        class="btn btn-warning"
+        [disabled]="aAlterarEstado()"
+        (click)="confirmarAlteracaoEstado()"
+      >
+        {{ aAlterarEstado() ? 'A guardar…' : c.ativo ? 'Inativar' : 'Reativar' }}
+      </button>
+      <button
+        id="cancelar-alteracao-estado"
+        data-testid="armazens-cancelar-estado"
+        type="button"
+        class="btn btn-outline-secondary"
+        [disabled]="aAlterarEstado()"
+        (click)="cancelarAlteracaoEstado()"
+      >
+        Cancelar
+      </button>
+    </div>
+  </section>
 }
 
 <form class="row g-2 mb-4" (ngSubmit)="consultar()" novalidate>
@@ -119,10 +165,19 @@
                 type="button"
                 class="btn btn-link p-0"
                 data-testid="armazem-editar"
-                [disabled]="formulario() !== null"
+                [disabled]="ocupado()"
                 (click)="abrirEdicao(a)"
               >
                 Editar
+              </button>
+              <button
+                type="button"
+                class="btn btn-link p-0 ms-3"
+                data-testid="armazem-alterar-estado"
+                [disabled]="ocupado()"
+                (click)="pedirAlteracaoEstado(a)"
+              >
+                {{ a.ativo ? 'Inativar' : 'Reativar' }}
               </button>
             </td>
           </tr>

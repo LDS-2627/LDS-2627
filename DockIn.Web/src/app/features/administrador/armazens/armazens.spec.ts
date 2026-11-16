@@ -20,6 +20,7 @@ describe('TC-UT-WEB-ARM — Armazens (lista W-ADM-03)', () => {
     listarArmazens: ReturnType<typeof vi.fn>;
     criarArmazem: ReturnType<typeof vi.fn>;
     atualizarArmazem: ReturnType<typeof vi.fn>;
+    alterarEstadoArmazem: ReturnType<typeof vi.fn>;
   };
 
   async function abrir(primeiraPagina = pagina([armazem()])): Promise<void> {
@@ -42,7 +43,12 @@ describe('TC-UT-WEB-ARM — Armazens (lista W-ADM-03)', () => {
   }
 
   beforeEach(async () => {
-    service = { listarArmazens: vi.fn(), criarArmazem: vi.fn(), atualizarArmazem: vi.fn() };
+    service = {
+      listarArmazens: vi.fn(),
+      criarArmazem: vi.fn(),
+      atualizarArmazem: vi.fn(),
+      alterarEstadoArmazem: vi.fn(),
+    };
 
     await TestBed.configureTestingModule({
       imports: [Armazens],
@@ -197,6 +203,132 @@ describe('TC-UT-WEB-ARM — Armazens (lista W-ADM-03)', () => {
     expect(ecra.querySelector('[data-testid="formulario-armazem"]')).toBeNull();
     expect(ecra.querySelector('[data-testid="armazens-sucesso"]')).toBeNull();
   });
+
+  it.each([
+    ['Inativar', true],
+    ['Reativar', false],
+  ])('mostra "%s" conforme o estado do armazém', async (acao, ativo) => {
+    // Act
+    await abrir(pagina([armazem({ ativo })]));
+
+    // Assert
+    expect(
+      ecra.querySelector('[data-testid="armazem-1"] [data-testid="armazem-alterar-estado"]')
+        ?.textContent,
+    ).toContain(acao);
+  });
+
+  it('pede confirmação antes de inativar e não chama a API', async () => {
+    // Arrange
+    await abrir(pagina([armazem({ nome: 'A-01', ativo: true })]));
+
+    // Act
+    await clicar('[data-testid="armazem-alterar-estado"]');
+
+    // Assert
+    const confirmacao = ecra.querySelector('[data-testid="armazens-confirmar-estado"]')!;
+    expect(confirmacao.textContent).toContain('Inativar o armazém A-01?');
+    expect(confirmacao.textContent).toContain('não são apagados');
+    expect(service.alterarEstadoArmazem).not.toHaveBeenCalled();
+    expect(ecra.querySelector<HTMLButtonElement>('[data-testid="armazens-criar"]')!.disabled).toBe(
+      true,
+    );
+  });
+
+  it('cancelar a confirmação fecha-a sem alterar o estado', async () => {
+    // Arrange
+    await abrir();
+    await clicar('[data-testid="armazem-alterar-estado"]');
+
+    // Act
+    await clicar('[data-testid="armazens-cancelar-estado"]');
+
+    // Assert
+    expect(ecra.querySelector('[data-testid="armazens-confirmar-estado"]')).toBeNull();
+    expect(service.alterarEstadoArmazem).not.toHaveBeenCalled();
+  });
+
+  it('inativa depois de confirmar, mantém o armazém na lista e volta a consultar', async () => {
+    // Arrange
+    service.alterarEstadoArmazem.mockResolvedValue(
+      armazem({ id: '9007199254740993', ativo: false }),
+    );
+    await abrir(pagina([armazem({ id: '9007199254740993', ativo: true })]));
+    service.listarArmazens.mockResolvedValue(
+      pagina([armazem({ id: '9007199254740993', ativo: false })]),
+    );
+    await clicar('[data-testid="armazem-alterar-estado"]');
+
+    // Act
+    await clicar('[data-testid="armazens-confirmar"]');
+
+    // Assert
+    expect(service.alterarEstadoArmazem).toHaveBeenCalledWith('9007199254740993', false);
+    expect(ecra.querySelector('[data-testid="armazens-sucesso"]')?.textContent).toContain(
+      'Armazém A-01 inativado.',
+    );
+    expect(ecra.querySelector('[data-testid="armazens-confirmar-estado"]')).toBeNull();
+    expect(service.listarArmazens).toHaveBeenCalledTimes(2);
+    const linha = ecra.querySelector('[data-testid="armazem-9007199254740993"]')!;
+    expect(linha.querySelector('[data-testid="armazem-estado"]')?.textContent).toContain('Inativo');
+  });
+
+  it('reativa um armazém inativo depois de confirmar', async () => {
+    // Arrange
+    service.alterarEstadoArmazem.mockResolvedValue(armazem({ ativo: true }));
+    await abrir(pagina([armazem({ ativo: false })]));
+    await clicar('[data-testid="armazem-alterar-estado"]');
+
+    // Act
+    await clicar('[data-testid="armazens-confirmar"]');
+
+    // Assert
+    expect(service.alterarEstadoArmazem).toHaveBeenCalledWith('1', true);
+    expect(ecra.querySelector('[data-testid="armazens-sucesso"]')?.textContent).toContain(
+      'Armazém A-01 reativado.',
+    );
+  });
+
+  it('desativa a confirmação enquanto espera pela API', async () => {
+    // Arrange
+    service.alterarEstadoArmazem.mockReturnValue(new Promise(() => undefined));
+    await abrir();
+    await clicar('[data-testid="armazem-alterar-estado"]');
+
+    // Act
+    ecra.querySelector<HTMLButtonElement>('[data-testid="armazens-confirmar"]')!.click();
+    fixture.detectChanges();
+
+    // Assert
+    const confirmar = ecra.querySelector<HTMLButtonElement>('[data-testid="armazens-confirmar"]')!;
+    expect(confirmar.disabled).toBe(true);
+    expect(confirmar.textContent).toContain('A guardar…');
+    expect(
+      ecra.querySelector<HTMLButtonElement>('[data-testid="armazens-cancelar-estado"]')!.disabled,
+    ).toBe(true);
+  });
+
+  it.each([
+    [403, 'ACESSO_NEGADO', 'Não tem permissão para esta operação.'],
+    [404, 'NAO_ENCONTRADO', 'O armazém indicado não foi encontrado.'],
+  ])(
+    'com erro %i mantém a confirmação aberta e mostra a mensagem',
+    async (status, codigo, mensagem) => {
+      // Arrange
+      service.alterarEstadoArmazem.mockRejectedValue(new ErroApi(status, codigo, mensagem));
+      await abrir();
+      await clicar('[data-testid="armazem-alterar-estado"]');
+
+      // Act
+      await clicar('[data-testid="armazens-confirmar"]');
+
+      // Assert
+      const confirmacao = ecra.querySelector('[data-testid="armazens-confirmar-estado"]')!;
+      expect(confirmacao.textContent).toContain(mensagem);
+      expect(ecra.querySelector('[data-testid="armazens-sucesso"]')).toBeNull();
+      expect(service.listarArmazens).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('mostra o erro da API sem tabela', async () => {
     // Arrange

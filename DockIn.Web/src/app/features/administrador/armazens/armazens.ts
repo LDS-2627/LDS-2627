@@ -36,6 +36,16 @@ export class Armazens {
   protected readonly formulario = signal<{ armazem: Armazem | null } | null>(null);
   protected readonly sucesso = signal<string | null>(null);
 
+  // Armazém à espera de confirmação para inativar ou reativar.
+  protected readonly confirmacao = signal<Armazem | null>(null);
+  protected readonly aAlterarEstado = signal(false);
+  protected readonly erroEstado = signal<ErroApi | null>(null);
+
+  // Com um formulário ou uma confirmação aberta, as outras ações ficam desativadas.
+  protected readonly ocupado = computed(
+    () => this.formulario() !== null || this.confirmacao() !== null,
+  );
+
   protected readonly totalPaginas = computed(() => {
     const pagina = this.resultado();
     let qtdPaginas = 0;
@@ -81,6 +91,41 @@ export class Armazens {
     const editado = this.formulario()?.armazem != null;
     this.formulario.set(null);
     this.sucesso.set(`Armazém ${armazem.nome} ${editado ? 'atualizado' : 'criado'}.`);
+    await this.irParaPagina(this.resultado()?.numeroPagina ?? 1);
+  }
+
+  protected pedirAlteracaoEstado(armazem: Armazem): void {
+    this.sucesso.set(null);
+    this.erroEstado.set(null);
+    this.confirmacao.set(armazem);
+  }
+
+  protected cancelarAlteracaoEstado(): void {
+    this.confirmacao.set(null);
+  }
+
+  // Inativar não apaga o armazém nem o histórico: só muda o estado (PUT /armazens/{id}/estado).
+  protected async confirmarAlteracaoEstado(): Promise<void> {
+    const armazem = this.confirmacao();
+    if (armazem === null || this.aAlterarEstado()) {
+      return;
+    }
+
+    this.erroEstado.set(null);
+    this.aAlterarEstado.set(true);
+
+    try {
+      const alterado = await this.service.alterarEstadoArmazem(armazem.id, !armazem.ativo);
+      this.confirmacao.set(null);
+      this.sucesso.set(`Armazém ${alterado.nome} ${alterado.ativo ? 'reativado' : 'inativado'}.`);
+    } catch (erro) {
+      // A confirmação fica aberta: o utilizador decide se tenta outra vez ou cancela.
+      this.erroEstado.set(paraErroApi(erro));
+      return;
+    } finally {
+      this.aAlterarEstado.set(false);
+    }
+
     await this.irParaPagina(this.resultado()?.numeroPagina ?? 1);
   }
 
