@@ -7,6 +7,8 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import pt.ipp.estg.dockin.di.Dependencias
+import pt.ipp.estg.dockin.ui.features.operador.movimento.MovimentoStockScreen
+import pt.ipp.estg.dockin.ui.features.operador.movimento.TipoRegisto
 import pt.ipp.estg.dockin.model.Perfil
 import pt.ipp.estg.dockin.ui.features.gestorstock.GestorStockScreen
 import pt.ipp.estg.dockin.ui.features.gestorstock.GestorStockViewModel
@@ -37,7 +39,14 @@ fun MyNavHost(
                 EntradaStockScreen()
             }
 
-            // Consulta de stock: pesquisa de existências (I065, F011).
+            composable(InternalRoutes.StockExit.name) {
+                MovimentoStockScreen(TipoRegisto.Saida)
+            }
+
+            composable(InternalRoutes.StockAdjustment.name) {
+                MovimentoStockScreen(TipoRegisto.Ajuste)
+            }
+
             composable(InternalRoutes.Stock.name) {
                 val model: PesquisaExistenciasViewModel = viewModel {
                     PesquisaExistenciasViewModel(Dependencias.inventarioRepository)
@@ -45,7 +54,6 @@ fun MyNavHost(
                 PesquisaExistenciasScreen(model)
             }
 
-            // Pesquisa de artigos (I065, F011, RF-F011-01).
             composable(InternalRoutes.Articles.name) {
                 val model: PesquisaArtigosViewModel = viewModel {
                     PesquisaArtigosViewModel(Dependencias.inventarioRepository)
@@ -55,7 +63,6 @@ fun MyNavHost(
         }
 
         if (profile == Perfil.GestorStock) {
-            // Existências de uma localização (I065, F005).
             composable(InternalRoutes.StockManagement.name) {
                 val model: GestorStockViewModel = viewModel {
                     GestorStockViewModel(Dependencias.gestorStockRepository)
