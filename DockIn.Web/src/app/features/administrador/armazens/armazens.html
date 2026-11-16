@@ -1,5 +1,31 @@
 <!-- Ecrã W-ADM-03 — Armazéns e localizações (protótipo de baixa fidelidade m2 v01, secção 3.2). -->
-<h2 class="mb-4" data-testid="armazens-titulo">Armazéns e localizações</h2>
+<div class="d-flex align-items-center mb-4">
+  <h2 class="mb-0" data-testid="armazens-titulo">Armazéns e localizações</h2>
+  <button
+    id="criar-armazem"
+    data-testid="armazens-criar"
+    type="button"
+    class="btn btn-outline-primary ms-auto"
+    [disabled]="formulario() !== null"
+    (click)="abrirCriacao()"
+  >
+    Criar armazém
+  </button>
+</div>
+
+@if (sucesso(); as texto) {
+  <div id="sucesso" data-testid="armazens-sucesso" class="alert alert-success" role="status">
+    {{ texto }}
+  </div>
+}
+
+@if (formulario(); as f) {
+  <app-formulario-armazem
+    [armazem]="f.armazem"
+    (guardado)="aposGuardar($event)"
+    (cancelado)="fecharFormulario()"
+  />
+}
 
 <form class="row g-2 mb-4" (ngSubmit)="consultar()" novalidate>
   <div class="col-md-6">
@@ -73,6 +99,7 @@
           <th scope="col">Armazém</th>
           <th scope="col">Descrição</th>
           <th scope="col">Estado</th>
+          <th scope="col">Ações</th>
         </tr>
       </thead>
       <tbody>
@@ -86,6 +113,17 @@
               } @else {
                 <span class="badge text-bg-secondary" data-testid="armazem-estado">Inativo</span>
               }
+            </td>
+            <td>
+              <button
+                type="button"
+                class="btn btn-link p-0"
+                data-testid="armazem-editar"
+                [disabled]="formulario() !== null"
+                (click)="abrirEdicao(a)"
+              >
+                Editar
+              </button>
             </td>
           </tr>
         }

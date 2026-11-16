@@ -5,6 +5,7 @@ import { ErroApi, paraErroApi } from '../../../models/erro-api';
 import { Pagina } from '../../../models/tipos-api';
 import { ArmazemService } from '../../../services/armazem';
 import { MensagemErro } from '../../../shared/mensagem-erro/mensagem-erro';
+import { FormularioArmazem } from './formulario-armazem/formulario-armazem';
 
 const TAMANHO_PAGINA = 10;
 
@@ -15,7 +16,7 @@ type FiltroEstado = '' | 'ativos' | 'inativos';
 // I060 trata os armazéns (F002); as localizações entram na I062 (F003).
 // Inativos continuam na lista, identificados: inativar não apaga o armazém.
 @Component({
-  imports: [FormsModule, MensagemErro],
+  imports: [FormsModule, MensagemErro, FormularioArmazem],
   selector: 'app-armazens',
   styleUrl: './armazens.scss',
   templateUrl: './armazens.html',
@@ -30,6 +31,10 @@ export class Armazens {
   protected readonly resultado = signal<Pagina<Armazem> | null>(null);
   protected readonly erro = signal<ErroApi | null>(null);
   protected readonly aCarregar = signal(false);
+
+  // Formulário aberto: null = fechado; { armazem: null } = criar; { armazem } = editar.
+  protected readonly formulario = signal<{ armazem: Armazem | null } | null>(null);
+  protected readonly sucesso = signal<string | null>(null);
 
   protected readonly totalPaginas = computed(() => {
     const pagina = this.resultado();
@@ -55,6 +60,28 @@ export class Armazens {
       ativo: this.estado === '' ? undefined : this.estado === 'ativos',
     };
     await this.irParaPagina(1);
+  }
+
+  protected abrirCriacao(): void {
+    this.sucesso.set(null);
+    this.formulario.set({ armazem: null });
+  }
+
+  protected abrirEdicao(armazem: Armazem): void {
+    this.sucesso.set(null);
+    this.formulario.set({ armazem });
+  }
+
+  protected fecharFormulario(): void {
+    this.formulario.set(null);
+  }
+
+  // Chamado só depois de a API confirmar; volta a pedir a página para mostrar o estado real.
+  protected async aposGuardar(armazem: Armazem): Promise<void> {
+    const editado = this.formulario()?.armazem != null;
+    this.formulario.set(null);
+    this.sucesso.set(`Armazém ${armazem.nome} ${editado ? 'atualizado' : 'criado'}.`);
+    await this.irParaPagina(this.resultado()?.numeroPagina ?? 1);
   }
 
   protected async irParaPagina(numeroPagina: number): Promise<void> {

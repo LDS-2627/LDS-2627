@@ -16,7 +16,11 @@ function pagina(itens: Armazem[], total = String(itens.length), numeroPagina = 1
 describe('TC-UT-WEB-ARM — Armazens (lista W-ADM-03)', () => {
   let fixture: ComponentFixture<Armazens>;
   let ecra: HTMLElement;
-  let service: { listarArmazens: ReturnType<typeof vi.fn> };
+  let service: {
+    listarArmazens: ReturnType<typeof vi.fn>;
+    criarArmazem: ReturnType<typeof vi.fn>;
+    atualizarArmazem: ReturnType<typeof vi.fn>;
+  };
 
   async function abrir(primeiraPagina = pagina([armazem()])): Promise<void> {
     service.listarArmazens.mockResolvedValue(primeiraPagina);
@@ -38,7 +42,7 @@ describe('TC-UT-WEB-ARM — Armazens (lista W-ADM-03)', () => {
   }
 
   beforeEach(async () => {
-    service = { listarArmazens: vi.fn() };
+    service = { listarArmazens: vi.fn(), criarArmazem: vi.fn(), atualizarArmazem: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [Armazens],
@@ -123,6 +127,75 @@ describe('TC-UT-WEB-ARM — Armazens (lista W-ADM-03)', () => {
     expect(service.listarArmazens).toHaveBeenLastCalledWith(
       expect.objectContaining({ numeroPagina: 2, ativo: false }),
     );
+  });
+
+  it('abre o formulário de criação e bloqueia outra abertura', async () => {
+    // Arrange
+    await abrir();
+
+    // Act
+    await clicar('[data-testid="armazens-criar"]');
+
+    // Assert
+    expect(ecra.querySelector('[data-testid="formulario-armazem-titulo"]')?.textContent).toContain(
+      'Criar armazém',
+    );
+    expect(ecra.querySelector<HTMLButtonElement>('[data-testid="armazens-criar"]')!.disabled).toBe(
+      true,
+    );
+    expect(ecra.querySelector<HTMLButtonElement>('[data-testid="armazem-editar"]')!.disabled).toBe(
+      true,
+    );
+  });
+
+  it('abre o formulário de edição com o armazém da linha', async () => {
+    // Arrange
+    await abrir(pagina([armazem({ id: '2', nome: 'A-02' })]));
+
+    // Act
+    await clicar('[data-testid="armazem-2"] [data-testid="armazem-editar"]');
+
+    // Assert
+    expect(ecra.querySelector('[data-testid="formulario-armazem-titulo"]')?.textContent).toContain(
+      'Editar armazém',
+    );
+    expect(
+      ecra.querySelector<HTMLInputElement>('[data-testid="formulario-armazem-nome"]')!.value,
+    ).toBe('A-02');
+  });
+
+  it('depois de criar, fecha o formulário, confirma e volta a consultar', async () => {
+    // Arrange
+    service.criarArmazem.mockResolvedValue(armazem({ id: '3', nome: 'A-03' }));
+    await abrir();
+    await clicar('[data-testid="armazens-criar"]');
+    const nome = ecra.querySelector<HTMLInputElement>('[data-testid="formulario-armazem-nome"]')!;
+    nome.value = 'A-03';
+    nome.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    // Act
+    await clicar('[data-testid="formulario-armazem-guardar"]');
+
+    // Assert
+    expect(ecra.querySelector('[data-testid="formulario-armazem"]')).toBeNull();
+    expect(ecra.querySelector('[data-testid="armazens-sucesso"]')?.textContent).toContain(
+      'Armazém A-03 criado.',
+    );
+    expect(service.listarArmazens).toHaveBeenCalledTimes(2);
+  });
+
+  it('fecha o formulário ao cancelar, sem mensagem de sucesso', async () => {
+    // Arrange
+    await abrir();
+    await clicar('[data-testid="armazens-criar"]');
+
+    // Act
+    await clicar('[data-testid="formulario-armazem-cancelar"]');
+
+    // Assert
+    expect(ecra.querySelector('[data-testid="formulario-armazem"]')).toBeNull();
+    expect(ecra.querySelector('[data-testid="armazens-sucesso"]')).toBeNull();
   });
 
   it('mostra o erro da API sem tabela', async () => {
