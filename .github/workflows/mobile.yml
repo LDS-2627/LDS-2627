@@ -138,6 +138,17 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      # O emulador precisa de cerca de 7,5 GB livres e o runner não os garante. Removem-se
+      # ferramentas pré-instaladas que esta pipeline não usa (o .NET, o Java e o Android SDK ficam).
+      - name: Libertar espaço em disco para o emulador
+        working-directory: .
+        run: |
+          df -h / | tail -1
+          sudo rm -rf /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/powershell /usr/share/miniconda \
+            /usr/local/julia* /usr/local/share/chromium
+          df -h / | tail -1
+
       # Credenciais geradas em cada execução: nada é versionado nem guardado em Secrets.
       - name: Gerar credenciais da execução
         run: |
