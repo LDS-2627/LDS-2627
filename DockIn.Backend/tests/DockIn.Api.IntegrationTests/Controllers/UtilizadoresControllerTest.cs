@@ -28,13 +28,16 @@ public class UtilizadoresControllerTests
     public async Task Criar_ComDadosValidos_Devolve201ComDtoERotaParaConsultarUtilizador()
     {
         var dto = new CriarUtilizadorDTO
-        { Nome = "Ana", Email = "ana@dockin.local", PalavraPasse = "segredo", Perfil = Perfil.Operador };
+        { Nome = "Ana", Email = "ana@dockin.local", PalavraPasse = "segredo", Perfil = "Operador" };
+
         var resposta = new UtilizadorRespostaDTO
         { Id = "7", Nome = "Ana", Email = dto.Email, Perfil = Perfil.Operador, Ativo = true };
+
         var service = new Mock<IUtilizadorServico>(MockBehavior.Strict);
         service.Setup(x => x.CriarUtilizador(It.Is<CriarUtilizadorDTO>(d =>
             d.Nome == dto.Nome && d.Email == dto.Email && d.PalavraPasse == dto.PalavraPasse && d.Perfil == dto.Perfil)))
             .ReturnsAsync(resposta);
+
         using var factory = new DockInApiFactory();
         using var app = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
@@ -47,7 +50,9 @@ public class UtilizadoresControllerTests
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         response.Headers.Location!.ToString().Should().EndWith("/utilizadores/7");
+
         var resultado = await response.Content.ReadFromJsonAsync<UtilizadorRespostaDTO>(Json);
+
         resultado.Should().BeEquivalentTo(resposta);
         service.Verify(x => x.CriarUtilizador(It.Is<CriarUtilizadorDTO>(d =>
             d.Nome == dto.Nome && d.Email == dto.Email && d.PalavraPasse == dto.PalavraPasse && d.Perfil == dto.Perfil)), Times.Once);

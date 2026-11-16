@@ -1,15 +1,9 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace DockIn.Application.DTOs;
 
 public class LoginDTO
 {
-    [Required][EmailAddress] public string Email { get; set; } = string.Empty;
-
-    [Required] public string PalavraPasse { get; set; } = string.Empty;
-
-    [Required]
-    [RegularExpression("^(Web|Mobile)$")]
+    public string Email { get; set; } = string.Empty;
+    public string PalavraPasse { get; set; } = string.Empty;
     public string Plataforma { get; set; } = string.Empty;
 }
 

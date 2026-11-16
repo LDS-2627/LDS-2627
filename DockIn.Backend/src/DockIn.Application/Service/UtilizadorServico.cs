@@ -1,10 +1,10 @@
-using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using DockIn.Application.DTOs;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Mappers;
+using DockIn.Application.Validacao;
 using DockIn.Domain.Entidades;
 using DockIn.Domain.Enums;
 
@@ -28,17 +28,24 @@ public class UtilizadorServico : IUtilizadorServico
         _autorizacao.ExigirGestaoUtilizadores();
         ArgumentNullException.ThrowIfNull(dto);
         ValidarDados(dto.Nome, dto.Email);
+
         if (string.IsNullOrWhiteSpace(dto.PalavraPasse) || dto.PalavraPasse.Length > 100)
             throw new PedidoInvalidoException("Palavra-passe obrigatória, com até 100 caracteres.");
-        if (!dto.Perfil.HasValue) throw new PedidoInvalidoException("Perfil obrigatório.");
-        ValidarPerfil(dto.Perfil.Value);
+
+        if (string.IsNullOrWhiteSpace(dto.Perfil)) throw new PedidoInvalidoException("Perfil obrigatório.");
+
+        var perfil = ConverterPerfil(dto.Perfil);
         var email = dto.Email.Trim().ToLowerInvariant();
+
         if (await _repo.ObterUserEmail(email) != null)
             throw new ConflitoException("Já existe um utilizador com este email.");
-        var user = Utilizador.Criar(dto.Nome, email, dto.Perfil.Value);
+
+        var user = Utilizador.Criar(dto.Nome, email, perfil);
         user.SetPasswordHash(_hasher.GerarHash(user, dto.PalavraPasse));
+
         await _repo.CriarUser(user);
         await _repo.GuardarAlteracoes();
+
         return UtilizadorMapper.ParaUtilizadorRespostaDTO(user);
     }
 
@@ -128,12 +135,22 @@ public class UtilizadorServico : IUtilizadorServico
         if (!Enum.IsDefined(perfil)) throw new PedidoInvalidoException("Perfil inválido.");
     }
 
+    // Só aceita o nome do perfil (sem distinguir maiúsculas), nunca o valor numérico.
+    private static Perfil ConverterPerfil(string perfilPedido)
+    {
+        var nome = Enum.GetNames<Perfil>()
+            .FirstOrDefault(n => string.Equals(n, perfilPedido.Trim(), StringComparison.OrdinalIgnoreCase));
+        return nome is null
+            ? throw new PedidoInvalidoException("Perfil inválido.")
+            : Enum.Parse<Perfil>(nome);
+    }
+
     private static void ValidarDados(string nome, string email)
     {
         if (string.IsNullOrWhiteSpace(nome) || nome.Length > 100)
             throw new PedidoInvalidoException("Nome obrigatório, com até 100 caracteres.");
         if (string.IsNullOrWhiteSpace(email) || email.Length > 100 ||
-            !new EmailAddressAttribute().IsValid(email.Trim()))
+            !ValidacaoEmail.TemFormatoValido(email.Trim()))
             throw new PedidoInvalidoException("Email inválido, com até 100 caracteres.");
     }
 }

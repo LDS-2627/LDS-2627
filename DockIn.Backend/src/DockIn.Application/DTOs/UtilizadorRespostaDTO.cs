@@ -1,35 +1,19 @@
-using System.ComponentModel.DataAnnotations;
 using DockIn.Domain.Enums;
 
 namespace DockIn.Application.DTOs;
 
 public class CriarUtilizadorDTO
 {
-    [Required, StringLength(100)] public string Nome { get; set; } = "";
-
-    [Required, EmailAddress, StringLength(100)]
+    public string Nome { get; set; } = "";
     public string Email { get; set; } = "";
-
-    [Required, StringLength(100)] public string PalavraPasse { get; set; } = "";
-    [Required] public Perfil? Perfil { get; set; }
+    public string PalavraPasse { get; set; } = "";
+    public string? Perfil { get; set; }
 }
 
 public class EditarUtilizadorDTO
 {
-    [Required, StringLength(100)] public string Nome { get; set; } = "";
-
-    [Required, EmailAddress, StringLength(100)]
+    public string Nome { get; set; } = "";
     public string Email { get; set; } = "";
-}
-
-public class AlterarEstadoDTO
-{
-    [Required] public bool? Ativo { get; set; }
-}
-
-public class AlterarPerfilDTO
-{
-    [Required] public string? Perfil { get; set; }
 }
 
 public class UtilizadorRespostaDTO

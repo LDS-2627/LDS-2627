@@ -1,3 +1,4 @@
+using DockIn.Api.Contratos.Utilizadores;
 using DockIn.Application.DTOs;
 using DockIn.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -23,27 +24,29 @@ public class UtilizadoresController(IUtilizadorServico servico)
     }
 
     [HttpPost]
-    public async Task<ActionResult<UtilizadorRespostaDTO>> Criar(CriarUtilizadorDTO dto)
+    public async Task<ActionResult<UtilizadorRespostaDTO>> Criar([FromBody] CriarUtilizadorRequest pedido)
     {
-        var user = await servico.CriarUtilizador(dto);
+        var user = await servico.CriarUtilizador(pedido.ParaEntrada());
         return CreatedAtAction(nameof(Obter), new { id = user.Id }, user);
     }
 
     [HttpPut("{id}")]
-    public async Task<ActionResult<UtilizadorRespostaDTO>> Editar(long id, EditarUtilizadorDTO dto)
+    public async Task<ActionResult<UtilizadorRespostaDTO>> Editar(long id, [FromBody] EditarUtilizadorRequest pedido)
     {
-        return Ok(await servico.EditarUtilizador(id, dto));
+        return Ok(await servico.EditarUtilizador(id, pedido.ParaEntrada()));
     }
 
     [HttpPut("{id}/estado")]
-    public async Task<ActionResult<UtilizadorRespostaDTO>> AlterarEstado(long id, AlterarEstadoDTO dto)
+    public async Task<ActionResult<UtilizadorRespostaDTO>> AlterarEstado(long id,
+        [FromBody] AlterarEstadoUtilizadorRequest pedido)
     {
-        return Ok(await servico.AlterarEstado(id, dto.Ativo!.Value));
+        return Ok(await servico.AlterarEstado(id, pedido.Ativo!.Value));
     }
 
     [HttpPut("{id}/perfil")]
-    public async Task<ActionResult<UtilizadorRespostaDTO>> AlterarPerfil(long id, AlterarPerfilDTO dto)
+    public async Task<ActionResult<UtilizadorRespostaDTO>> AlterarPerfil(long id,
+        [FromBody] AlterarPerfilUtilizadorRequest pedido)
     {
-        return Ok(await servico.AlterarPerfil(id, dto.Perfil));
+        return Ok(await servico.AlterarPerfil(id, pedido.Perfil));
     }
 }
