@@ -172,6 +172,7 @@ jobs:
           ConnectionStrings__DockIn: Host=127.0.0.1;Port=5432;Database=dockin_e2e;Username=dockin_e2e;Password=${{ env.POSTGRES_PASSWORD }}
         run: |
           dotnet tool restore
+          dotnet restore src/DockIn.Api
           dotnet ef database update --project src/DockIn.Infrastructure --startup-project src/DockIn.Api
 
       - name: Arrancar a API
