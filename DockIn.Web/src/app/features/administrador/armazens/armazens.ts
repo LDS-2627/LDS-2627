@@ -1,12 +1,82 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Armazem, FiltroArmazens } from '../../../models/armazem';
+import { ErroApi, paraErroApi } from '../../../models/erro-api';
+import { Pagina } from '../../../models/tipos-api';
+import { ArmazemService } from '../../../services/armazem';
+import { MensagemErro } from '../../../shared/mensagem-erro/mensagem-erro';
+
+const TAMANHO_PAGINA = 10;
+
+// Valores da caixa "Estado": '' = todos, sem filtro.
+type FiltroEstado = '' | 'ativos' | 'inativos';
 
 // Ecrã W-ADM-03 — Armazéns e localizações (protótipo de baixa fidelidade m2 v01, secção 3.2).
 // I060 trata os armazéns (F002); as localizações entram na I062 (F003).
+// Inativos continuam na lista, identificados: inativar não apaga o armazém.
 @Component({
-  imports: [],
+  imports: [FormsModule, MensagemErro],
   selector: 'app-armazens',
   styleUrl: './armazens.scss',
   templateUrl: './armazens.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Armazens {}
+export class Armazens {
+  private readonly service = inject(ArmazemService);
+
+  protected pesquisa = '';
+  protected estado: FiltroEstado = '';
+
+  protected readonly resultado = signal<Pagina<Armazem> | null>(null);
+  protected readonly erro = signal<ErroApi | null>(null);
+  protected readonly aCarregar = signal(false);
+
+  protected readonly totalPaginas = computed(() => {
+    const pagina = this.resultado();
+    let qtdPaginas = 0;
+
+    if (pagina != null) {
+      qtdPaginas = Math.max(1, Math.ceil(Number(pagina.total) / pagina.tamanhoPagina));
+    }
+
+    return qtdPaginas;
+  });
+
+  // Filtros da última consulta: mudar de página não usa o que entretanto se escreveu.
+  private filtro: Omit<FiltroArmazens, 'numeroPagina' | 'tamanhoPagina'> = {};
+
+  constructor() {
+    void this.irParaPagina(1);
+  }
+
+  protected async consultar(): Promise<void> {
+    this.filtro = {
+      pesquisa: this.pesquisa,
+      ativo: this.estado === '' ? undefined : this.estado === 'ativos',
+    };
+    await this.irParaPagina(1);
+  }
+
+  protected async irParaPagina(numeroPagina: number): Promise<void> {
+    if (this.aCarregar()) {
+      return;
+    }
+
+    this.erro.set(null);
+    this.aCarregar.set(true);
+
+    try {
+      this.resultado.set(
+        await this.service.listarArmazens({
+          ...this.filtro,
+          numeroPagina,
+          tamanhoPagina: TAMANHO_PAGINA,
+        }),
+      );
+    } catch (erro) {
+      this.erro.set(paraErroApi(erro));
+    } finally {
+      this.aCarregar.set(false);
+    }
+  }
+}

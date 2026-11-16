@@ -1,2 +1,121 @@
 <!-- Ecrã W-ADM-03 — Armazéns e localizações (protótipo de baixa fidelidade m2 v01, secção 3.2). -->
 <h2 class="mb-4" data-testid="armazens-titulo">Armazéns e localizações</h2>
+
+<form class="row g-2 mb-4" (ngSubmit)="consultar()" novalidate>
+  <div class="col-md-6">
+    <label class="visually-hidden" for="pesquisa">Pesquisar armazém por nome</label>
+    <input
+      id="pesquisa"
+      data-testid="armazens-pesquisa"
+      name="pesquisa"
+      type="search"
+      class="form-control"
+      placeholder="Pesquisar armazém por nome"
+      autocomplete="off"
+      [(ngModel)]="pesquisa"
+    />
+  </div>
+
+  <div class="col-md-3">
+    <label class="visually-hidden" for="estado">Estado</label>
+    <select
+      id="estado"
+      data-testid="armazens-estado"
+      name="estado"
+      class="form-select"
+      [(ngModel)]="estado"
+    >
+      <option value="">Todos os estados</option>
+      <option value="ativos">Ativos</option>
+      <option value="inativos">Inativos</option>
+    </select>
+  </div>
+
+  <div class="col-md-auto">
+    <button
+      id="consultar"
+      data-testid="armazens-consultar"
+      type="submit"
+      class="btn btn-primary"
+      [disabled]="aCarregar()"
+    >
+      Consultar
+    </button>
+  </div>
+</form>
+
+<app-mensagem-erro [erro]="erro()" />
+
+@if (aCarregar()) {
+  <p id="a-carregar" data-testid="armazens-a-carregar" class="text-muted" role="status">
+    A carregar armazéns…
+  </p>
+}
+
+@if (resultado(); as pagina) {
+  @if (pagina.itens.length === 0) {
+    <p
+      id="sem-resultados"
+      data-testid="armazens-sem-resultados"
+      class="alert alert-secondary"
+      role="status"
+    >
+      Não foram encontrados armazéns.
+    </p>
+  } @else {
+    <table
+      id="tabela-armazens"
+      data-testid="armazens-tabela"
+      class="table table-striped align-middle"
+    >
+      <thead>
+        <tr>
+          <th scope="col">Armazém</th>
+          <th scope="col">Descrição</th>
+          <th scope="col">Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (a of pagina.itens; track a.id) {
+          <tr [attr.data-testid]="'armazem-' + a.id" [class.armazem-inativo]="!a.ativo">
+            <td>{{ a.nome }}</td>
+            <td>{{ a.descricao ?? '—' }}</td>
+            <td>
+              @if (a.ativo) {
+                <span class="badge text-bg-success" data-testid="armazem-estado">Ativo</span>
+              } @else {
+                <span class="badge text-bg-secondary" data-testid="armazem-estado">Inativo</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <nav class="d-flex align-items-center gap-3" aria-label="Paginação dos armazéns">
+      <button
+        id="pagina-anterior"
+        data-testid="armazens-pagina-anterior"
+        type="button"
+        class="btn btn-outline-secondary btn-sm"
+        [disabled]="pagina.numeroPagina <= 1 || aCarregar()"
+        (click)="irParaPagina(pagina.numeroPagina - 1)"
+      >
+        Anterior
+      </button>
+      <span id="estado-pagina" data-testid="armazens-estado-pagina">
+        Página {{ pagina.numeroPagina }} de {{ totalPaginas() }} ({{ pagina.total }} registos)
+      </span>
+      <button
+        id="pagina-seguinte"
+        data-testid="armazens-pagina-seguinte"
+        type="button"
+        class="btn btn-outline-secondary btn-sm"
+        [disabled]="pagina.numeroPagina >= totalPaginas() || aCarregar()"
+        (click)="irParaPagina(pagina.numeroPagina + 1)"
+      >
+        Seguinte
+      </button>
+    </nav>
+  }
+}
