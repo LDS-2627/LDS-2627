@@ -4,6 +4,11 @@ namespace DockIn.Api.Contratos.Utilizadores;
 
 public static class UtilizadoresMapeamento
 {
+    public static FiltroUtilizadoresDTO ParaFiltro(this ListarUtilizadoresRequest pedido)
+    {
+        return new FiltroUtilizadoresDTO(pedido.NumeroPagina, pedido.TamanhoPagina, pedido.Pesquisa, pedido.Ativo);
+    }
+
     public static CriarUtilizadorDTO ParaEntrada(this CriarUtilizadorRequest pedido)
     {
         return new CriarUtilizadorDTO

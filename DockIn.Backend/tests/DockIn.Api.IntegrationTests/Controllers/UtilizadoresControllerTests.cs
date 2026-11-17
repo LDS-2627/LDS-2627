@@ -66,7 +66,8 @@ public class UtilizadoresControllerTests
         var pagina = new PaginaUtilizadorDTO
         { NumeroPagina = 2, TamanhoPagina = 5, Total = "6", Itens = [new() { Id = "8", Nome = "Ana" }] };
         var service = new Mock<IUtilizadorService>(MockBehavior.Strict);
-        service.Setup(x => x.ListarUtilizadores(2, 5, "Ana", false)).ReturnsAsync(pagina);
+        var filtro = new FiltroUtilizadoresDTO(2, 5, "Ana", false);
+        service.Setup(x => x.ListarUtilizadores(filtro)).ReturnsAsync(pagina);
         using var factory = new DockInApiFactory();
         using var app = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
@@ -80,7 +81,7 @@ public class UtilizadoresControllerTests
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var resultado = await response.Content.ReadFromJsonAsync<PaginaUtilizadorDTO>(Json);
         resultado.Should().BeEquivalentTo(pagina);
-        service.Verify(x => x.ListarUtilizadores(2, 5, "Ana", false), Times.Once);
+        service.Verify(x => x.ListarUtilizadores(filtro), Times.Once);
         service.VerifyNoOtherCalls();
     }
 

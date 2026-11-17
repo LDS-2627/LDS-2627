@@ -14,18 +14,17 @@ public class LocalizacaoService(ILocalizacaoRepository localizacoes, IArmazemRep
         return (await ExigirLocalizacao(id)).ParaDTO();
     }
 
-    public async Task<(IReadOnlyList<LocalizacaoDTO> Itens, long Total)> ListarAsync(
-        int numeroPagina,
-        int tamanhoPagina,
-        long? armazemId,
-        bool? ativa)
+    public async Task<(IReadOnlyList<LocalizacaoDTO> Itens, long Total)> ListarAsync(FiltroLocalizacoesDTO filtro)
     {
-        if (numeroPagina < 1 || tamanhoPagina is < 1 or > 100)
+        ArgumentNullException.ThrowIfNull(filtro);
+
+        if (filtro.NumeroPagina < 1 || filtro.TamanhoPagina is < 1 or > 100)
         {
             throw new ArgumentException("Paginação inválida.");
         }
 
-        var (itens, total) = await localizacoes.ListarAsync(numeroPagina, tamanhoPagina, armazemId, ativa);
+        var (itens, total) = await localizacoes.ListarAsync(
+            filtro.NumeroPagina, filtro.TamanhoPagina, filtro.ArmazemId, filtro.Ativa);
 
         return (itens.Select(l => l.ParaDTO()).ToArray(), total);
     }

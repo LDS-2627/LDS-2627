@@ -19,9 +19,5 @@ public interface IUtilizadorService
 
     Task<UtilizadorRespostaDTO> ObterUtilizador(long id);
 
-    Task<PaginaUtilizadorDTO> ListarUtilizadores(
-        int pagina = 1,
-        int tamanho = 30,
-        string? pesquisa = null,
-        bool? ativo = null);
+    Task<PaginaUtilizadorDTO> ListarUtilizadores(FiltroUtilizadoresDTO filtro);
 }

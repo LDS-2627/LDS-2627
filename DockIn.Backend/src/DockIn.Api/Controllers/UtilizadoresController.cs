@@ -11,10 +11,9 @@ public class UtilizadoresController(IUtilizadorService service)
     : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<PaginaUtilizadorDTO>> Listar([FromQuery] int numeroPagina = 1,
-        [FromQuery] int tamanhoPagina = 30, [FromQuery] string? pesquisa = null, [FromQuery] bool? ativo = null)
+    public async Task<ActionResult<PaginaUtilizadorDTO>> Listar([FromQuery] ListarUtilizadoresRequest pedido)
     {
-        return Ok(await service.ListarUtilizadores(numeroPagina, tamanhoPagina, pesquisa, ativo));
+        return Ok(await service.ListarUtilizadores(pedido.ParaFiltro()));
     }
 
     [HttpGet("{id}")]

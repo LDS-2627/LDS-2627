@@ -106,10 +106,14 @@ public class UtilizadorService : IUtilizadorService
         return UtilizadorMapper.ParaUtilizadorRespostaDTO(await ObterEntidade(id));
     }
 
-    public async Task<PaginaUtilizadorDTO> ListarUtilizadores(int pagina = 1, int tamanho = 30,
-        string? pesquisa = null, bool? ativo = null)
+    public async Task<PaginaUtilizadorDTO> ListarUtilizadores(FiltroUtilizadoresDTO filtro)
     {
         _autorizacao.ExigirGestaoUtilizadores();
+        ArgumentNullException.ThrowIfNull(filtro);
+        var pagina = filtro.NumeroPagina;
+        var tamanho = filtro.TamanhoPagina;
+        var ativo = filtro.Ativo;
+        var pesquisa = filtro.Pesquisa;
         if (pagina < 1 || tamanho < 1 || tamanho > 100 || (long)(pagina - 1) * tamanho > int.MaxValue)
             throw new ArgumentException("Paginação inválida: página >= 1 e tamanho entre 1 e 100.");
         pesquisa = string.IsNullOrWhiteSpace(pesquisa) ? null : pesquisa.Trim();

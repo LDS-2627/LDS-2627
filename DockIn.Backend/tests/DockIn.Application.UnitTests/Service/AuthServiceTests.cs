@@ -205,4 +205,25 @@ public class AuthServiceTests
         await acao.Should().ThrowExactlyAsync<ArgumentException>();
         _repo.Verify(r => r.ObterPorEmailAsync(It.IsAny<string>()), Times.Never);
     }
+
+    [Trait("TestCase", "TC-UT-ACC-46042")]
+    [Trait("Area", "ACC")]
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("   ")]
+    [InlineData("\t")]
+    public async Task LoginAsync_ChamadoDiretamenteComPalavraPasseVaziaOuSoEspacos_DeveFalharSemConsultarRepositorio(
+        string palavraPasse)
+    {
+        // Arrange
+        var dto = new LoginDTO { Email = "ana@dockin.local", PalavraPasse = palavraPasse, Plataforma = "Web" };
+
+        // Act
+        var acao = () => Sut().LoginAsync(dto);
+
+        // Assert
+        await acao.Should().ThrowExactlyAsync<ArgumentException>();
+        _repo.Verify(r => r.ObterPorEmailAsync(It.IsAny<string>()), Times.Never);
+    }
 }

@@ -181,7 +181,7 @@ public class UtilizadorServiceTests
         _repo.Setup(r => r.ContarAsync("Ana", true)).ReturnsAsync(31L);
         _repo.Setup(r => r.ListarPaginadosAsync(2, 30, "Ana", true)).ReturnsAsync(new[] { Conta() });
 
-        var dto = await Sut().ListarUtilizadores(2, 30, " Ana ", true);
+        var dto = await Sut().ListarUtilizadores(new FiltroUtilizadoresDTO(2, 30, " Ana ", true));
 
         dto.Total.Should().Be("31");
         dto.NumeroPagina.Should().Be(2);
@@ -193,7 +193,7 @@ public class UtilizadorServiceTests
     [Fact]
     public async Task ListarUtilizadores_PaginacaoInvalida_NaoConsultaRepositorio()
     {
-        await FluentActions.Awaiting(() => Sut().ListarUtilizadores(1, 101)).Should().ThrowExactlyAsync<ArgumentException>();
+        await FluentActions.Awaiting(() => Sut().ListarUtilizadores(new FiltroUtilizadoresDTO(1, 101))).Should().ThrowExactlyAsync<ArgumentException>();
         _repo.Verify(r => r.ContarAsync(It.IsAny<string?>(), It.IsAny<bool?>()), Times.Never);
     }
 

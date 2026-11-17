@@ -1,3 +1,4 @@
+using DockIn.Application.DTOs.Localizacao;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Service;
@@ -117,7 +118,7 @@ public class LocalizacaoServiceTests
     [InlineData(1, 101)]
     public async Task ListarAsync_ComPaginacaoInvalida_Recusa(int pagina, int tamanho)
     {
-        await FluentActions.Awaiting(() => Service.ListarAsync(pagina, tamanho, null, null)).Should().ThrowExactlyAsync<ArgumentException>();
+        await FluentActions.Awaiting(() => Service.ListarAsync(new FiltroLocalizacoesDTO(pagina, tamanho))).Should().ThrowExactlyAsync<ArgumentException>();
         locais.Verify(r => r.ListarAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<long?>(), It.IsAny<bool?>()), Times.Never);
     }
 

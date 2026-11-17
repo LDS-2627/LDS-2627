@@ -17,14 +17,12 @@ public class LocalizacoesController(LocalizacaoService service) : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(Pagina<LocalizacaoDTO>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Pagina<LocalizacaoDTO>>> Listar(
-        [FromQuery] int numeroPagina = 1,
-        [FromQuery] int tamanhoPagina = 30,
-        [FromQuery] long? armazemId = null,
-        [FromQuery] bool? ativa = null)
+        [FromQuery] ListarLocalizacoesRequest pedido)
     {
-        var (itens, total) = await service.ListarAsync(numeroPagina, tamanhoPagina, armazemId, ativa);
+        var filtro = pedido.ParaFiltro();
+        var (itens, total) = await service.ListarAsync(filtro);
 
-        return Ok(new Pagina<LocalizacaoDTO>(itens, numeroPagina, tamanhoPagina,
+        return Ok(new Pagina<LocalizacaoDTO>(itens, filtro.NumeroPagina, filtro.TamanhoPagina,
             total));
     }
 

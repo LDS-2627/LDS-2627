@@ -12,17 +12,16 @@ public class LigacaoService(
     ILocalizacaoRepository localizacoes,
     IArmazemRepository armazens)
 {
-    public async Task<(IReadOnlyList<LigacaoDTO> Itens, long Total)> ListarAsync(
-        int numeroPagina,
-        int tamanhoPagina,
-        long? armazemId)
+    public async Task<(IReadOnlyList<LigacaoDTO> Itens, long Total)> ListarAsync(FiltroLigacoesDTO filtro)
     {
-        if (numeroPagina < 1 || tamanhoPagina is < 1 or > 100)
+        ArgumentNullException.ThrowIfNull(filtro);
+
+        if (filtro.NumeroPagina < 1 || filtro.TamanhoPagina is < 1 or > 100)
         {
             throw new ArgumentException("Paginação inválida.");
         }
 
-        var (itens, total) = await ligacoes.ListarAsync(numeroPagina, tamanhoPagina, armazemId);
+        var (itens, total) = await ligacoes.ListarAsync(filtro.NumeroPagina, filtro.TamanhoPagina, filtro.ArmazemId);
 
         return (itens.Select(l => l.ParaDTO()).ToArray(), total);
     }

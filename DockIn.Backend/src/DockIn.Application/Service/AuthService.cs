@@ -26,7 +26,7 @@ public class AuthService : IAuthService
 
     public async Task<SessaoRespostaDTO> LoginAsync(LoginDTO dto)
     {
-        if (dto == null || string.IsNullOrWhiteSpace(dto.Email) || string.IsNullOrEmpty(dto.PalavraPasse))
+        if (dto == null || string.IsNullOrWhiteSpace(dto.Email) || string.IsNullOrWhiteSpace(dto.PalavraPasse))
             throw new ArgumentException("Email e palavra-passe obrigatórios.");
 
         if (!ValidacaoEmail.TemFormatoValido(dto.Email.Trim()))
