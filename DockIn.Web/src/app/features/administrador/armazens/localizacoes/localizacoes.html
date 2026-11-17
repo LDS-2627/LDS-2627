@@ -1,0 +1,91 @@
+<!-- Localizações de um armazém, dentro do ecrã W-ADM-03 (protótipo de baixa fidelidade m2 v01). -->
+<section id="localizacoes" data-testid="localizacoes" class="card mb-4">
+  <div class="card-body">
+    <div class="d-flex align-items-center mb-3">
+      <h3 class="h5 mb-0" data-testid="localizacoes-titulo">
+        Localizações do armazém {{ armazem().nome }}
+      </h3>
+      <button
+        id="fechar-localizacoes"
+        data-testid="localizacoes-fechar"
+        type="button"
+        class="btn btn-outline-secondary btn-sm ms-auto"
+        (click)="fechado.emit()"
+      >
+        Fechar
+      </button>
+    </div>
+
+    <app-mensagem-erro [erro]="erro()" />
+
+    @if (aCarregar()) {
+      <p data-testid="localizacoes-a-carregar" class="text-muted" role="status">
+        A carregar localizações…
+      </p>
+    }
+
+    @if (resultado(); as pagina) {
+      @if (pagina.itens.length === 0) {
+        <p data-testid="localizacoes-sem-resultados" class="alert alert-secondary" role="status">
+          Este armazém ainda não tem localizações.
+        </p>
+      } @else {
+        <table data-testid="localizacoes-tabela" class="table table-striped align-middle">
+          <thead>
+            <tr>
+              <th scope="col">Localização</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of pagina.itens; track l.localizacaoId) {
+              <tr
+                [attr.data-testid]="'localizacao-' + l.localizacaoId"
+                [class.text-body-secondary]="!l.ativo"
+              >
+                <td>{{ l.codigo }}</td>
+                <td>{{ l.tipo }}</td>
+                <td>
+                  @if (l.ativo) {
+                    <span class="badge text-bg-success" data-testid="localizacao-estado"
+                      >Ativa</span
+                    >
+                  } @else {
+                    <span class="badge text-bg-secondary" data-testid="localizacao-estado"
+                      >Inativa</span
+                    >
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        <nav class="d-flex align-items-center gap-3" aria-label="Paginação das localizações">
+          <button
+            data-testid="localizacoes-pagina-anterior"
+            type="button"
+            class="btn btn-outline-secondary btn-sm"
+            [disabled]="pagina.numeroPagina <= 1 || aCarregar()"
+            (click)="irParaPagina(pagina.numeroPagina - 1)"
+          >
+            Anterior
+          </button>
+          <span data-testid="localizacoes-estado-pagina">
+            Página {{ pagina.numeroPagina }} de {{ totalPaginas() }} ({{ pagina.total }} registos)
+          </span>
+          <button
+            data-testid="localizacoes-pagina-seguinte"
+            type="button"
+            class="btn btn-outline-secondary btn-sm"
+            [disabled]="pagina.numeroPagina >= totalPaginas() || aCarregar()"
+            (click)="irParaPagina(pagina.numeroPagina + 1)"
+          >
+            Seguinte
+          </button>
+        </nav>
+      }
+    }
+  </div>
+</section>

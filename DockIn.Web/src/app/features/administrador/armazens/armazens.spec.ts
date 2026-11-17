@@ -3,6 +3,7 @@ import { Armazem } from '../../../models/armazem';
 import { ErroApi } from '../../../models/erro-api';
 import { Pagina } from '../../../models/tipos-api';
 import { ArmazemService } from '../../../services/armazem';
+import { LocalizacaoService } from '../../../services/localizacao';
 import { Armazens } from './armazens';
 
 function armazem(dados: Partial<Armazem> = {}): Armazem {
@@ -22,6 +23,7 @@ describe('TC-UT-WEB-ARM — Armazens (lista W-ADM-03)', () => {
     atualizarArmazem: ReturnType<typeof vi.fn>;
     alterarEstadoArmazem: ReturnType<typeof vi.fn>;
   };
+  let localizacoes: { listarLocalizacoes: ReturnType<typeof vi.fn> };
 
   async function abrir(primeiraPagina = pagina([armazem()])): Promise<void> {
     service.listarArmazens.mockResolvedValue(primeiraPagina);
@@ -49,11 +51,59 @@ describe('TC-UT-WEB-ARM — Armazens (lista W-ADM-03)', () => {
       atualizarArmazem: vi.fn(),
       alterarEstadoArmazem: vi.fn(),
     };
+    localizacoes = {
+      listarLocalizacoes: vi.fn().mockResolvedValue({
+        itens: [],
+        numeroPagina: 1,
+        tamanhoPagina: 10,
+        total: '0',
+      }),
+    };
 
     await TestBed.configureTestingModule({
       imports: [Armazens],
-      providers: [{ provide: ArmazemService, useValue: service }],
+      providers: [
+        { provide: ArmazemService, useValue: service },
+        { provide: LocalizacaoService, useValue: localizacoes },
+      ],
     }).compileComponents();
+  });
+
+  it('abre as localizações do armazém da linha e bloqueia as outras ações', async () => {
+    // Arrange
+    await abrir(pagina([armazem({ id: '9007199254740993', nome: 'A-02' })]));
+
+    // Act
+    await clicar('[data-testid="armazem-localizacoes"]');
+
+    // Assert
+    expect(ecra.querySelector('[data-testid="localizacoes-titulo"]')?.textContent).toContain(
+      'Localizações do armazém A-02',
+    );
+    expect(localizacoes.listarLocalizacoes).toHaveBeenCalledWith(
+      expect.objectContaining({ armazemId: '9007199254740993' }),
+    );
+    expect(ecra.querySelector<HTMLButtonElement>('[data-testid="armazens-criar"]')!.disabled).toBe(
+      true,
+    );
+    expect(ecra.querySelector<HTMLButtonElement>('[data-testid="armazem-editar"]')!.disabled).toBe(
+      true,
+    );
+  });
+
+  it('fecha as localizações e volta a permitir as outras ações', async () => {
+    // Arrange
+    await abrir();
+    await clicar('[data-testid="armazem-localizacoes"]');
+
+    // Act
+    await clicar('[data-testid="localizacoes-fechar"]');
+
+    // Assert
+    expect(ecra.querySelector('[data-testid="localizacoes"]')).toBeNull();
+    expect(ecra.querySelector<HTMLButtonElement>('[data-testid="armazens-criar"]')!.disabled).toBe(
+      false,
+    );
   });
 
   it('mostra o título do ecrã W-ADM-03', async () => {

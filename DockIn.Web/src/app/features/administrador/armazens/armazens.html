@@ -27,6 +27,10 @@
   />
 }
 
+@if (armazemLocalizacoes(); as a) {
+  <app-localizacoes [armazem]="a" (fechado)="fecharLocalizacoes()" />
+}
+
 @if (confirmacao(); as c) {
   <section
     id="confirmar-estado"
@@ -178,6 +182,15 @@
                 (click)="pedirAlteracaoEstado(a)"
               >
                 {{ a.ativo ? 'Inativar' : 'Reativar' }}
+              </button>
+              <button
+                type="button"
+                class="btn btn-link p-0 ms-3"
+                data-testid="armazem-localizacoes"
+                [disabled]="ocupado()"
+                (click)="abrirLocalizacoes(a)"
+              >
+                Localizações
               </button>
             </td>
           </tr>
