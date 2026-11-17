@@ -36,6 +36,10 @@
   <app-localizacoes [armazem]="a" (fechado)="fecharLocalizacoes()" />
 }
 
+@if (armazemLigacoes(); as a) {
+  <app-ligacoes [armazem]="a" (fechado)="fecharLigacoes()" />
+}
+
 @if (confirmacao(); as c) {
   <section
     id="confirmar-estado"
@@ -198,6 +202,15 @@
                 (click)="abrirLocalizacoes(a)"
               >
                 Localizações
+              </button>
+              <button
+                type="button"
+                class="btn btn-link p-0 ms-3"
+                data-testid="armazem-ligacoes"
+                [disabled]="ocupado()"
+                (click)="abrirLigacoes(a)"
+              >
+                Ligações
               </button>
             </td>
           </tr>

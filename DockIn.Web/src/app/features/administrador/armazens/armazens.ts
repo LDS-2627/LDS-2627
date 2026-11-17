@@ -6,6 +6,7 @@ import { Pagina } from '../../../models/tipos-api';
 import { ArmazemService } from '../../../services/armazem';
 import { MensagemErro } from '../../../shared/mensagem-erro/mensagem-erro';
 import { FormularioArmazem } from './formulario-armazem/formulario-armazem';
+import { Ligacoes } from './ligacoes/ligacoes';
 import { Localizacoes } from './localizacoes/localizacoes';
 
 const TAMANHO_PAGINA = 10;
@@ -17,7 +18,7 @@ type FiltroEstado = '' | 'ativos' | 'inativos';
 // I060 trata os armazéns (F002); as localizações entram na I062 (F003).
 // Inativos continuam na lista, identificados: inativar não apaga o armazém.
 @Component({
-  imports: [FormsModule, MensagemErro, FormularioArmazem, Localizacoes],
+  imports: [FormsModule, MensagemErro, FormularioArmazem, Localizacoes, Ligacoes],
   selector: 'app-armazens',
   styleUrl: './armazens.scss',
   templateUrl: './armazens.html',
@@ -44,13 +45,17 @@ export class Armazens {
 
   // Armazém cujas localizações estão abertas (I062); null = nenhum.
   protected readonly armazemLocalizacoes = signal<Armazem | null>(null);
+  // Armazém cujas ligações estão abertas (I062, W-ADM-05); null = nenhum.
+  protected readonly armazemLigacoes = signal<Armazem | null>(null);
 
-  // Com um formulário, uma confirmação ou as localizações abertas, as outras ações ficam desativadas.
+  // Com um formulário, uma confirmação, as localizações ou as ligações abertas,
+  // as outras ações ficam desativadas.
   protected readonly ocupado = computed(
     () =>
       this.formulario() !== null ||
       this.confirmacao() !== null ||
-      this.armazemLocalizacoes() !== null,
+      this.armazemLocalizacoes() !== null ||
+      this.armazemLigacoes() !== null,
   );
 
   protected readonly totalPaginas = computed(() => {
@@ -96,6 +101,15 @@ export class Armazens {
 
   protected fecharLocalizacoes(): void {
     this.armazemLocalizacoes.set(null);
+  }
+
+  protected abrirLigacoes(armazem: Armazem): void {
+    this.sucesso.set(null);
+    this.armazemLigacoes.set(armazem);
+  }
+
+  protected fecharLigacoes(): void {
+    this.armazemLigacoes.set(null);
   }
 
   protected fecharFormulario(): void {
