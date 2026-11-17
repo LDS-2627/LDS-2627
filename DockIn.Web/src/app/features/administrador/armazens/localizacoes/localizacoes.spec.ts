@@ -34,6 +34,7 @@ describe('TC-UT-WEB-ARM — Localizacoes (lista dentro de W-ADM-03)', () => {
     listarLocalizacoes: ReturnType<typeof vi.fn>;
     criarLocalizacao: ReturnType<typeof vi.fn>;
     atualizarLocalizacao: ReturnType<typeof vi.fn>;
+    alterarEstadoLocalizacao: ReturnType<typeof vi.fn>;
   };
 
   async function abrir(
@@ -61,6 +62,7 @@ describe('TC-UT-WEB-ARM — Localizacoes (lista dentro de W-ADM-03)', () => {
       listarLocalizacoes: vi.fn(),
       criarLocalizacao: vi.fn(),
       atualizarLocalizacao: vi.fn(),
+      alterarEstadoLocalizacao: vi.fn(),
     };
 
     await TestBed.configureTestingModule({
@@ -225,6 +227,132 @@ describe('TC-UT-WEB-ARM — Localizacoes (lista dentro de W-ADM-03)', () => {
     // Assert
     expect(ecra.querySelector('[data-testid="formulario-localizacao"]')).toBeNull();
     expect(ecra.querySelector('[data-testid="localizacoes-sucesso"]')).toBeNull();
+  });
+
+  it.each([
+    ['Inativar', true],
+    ['Reativar', false],
+  ])('mostra "%s" conforme o estado da localização', async (acao, ativo) => {
+    // Act
+    await abrir(pagina([localizacao({ ativo })]));
+
+    // Assert
+    expect(botao('[data-testid="localizacao-alterar-estado"]').textContent).toContain(acao);
+  });
+
+  it('pede confirmação antes de inativar e não chama a API', async () => {
+    // Arrange
+    await abrir(pagina([localizacao({ codigo: 'REC-01', ativo: true })]));
+
+    // Act
+    await clicar('[data-testid="localizacao-alterar-estado"]');
+
+    // Assert
+    const confirmacao = ecra.querySelector('[data-testid="localizacoes-confirmar-estado"]')!;
+    expect(confirmacao.textContent).toContain('Inativar a localização REC-01?');
+    expect(confirmacao.textContent).toContain('não são');
+    expect(service.alterarEstadoLocalizacao).not.toHaveBeenCalled();
+    expect(botao('[data-testid="localizacoes-criar"]').disabled).toBe(true);
+  });
+
+  it('cancelar a confirmação fecha-a sem alterar o estado', async () => {
+    // Arrange
+    await abrir();
+    await clicar('[data-testid="localizacao-alterar-estado"]');
+
+    // Act
+    await clicar('[data-testid="localizacoes-cancelar-estado"]');
+
+    // Assert
+    expect(ecra.querySelector('[data-testid="localizacoes-confirmar-estado"]')).toBeNull();
+    expect(service.alterarEstadoLocalizacao).not.toHaveBeenCalled();
+  });
+
+  it('inativa depois de confirmar, mantém a localização na lista e volta a consultar', async () => {
+    // Arrange
+    const id = '9007199254740993';
+    service.alterarEstadoLocalizacao.mockResolvedValue(
+      localizacao({ localizacaoId: id, ativo: false }),
+    );
+    await abrir(pagina([localizacao({ localizacaoId: id, ativo: true })]));
+    service.listarLocalizacoes.mockResolvedValue(
+      pagina([localizacao({ localizacaoId: id, ativo: false })]),
+    );
+    await clicar('[data-testid="localizacao-alterar-estado"]');
+
+    // Act
+    await clicar('[data-testid="localizacoes-confirmar"]');
+
+    // Assert
+    expect(service.alterarEstadoLocalizacao).toHaveBeenCalledWith(id, false);
+    expect(ecra.querySelector('[data-testid="localizacoes-sucesso"]')?.textContent).toContain(
+      'Localização REC-01 inativada.',
+    );
+    expect(ecra.querySelector('[data-testid="localizacoes-confirmar-estado"]')).toBeNull();
+    expect(service.listarLocalizacoes).toHaveBeenCalledTimes(2);
+    const linha = ecra.querySelector(`[data-testid="localizacao-${id}"]`)!;
+    expect(linha.querySelector('[data-testid="localizacao-estado"]')?.textContent).toContain(
+      'Inativa',
+    );
+  });
+
+  it('reativa uma localização inativa depois de confirmar', async () => {
+    // Arrange
+    service.alterarEstadoLocalizacao.mockResolvedValue(localizacao({ ativo: true }));
+    await abrir(pagina([localizacao({ ativo: false })]));
+    await clicar('[data-testid="localizacao-alterar-estado"]');
+
+    // Act
+    await clicar('[data-testid="localizacoes-confirmar"]');
+
+    // Assert
+    expect(service.alterarEstadoLocalizacao).toHaveBeenCalledWith('1', true);
+    expect(ecra.querySelector('[data-testid="localizacoes-sucesso"]')?.textContent).toContain(
+      'Localização REC-01 reativada.',
+    );
+  });
+
+  it('desativa a confirmação enquanto espera pela API', async () => {
+    // Arrange
+    service.alterarEstadoLocalizacao.mockReturnValue(new Promise(() => undefined));
+    await abrir();
+    await clicar('[data-testid="localizacao-alterar-estado"]');
+
+    // Act
+    botao('[data-testid="localizacoes-confirmar"]').click();
+    fixture.detectChanges();
+
+    // Assert
+    const confirmar = botao('[data-testid="localizacoes-confirmar"]');
+    expect(confirmar.disabled).toBe(true);
+    expect(confirmar.textContent).toContain('A guardar…');
+    expect(botao('[data-testid="localizacoes-cancelar-estado"]').disabled).toBe(true);
+  });
+
+  it('com erro da API mantém a confirmação aberta e mostra a mensagem', async () => {
+    // Arrange
+    service.alterarEstadoLocalizacao.mockRejectedValue(
+      new ErroApi(409, 'RECURSO_INATIVO', 'O armazém está inativo.'),
+    );
+    await abrir();
+    await clicar('[data-testid="localizacao-alterar-estado"]');
+
+    // Act
+    await clicar('[data-testid="localizacoes-confirmar"]');
+
+    // Assert
+    const confirmacao = ecra.querySelector('[data-testid="localizacoes-confirmar-estado"]')!;
+    expect(confirmacao.textContent).toContain('O armazém está inativo.');
+    expect(ecra.querySelector('[data-testid="localizacoes-sucesso"]')).toBeNull();
+    expect(service.listarLocalizacoes).toHaveBeenCalledTimes(1);
+  });
+
+  it('com o armazém inativo, não deixa inativar nem reativar', async () => {
+    // Act
+    await abrir(pagina([localizacao()]), { ...armazem, ativo: false });
+
+    // Assert
+    expect(botao('[data-testid="localizacao-alterar-estado"]').disabled).toBe(true);
   });
 
   it('avisa quem o abriu quando se carrega em Fechar', async () => {

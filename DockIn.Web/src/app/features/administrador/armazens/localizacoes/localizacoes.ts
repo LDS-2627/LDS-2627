@@ -40,9 +40,15 @@ export class Localizacoes implements OnInit {
   protected readonly formulario = signal<{ localizacao: Localizacao | null } | null>(null);
   protected readonly sucesso = signal<string | null>(null);
 
+  // Localização à espera de confirmação para inativar ou reativar.
+  protected readonly confirmacao = signal<Localizacao | null>(null);
+  protected readonly aAlterarEstado = signal(false);
+  protected readonly erroEstado = signal<ErroApi | null>(null);
+
   // Armazém inativo não deixa criar nem alterar localizações (I062). A API também recusa.
+  // Com um formulário ou uma confirmação aberta, as outras ações ficam desativadas.
   protected readonly bloqueado = computed(
-    () => !this.armazem().ativo || this.formulario() !== null,
+    () => !this.armazem().ativo || this.formulario() !== null || this.confirmacao() !== null,
   );
 
   protected readonly totalPaginas = computed(() => {
@@ -79,6 +85,47 @@ export class Localizacoes implements OnInit {
     const editada = this.formulario()?.localizacao != null;
     this.formulario.set(null);
     this.sucesso.set(`Localização ${localizacao.codigo} ${editada ? 'atualizada' : 'criada'}.`);
+    await this.irParaPagina(this.resultado()?.numeroPagina ?? 1);
+  }
+
+  protected pedirAlteracaoEstado(localizacao: Localizacao): void {
+    this.sucesso.set(null);
+    this.erroEstado.set(null);
+    this.confirmacao.set(localizacao);
+  }
+
+  protected cancelarAlteracaoEstado(): void {
+    this.confirmacao.set(null);
+  }
+
+  // Inativar não apaga a localização nem o histórico: só muda o estado
+  // (PUT /localizacoes/{id}/estado).
+  protected async confirmarAlteracaoEstado(): Promise<void> {
+    const localizacao = this.confirmacao();
+    if (localizacao === null || this.aAlterarEstado()) {
+      return;
+    }
+
+    this.erroEstado.set(null);
+    this.aAlterarEstado.set(true);
+
+    try {
+      const alterada = await this.service.alterarEstadoLocalizacao(
+        localizacao.localizacaoId,
+        !localizacao.ativo,
+      );
+      this.confirmacao.set(null);
+      this.sucesso.set(
+        `Localização ${alterada.codigo} ${alterada.ativo ? 'reativada' : 'inativada'}.`,
+      );
+    } catch (erro) {
+      // A confirmação fica aberta: o utilizador decide se tenta outra vez ou cancela.
+      this.erroEstado.set(paraErroApi(erro));
+      return;
+    } finally {
+      this.aAlterarEstado.set(false);
+    }
+
     await this.irParaPagina(this.resultado()?.numeroPagina ?? 1);
   }
 

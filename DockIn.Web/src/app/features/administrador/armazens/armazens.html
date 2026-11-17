@@ -14,7 +14,12 @@
 </div>
 
 @if (sucesso(); as texto) {
-  <div id="sucesso" data-testid="armazens-sucesso" class="alert alert-success" role="status">
+  <div
+    id="sucesso"
+    data-testid="armazens-sucesso"
+    class="alert alert-success text-break"
+    role="status"
+  >
     {{ texto }}
   </div>
 }
@@ -39,7 +44,7 @@
     role="alertdialog"
     aria-labelledby="confirmar-estado-titulo"
   >
-    <h3 id="confirmar-estado-titulo" class="h6">
+    <h3 id="confirmar-estado-titulo" class="h6 text-break">
       {{ c.ativo ? 'Inativar' : 'Reativar' }} o armazém {{ c.nome }}?
     </h3>
     <p class="mb-3">
@@ -155,8 +160,9 @@
       <tbody>
         @for (a of pagina.itens; track a.id) {
           <tr [attr.data-testid]="'armazem-' + a.id" [class.armazem-inativo]="!a.ativo">
-            <td>{{ a.nome }}</td>
-            <td>{{ a.descricao ?? '—' }}</td>
+            <!-- text-break: a API não limita o tamanho; um texto sem espaços não sai da tabela. -->
+            <td class="text-break">{{ a.nome }}</td>
+            <td class="text-break">{{ a.descricao ?? '—' }}</td>
             <td>
               @if (a.ativo) {
                 <span class="badge text-bg-success" data-testid="armazem-estado">Ativo</span>
@@ -164,7 +170,8 @@
                 <span class="badge text-bg-secondary" data-testid="armazem-estado">Inativo</span>
               }
             </td>
-            <td>
+            <!-- text-nowrap: com nomes longos, as ações não partem para a linha seguinte. -->
+            <td class="text-nowrap">
               <button
                 type="button"
                 class="btn btn-link p-0"

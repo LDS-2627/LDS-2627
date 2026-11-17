@@ -2,7 +2,7 @@
 <section id="localizacoes" data-testid="localizacoes" class="card mb-4">
   <div class="card-body">
     <div class="d-flex align-items-center mb-3">
-      <h3 class="h5 mb-0" data-testid="localizacoes-titulo">
+      <h3 class="h5 mb-0 me-2 text-break" data-testid="localizacoes-titulo">
         Localizações do armazém {{ armazem().nome }}
       </h3>
       <button
@@ -33,7 +33,7 @@
     }
 
     @if (sucesso(); as texto) {
-      <div data-testid="localizacoes-sucesso" class="alert alert-success" role="status">
+      <div data-testid="localizacoes-sucesso" class="alert alert-success text-break" role="status">
         {{ texto }}
       </div>
     }
@@ -45,6 +45,50 @@
         (guardado)="aposGuardar($event)"
         (cancelado)="fecharFormulario()"
       />
+    }
+
+    @if (confirmacao(); as c) {
+      <section
+        data-testid="localizacoes-confirmar-estado"
+        class="alert alert-warning mb-3"
+        role="alertdialog"
+        aria-labelledby="confirmar-estado-localizacao-titulo"
+      >
+        <h4 id="confirmar-estado-localizacao-titulo" class="h6 text-break">
+          {{ c.ativo ? 'Inativar' : 'Reativar' }} a localização {{ c.codigo }}?
+        </h4>
+        <p class="mb-3">
+          @if (c.ativo) {
+            A localização deixa de receber novas operações. Os registos e o histórico não são
+            apagados.
+          } @else {
+            A localização volta a poder receber novas operações.
+          }
+        </p>
+
+        <app-mensagem-erro [erro]="erroEstado()" />
+
+        <div class="d-flex gap-2">
+          <button
+            data-testid="localizacoes-confirmar"
+            type="button"
+            class="btn btn-warning"
+            [disabled]="aAlterarEstado()"
+            (click)="confirmarAlteracaoEstado()"
+          >
+            {{ aAlterarEstado() ? 'A guardar…' : c.ativo ? 'Inativar' : 'Reativar' }}
+          </button>
+          <button
+            data-testid="localizacoes-cancelar-estado"
+            type="button"
+            class="btn btn-outline-secondary"
+            [disabled]="aAlterarEstado()"
+            (click)="cancelarAlteracaoEstado()"
+          >
+            Cancelar
+          </button>
+        </div>
+      </section>
     }
 
     <app-mensagem-erro [erro]="erro()" />
@@ -76,8 +120,9 @@
                 [attr.data-testid]="'localizacao-' + l.localizacaoId"
                 [class.text-body-secondary]="!l.ativo"
               >
-                <td>{{ l.codigo }}</td>
-                <td>{{ l.tipo }}</td>
+                <!-- text-break: a API não limita o tamanho; um código sem espaços não sai da tabela. -->
+                <td class="text-break">{{ l.codigo }}</td>
+                <td class="text-break">{{ l.tipo }}</td>
                 <td>
                   @if (l.ativo) {
                     <span class="badge text-bg-success" data-testid="localizacao-estado"
@@ -89,7 +134,7 @@
                     >
                   }
                 </td>
-                <td>
+                <td class="text-nowrap">
                   <button
                     type="button"
                     class="btn btn-link p-0"
@@ -98,6 +143,15 @@
                     (click)="abrirEdicao(l)"
                   >
                     Editar
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-link p-0 ms-3"
+                    data-testid="localizacao-alterar-estado"
+                    [disabled]="bloqueado()"
+                    (click)="pedirAlteracaoEstado(l)"
+                  >
+                    {{ l.ativo ? 'Inativar' : 'Reativar' }}
                   </button>
                 </td>
               </tr>
