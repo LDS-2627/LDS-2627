@@ -1,4 +1,4 @@
-namespace DockIn.Application.Dtos;
+namespace DockIn.Application.DTOs;
 
 public sealed record Pagina<T>(
     IEnumerable<T> Itens,

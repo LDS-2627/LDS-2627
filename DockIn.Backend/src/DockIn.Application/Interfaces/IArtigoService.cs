@@ -1,21 +1,21 @@
-using DockIn.Application.Dtos;
-using DockIn.Application.Dtos.Artigos;
+using DockIn.Application.DTOs;
+using DockIn.Application.DTOs.Artigos;
 
 namespace DockIn.Application.Interfaces;
 
 public interface IArtigoService
 {
-    Task<ArtigoDto> CriarAsync(CriarArtigoDto dto);
+    Task<ArtigoDTO> CriarAsync(CriarArtigoDTO dto);
 
-    Task<ArtigoDto> ObterPorIdAsync(long id);
+    Task<ArtigoDTO> ObterPorIdAsync(long id);
 
-    Task<Pagina<ArtigoDto>> ListarAsync(FiltroArtigosDto filtro);
+    Task<Pagina<ArtigoDTO>> ListarAsync(FiltroArtigosDTO filtro);
 
-    Task<ArtigoDto> AtualizarAsync(long id, AtualizarArtigoDto dto);
+    Task<ArtigoDTO> AtualizarAsync(long id, AtualizarArtigoDTO dto);
 
-    Task<ArtigoDto> AlterarEstadoAsync(
+    Task<ArtigoDTO> AlterarEstadoAsync(
         long id,
-        AlterarEstadoArtigoDto dto);
+        AlterarEstadoArtigoDTO dto);
 
-    Task<Pagina<UnidadeMedidaDto>> ListarUnidadesAsync();
+    Task<Pagina<UnidadeMedidaDTO>> ListarUnidadesAsync();
 }

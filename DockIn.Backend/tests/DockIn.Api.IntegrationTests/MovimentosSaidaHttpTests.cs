@@ -27,8 +27,8 @@ public sealed class MovimentosSaidaHttpTests(DockInApiFactory factory) : IClassF
     [Fact]
     public async Task RegistarSaida_ComPedidoEmStrings_DevolveMovimentoComIdsEQuantidadeEmString()
     {
-        factory.SaidaStockMock.Setup(s => s.RegistarSaidaAsync(new RegistarSaidaDto(2.5m, 5, 10)))
-            .ReturnsAsync(new MovimentoStockDto(9007199254740993, 77, 3, TipoOperacaoStock.Saida, 10m, null,
+        factory.SaidaStockMock.Setup(s => s.RegistarSaidaAsync(new RegistarSaidaDTO(2.5m, 5, 10)))
+            .ReturnsAsync(new MovimentoStockDTO(9007199254740993, 77, 3, TipoOperacaoStock.Saida, 10m, null,
                 new DateTimeOffset(2026, 10, 24, 11, 0, 0, TimeSpan.FromHours(1))));
         using var client = await Operador();
 
@@ -51,7 +51,7 @@ public sealed class MovimentosSaidaHttpTests(DockInApiFactory factory) : IClassF
     [Fact]
     public async Task RegistarSaida_ComStockInsuficiente_Devolve409()
     {
-        factory.SaidaStockMock.Setup(s => s.RegistarSaidaAsync(new RegistarSaidaDto(101m, 5, 10)))
+        factory.SaidaStockMock.Setup(s => s.RegistarSaidaAsync(new RegistarSaidaDTO(101m, 5, 10)))
             .ThrowsAsync(new ConflitoException("A quantidade é superior à disponível nesta localização."));
         using var client = await Operador();
 
@@ -75,6 +75,6 @@ public sealed class MovimentosSaidaHttpTests(DockInApiFactory factory) : IClassF
         using var response = await client.PostAsync("/movimentos/saidas", Json(corpo));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        factory.SaidaStockMock.Verify(s => s.RegistarSaidaAsync(It.IsAny<RegistarSaidaDto>()), Times.Never);
+        factory.SaidaStockMock.Verify(s => s.RegistarSaidaAsync(It.IsAny<RegistarSaidaDTO>()), Times.Never);
     }
 }

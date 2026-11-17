@@ -4,5 +4,5 @@ namespace DockIn.Application.Interfaces.Stocks;
 
 public interface ISaidaStock
 {
-    Task<MovimentoStockDto> RegistarSaidaAsync(RegistarSaidaDto dto);
+    Task<MovimentoStockDTO> RegistarSaidaAsync(RegistarSaidaDTO dto);
 }

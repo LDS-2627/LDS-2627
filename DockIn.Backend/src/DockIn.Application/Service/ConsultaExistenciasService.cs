@@ -1,5 +1,5 @@
-using DockIn.Application.Dtos.Adjacencias;
-using DockIn.Application.Dtos.Existencias;
+using DockIn.Application.DTOs.Adjacencias;
+using DockIn.Application.DTOs.Existencias;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
@@ -22,26 +22,26 @@ public class ConsultaExistenciasService
         _relogio = relogio;
     }
 
-    public async Task<LocalizacaoExistenciasDto> ConsultarAsync(long localizacaoId)
+    public async Task<LocalizacaoExistenciasDTO> ConsultarAsync(long localizacaoId)
     {
         _autorizacao.ExigirConsultaExistencias();
 
-        IdentificacaoConsultaDto localizacao = await ExigirLocalizacao(localizacaoId);
+        IdentificacaoConsultaDTO localizacao = await ExigirLocalizacao(localizacaoId);
 
         return await ConstruirResultado(localizacao);
     }
 
-    public async Task<AdjacenciasExistenciasDto> ConsultarAdjacentesAsync(long localizacaoId)
+    public async Task<AdjacenciasExistenciasDTO> ConsultarAdjacentesAsync(long localizacaoId)
     {
         _autorizacao.ExigirConsultaExistencias();
 
-        IdentificacaoConsultaDto origem = await ExigirLocalizacao(localizacaoId);
+        IdentificacaoConsultaDTO origem = await ExigirLocalizacao(localizacaoId);
 
         // O repositório devolve só as localizações ligadas diretamente, no armazém da origem.
         IReadOnlyList<long> idsAdjacentes =
             await _repository.ObterAdjacentesAsync(origem.LocalizacaoId, origem.ArmazemId);
 
-        var adjacentes = new List<LocalizacaoExistenciasDto>();
+        var adjacentes = new List<LocalizacaoExistenciasDTO>();
         foreach (long id in idsAdjacentes.Distinct().OrderBy(id => id))
         {
             if (id <= 0 || id == origem.LocalizacaoId)
@@ -49,7 +49,7 @@ public class ConsultaExistenciasService
                 throw new DadosConsultaInconsistentesException("Adjacência com extremo inválido.");
             }
 
-            IdentificacaoConsultaDto vizinha = await ExigirLocalizacao(id);
+            IdentificacaoConsultaDTO vizinha = await ExigirLocalizacao(id);
             if (vizinha.ArmazemId != origem.ArmazemId)
             {
                 throw new DadosConsultaInconsistentesException("Adjacências devem pertencer ao mesmo armazém.");
@@ -58,21 +58,21 @@ public class ConsultaExistenciasService
             adjacentes.Add(await ConstruirResultado(vizinha));
         }
 
-        return new AdjacenciasExistenciasDto(origem.LocalizacaoId,
+        return new AdjacenciasExistenciasDTO(origem.LocalizacaoId,
             origem.ArmazemId,
             origem.Codigo,
             origem.Ativa,
             adjacentes);
     }
 
-    private async Task<IdentificacaoConsultaDto> ExigirLocalizacao(long id)
+    private async Task<IdentificacaoConsultaDTO> ExigirLocalizacao(long id)
     {
         if (id <= 0)
         {
             throw new ConsultaExistenciasInvalidaException("O identificador deve ser positivo.");
         }
 
-        IdentificacaoConsultaDto? localizacao = await _repository.ObterLocalizacaoAsync(id);
+        IdentificacaoConsultaDTO? localizacao = await _repository.ObterLocalizacaoAsync(id);
         if (localizacao == null)
         {
             throw new LocalizacaoConsultaNaoEncontradaException("Localização não encontrada.");
@@ -81,7 +81,7 @@ public class ConsultaExistenciasService
         return localizacao;
     }
 
-    private async Task<LocalizacaoExistenciasDto> ConstruirResultado(IdentificacaoConsultaDto localizacao)
+    private async Task<LocalizacaoExistenciasDTO> ConstruirResultado(IdentificacaoConsultaDTO localizacao)
     {
         DateOnly hoje = DateOnly.FromDateTime(_relogio.GetUtcNow().UtcDateTime);
 
@@ -98,7 +98,7 @@ public class ConsultaExistenciasService
         bool temStock = existencias.Any(e => e.Quantidade > 0);
         bool temRegistos = existencias.Count > 0;
 
-        return new LocalizacaoExistenciasDto(localizacao.LocalizacaoId,
+        return new LocalizacaoExistenciasDTO(localizacao.LocalizacaoId,
             localizacao.ArmazemId,
             localizacao.Codigo,
             localizacao.Tipo,

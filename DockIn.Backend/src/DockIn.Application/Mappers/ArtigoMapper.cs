@@ -1,5 +1,5 @@
 using System.Globalization;
-using DockIn.Application.Dtos.Artigos;
+using DockIn.Application.DTOs.Artigos;
 using DockIn.Domain.Enums;
 using DockIn.Domain.Models;
 
@@ -22,9 +22,9 @@ public static class ArtigoMapper
             nivelMinimoStock);
     }
 
-    public static ArtigoDto ParaDto(this Artigo artigo)
+    public static ArtigoDTO ParaDTO(this Artigo artigo)
     {
-        return new ArtigoDto(
+        return new ArtigoDTO(
             artigo.Id.ToString(CultureInfo.InvariantCulture),
             artigo.Nome,
             artigo.Descricao,

@@ -1,4 +1,4 @@
-namespace Domain.Tests;
+namespace DockIn.Domain.UnitTests.Apoio;
 
 internal static class Persistencia
 {

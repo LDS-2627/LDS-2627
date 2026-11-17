@@ -58,7 +58,7 @@ public sealed class AjustesInventarioTests(PostgreSqlFixture fixture) : IClassFi
     private AjusteInventarioService Service(ApplicationDbContext context, long? operador = null) =>
         new(new InventarioRepository(context), new OperadorFixo(operador ?? _operadorId), new RelogioFixo());
 
-    private RegistarAjusteDto Pedido(decimal quantidade = 8.125m, long versao = 1) =>
+    private RegistarAjusteDTO Pedido(decimal quantidade = 8.125m, long versao = 1) =>
         new(_localId, _loteId, quantidade, "  Contagem física  ", versao);
 
     private async Task VerificarAsync(decimal quantidade, long versao, int movimentos)

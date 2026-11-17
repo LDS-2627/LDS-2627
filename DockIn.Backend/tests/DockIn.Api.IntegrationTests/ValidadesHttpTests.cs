@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using DockIn.Application.Dtos.Alertas;
+using DockIn.Application.DTOs.Alertas;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Models;
 using DockIn.Application.Models.Consultas;

@@ -19,7 +19,7 @@ public sealed class AdministradorInicial(IUtilizadorRepository repo, IPalavraPas
             nome.Length > 100)
             throw new InvalidOperationException(
                 "Configurar nome, email e palavra-passe válidos para o administrador inicial.");
-        var existente = await repo.ObterUserEmail(email);
+        var existente = await repo.ObterPorEmailAsync(email);
         if (existente != null)
         {
             if (!existente.Ativo || existente.Perfil != Perfil.Administrador)
@@ -30,7 +30,7 @@ public sealed class AdministradorInicial(IUtilizadorRepository repo, IPalavraPas
 
         var user = Utilizador.Criar(nome, email, Perfil.Administrador);
         user.SetPasswordHash(hasher.GerarHash(user, password));
-        await repo.CriarUser(user);
-        await repo.GuardarAlteracoes();
+        await repo.AdicionarAsync(user);
+        await repo.GuardarAsync();
     }
 }

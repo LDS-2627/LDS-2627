@@ -1,6 +1,6 @@
 using System.Globalization;
-using DockIn.Application.Dtos;
-using DockIn.Application.Dtos.Licitacoes;
+using DockIn.Application.DTOs;
+using DockIn.Application.DTOs.Licitacoes;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Mappers;
 using DockIn.Domain.Enums;

@@ -1,6 +1,6 @@
 using System.Globalization;
-using DockIn.Application.Dtos;
-using DockIn.Application.Dtos.Armazem;
+using DockIn.Application.DTOs;
+using DockIn.Application.DTOs.Armazem;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
@@ -21,7 +21,7 @@ public sealed class ArmazemService : IArmazemService
         _armazemRepository = armazemRepository;
     }
 
-    public async Task<ArmazemDto> CriarAsync(CriarArmazemDto? dto)
+    public async Task<ArmazemDTO> CriarAsync(CriarArmazemDTO? dto)
     {
         ArgumentNullException.ThrowIfNull(dto);
 
@@ -46,12 +46,12 @@ public sealed class ArmazemService : IArmazemService
 
         await _armazemRepository.AdicionarAsync(armazem);
 
-        return armazem.ParaDto();
+        return armazem.ParaDTO();
     }
 
-    public async Task<ArmazemDto> AtualizarAsync(
+    public async Task<ArmazemDTO> AtualizarAsync(
         long id,
-        AtualizarArmazemDto? dto)
+        AtualizarArmazemDTO? dto)
     {
         ArgumentNullException.ThrowIfNull(dto);
 
@@ -78,12 +78,12 @@ public sealed class ArmazemService : IArmazemService
 
         await _armazemRepository.AtualizarAsync(armazem);
 
-        return armazem.ParaDto();
+        return armazem.ParaDTO();
     }
 
-    public async Task<ArmazemDto> AlterarEstadoAsync(
+    public async Task<ArmazemDTO> AlterarEstadoAsync(
         long id,
-        AlterarEstadoArmazemDto dto)
+        AlterarEstadoArmazemDTO dto)
     {
         ArgumentNullException.ThrowIfNull(dto);
 
@@ -108,17 +108,17 @@ public sealed class ArmazemService : IArmazemService
 
         await _armazemRepository.AtualizarAsync(armazem);
 
-        return armazem.ParaDto();
+        return armazem.ParaDTO();
     }
 
-    public async Task<ArmazemDto> ObterPorIdAsync(long id)
+    public async Task<ArmazemDTO> ObterPorIdAsync(long id)
     {
         var armazem = await ObterEntidadePorIdAsync(id);
 
-        return armazem.ParaDto();
+        return armazem.ParaDTO();
     }
 
-    public async Task<Pagina<ArmazemDto>> ListarAsync(FiltroArmazensDto filtro)
+    public async Task<Pagina<ArmazemDTO>> ListarAsync(FiltroArmazensDTO filtro)
     {
         ArgumentNullException.ThrowIfNull(filtro);
 
@@ -144,10 +144,10 @@ public sealed class ArmazemService : IArmazemService
             filtro.Ativo);
 
         var armazens = itens
-            .Select(armazem => armazem.ParaDto())
+            .Select(armazem => armazem.ParaDTO())
             .ToArray();
 
-        return new Pagina<ArmazemDto>(
+        return new Pagina<ArmazemDTO>(
             armazens,
             filtro.NumeroPagina,
             filtro.TamanhoPagina,

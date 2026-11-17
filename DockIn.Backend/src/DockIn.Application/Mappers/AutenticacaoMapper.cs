@@ -1,6 +1,7 @@
 using DockIn.Application.DTOs;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
+using DockIn.Application.Models;
 using DockIn.Domain.Entidades;
 
 namespace DockIn.Application.Mappers;

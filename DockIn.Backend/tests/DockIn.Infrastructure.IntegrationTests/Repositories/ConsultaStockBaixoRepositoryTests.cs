@@ -1,4 +1,4 @@
-using DockIn.Application.Dtos.Alertas;
+using DockIn.Application.DTOs.Alertas;
 using DockIn.Application.Models.Consultas;
 using DockIn.Domain.Enums;
 using DockIn.Infrastructure.IntegrationTests.Fixtures;
@@ -50,7 +50,7 @@ public sealed class ConsultaStockBaixoRepositoryTests(PostgreSqlFixture fixture)
             : [];
 
         // Act
-        var pagina = await repo.ConsultarAsync(Referencia, new FiltroStockBaixoDto { ArtigoId = 1 });
+        var pagina = await repo.ConsultarAsync(Referencia, new CriterioStockBaixo { ArtigoId = 1 });
 
         // Assert
         pagina.Total.Should().Be(alerta ? 1L : 0L);
@@ -70,10 +70,10 @@ public sealed class ConsultaStockBaixoRepositoryTests(PostgreSqlFixture fixture)
         var repo = new ConsultaStockBaixoRepository(context);
 
         // Act
-        var primeira = await repo.ConsultarAsync(Referencia, new FiltroStockBaixoDto { TamanhoPagina = 1 });
-        var segunda = await repo.ConsultarAsync(Referencia, new FiltroStockBaixoDto { TamanhoPagina = 1, NumeroPagina = 2 });
-        var vazia = await repo.ConsultarAsync(Referencia, new FiltroStockBaixoDto { NumeroPagina = 3, TamanhoPagina = 1 });
-        var pesquisa = await repo.ConsultarAsync(Referencia, new FiltroStockBaixoDto { Pesquisa = "FARINHA" });
+        var primeira = await repo.ConsultarAsync(Referencia, new CriterioStockBaixo { TamanhoPagina = 1 });
+        var segunda = await repo.ConsultarAsync(Referencia, new CriterioStockBaixo { TamanhoPagina = 1, NumeroPagina = 2 });
+        var vazia = await repo.ConsultarAsync(Referencia, new CriterioStockBaixo { NumeroPagina = 3, TamanhoPagina = 1 });
+        var pesquisa = await repo.ConsultarAsync(Referencia, new CriterioStockBaixo { Pesquisa = "FARINHA" });
 
         // Assert
         primeira.Total.Should().Be(2L);
@@ -101,7 +101,7 @@ public sealed class ConsultaStockBaixoRepositoryTests(PostgreSqlFixture fixture)
 
         // Act
         var pagina = await repo.ConsultarAsync(Referencia,
-            new FiltroStockBaixoDto { NumeroPagina = int.MaxValue, TamanhoPagina = 100 });
+            new CriterioStockBaixo { NumeroPagina = int.MaxValue, TamanhoPagina = 100 });
 
         // Assert
         pagina.NumeroPagina.Should().Be(int.MaxValue);
@@ -140,7 +140,7 @@ public sealed class ConsultaStockBaixoRepositoryTests(PostgreSqlFixture fixture)
         await using var transaction = await context.Database.BeginTransactionAsync();
         await context.Database.ExecuteSqlRawAsync(Dados);
         var repo = new ConsultaStockBaixoRepository(context);
-        var filtro = new FiltroStockBaixoDto { ArtigoId = 1 };
+        var filtro = new CriterioStockBaixo { ArtigoId = 1 };
         var antes = await repo.ConsultarAsync(Referencia, filtro);
         await context.Database.ExecuteSqlRawAsync("UPDATE public.stock_localizacao SET quantidade=1.001,versao=2 WHERE id=3");
 

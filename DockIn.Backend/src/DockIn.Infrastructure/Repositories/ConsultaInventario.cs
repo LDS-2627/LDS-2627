@@ -1,4 +1,4 @@
-using DockIn.Application.Dtos.Existencias;
+using DockIn.Application.DTOs.Existencias;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Models;
 using DockIn.Application.Models.Consultas;
@@ -17,7 +17,7 @@ public class ConsultaInventario : IConsultaInventario
         _context = context;
     }
 
-    public async Task<IdentificacaoConsultaDto?> ObterLocalizacaoAsync(long id)
+    public async Task<IdentificacaoConsultaDTO?> ObterLocalizacaoAsync(long id)
     {
         var localizacao = await _context.Localizacoes
             .AsNoTracking()
@@ -28,7 +28,7 @@ public class ConsultaInventario : IConsultaInventario
             return null;
         }
 
-        return new IdentificacaoConsultaDto(localizacao.Id,
+        return new IdentificacaoConsultaDTO(localizacao.Id,
             localizacao.ArmazemId,
             localizacao.Codigo,
             localizacao.Tipo,

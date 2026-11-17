@@ -3,9 +3,10 @@ using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Mappers;
+using DockIn.Application.Validacao;
 using DockIn.Domain.Enums;
 
-namespace DockIn.Application.Servicos;
+namespace DockIn.Application.Service;
 
 public class AuthService : IAuthService
 {
@@ -25,28 +26,39 @@ public class AuthService : IAuthService
 
     public async Task<SessaoRespostaDTO> LoginAsync(LoginDTO dto)
     {
-        if (dto == null || string.IsNullOrWhiteSpace(dto.Email) || string.IsNullOrEmpty(dto.PalavraPasse))
+        if (dto == null || string.IsNullOrWhiteSpace(dto.Email) || string.IsNullOrWhiteSpace(dto.PalavraPasse))
             throw new ArgumentException("Email e palavra-passe obrigatórios.");
+
+        if (!ValidacaoEmail.TemFormatoValido(dto.Email.Trim()))
+            throw new ArgumentException("Email inválido.");
+
         if (dto.Plataforma is not ("Web" or "Mobile"))
             throw new ArgumentException("Plataforma inválida.");
 
-        var user = await _repo.ObterUserEmail(dto.Email.Trim().ToLowerInvariant());
+        var user = await _repo.ObterPorEmailAsync(dto.Email.Trim().ToLowerInvariant());
+
         if (user == null || string.IsNullOrWhiteSpace(user.PasswordHash))
             throw new UnauthorizedAccessException("Credenciais inválidas.");
+
         var resultado = _palavrasPasse.VerificarHash(user, user.PasswordHash, dto.PalavraPasse);
+
         if (resultado is not (ResultadoVerificacaoPalavraPasse.Valida
             or ResultadoVerificacaoPalavraPasse.RequerAtualizacao))
             throw new UnauthorizedAccessException("Credenciais inválidas.");
+
         if (!user.Ativo) throw new AcessoNegadoException("Conta desativada.");
+
         if (!PlataformaPermitida(user.Perfil, dto.Plataforma))
             throw new AcessoNegadoException("Perfil sem acesso à plataforma indicada.");
+
         if (resultado == ResultadoVerificacaoPalavraPasse.RequerAtualizacao)
         {
             user.SetPasswordHash(_palavrasPasse.GerarHash(user, dto.PalavraPasse));
-            await _repo.GuardarAlteracoes();
+            await _repo.GuardarAsync();
         }
 
         var token = _tokens.Criar(user);
+
         _sessoes.Criar(token.Id, new SessaoAutenticada
         {
             UtilizadorId = user.Id,
@@ -60,7 +72,7 @@ public class AuthService : IAuthService
     {
         var sessao = _sessoes.Obter(tokenId);
         if (sessao == null || sessao.UtilizadorId != id) return null;
-        var user = await _repo.ObterUserId(id);
+        var user = await _repo.ObterPorIdAsync(id);
         if (user == null || user.Perfil.ToString() != sessao.Perfil ||
             !PlataformaPermitida(user.Perfil, sessao.Plataforma))
         {
@@ -84,7 +96,7 @@ public class AuthService : IAuthService
 
     public async Task<UtilizadorAutenticadoDTO> ObterAtualAsync(long id)
     {
-        var user = await _repo.ObterUserId(id)
+        var user = await _repo.ObterPorIdAsync(id)
                    ?? throw new UnauthorizedAccessException("Sessão inválida.");
         if (!user.Ativo) throw new AcessoNegadoException("Conta desativada.");
         return UtilizadorMapper.ParaUtilizadorAutenticadoDTO(user);
