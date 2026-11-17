@@ -11,7 +11,10 @@ interface ItemMenu {
 
 // Cada funcionalidade acrescenta aqui as suas entradas, só nos perfis autorizados.
 const MENU: Record<Perfil, ItemMenu[]> = {
-  Administrador: [{ rotulo: 'Início', rota: '/administrador' }],
+  Administrador: [
+    { rotulo: 'Início', rota: '/administrador' },
+    { rotulo: 'Catálogo de artigos', rota: '/administrador/artigos' },
+  ],
 
   GestorStock: [
     { rotulo: 'Início', rota: '/gestor' },
