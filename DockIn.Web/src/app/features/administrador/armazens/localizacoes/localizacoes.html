@@ -6,15 +6,46 @@
         Localizações do armazém {{ armazem().nome }}
       </h3>
       <button
+        id="criar-localizacao"
+        data-testid="localizacoes-criar"
+        type="button"
+        class="btn btn-outline-primary btn-sm ms-auto"
+        [disabled]="bloqueado()"
+        (click)="abrirCriacao()"
+      >
+        Criar localização
+      </button>
+      <button
         id="fechar-localizacoes"
         data-testid="localizacoes-fechar"
         type="button"
-        class="btn btn-outline-secondary btn-sm ms-auto"
+        class="btn btn-outline-secondary btn-sm ms-2"
         (click)="fechado.emit()"
       >
         Fechar
       </button>
     </div>
+
+    @if (!armazem().ativo) {
+      <p data-testid="localizacoes-armazem-inativo" class="alert alert-secondary" role="status">
+        O armazém está inativo: não é possível criar nem alterar localizações.
+      </p>
+    }
+
+    @if (sucesso(); as texto) {
+      <div data-testid="localizacoes-sucesso" class="alert alert-success" role="status">
+        {{ texto }}
+      </div>
+    }
+
+    @if (formulario(); as f) {
+      <app-formulario-localizacao
+        [armazem]="armazem()"
+        [localizacao]="f.localizacao"
+        (guardado)="aposGuardar($event)"
+        (cancelado)="fecharFormulario()"
+      />
+    }
 
     <app-mensagem-erro [erro]="erro()" />
 
@@ -36,6 +67,7 @@
               <th scope="col">Localização</th>
               <th scope="col">Tipo</th>
               <th scope="col">Estado</th>
+              <th scope="col">Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -56,6 +88,17 @@
                       >Inativa</span
                     >
                   }
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="btn btn-link p-0"
+                    data-testid="localizacao-editar"
+                    [disabled]="bloqueado()"
+                    (click)="abrirEdicao(l)"
+                  >
+                    Editar
+                  </button>
                 </td>
               </tr>
             }

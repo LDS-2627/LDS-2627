@@ -30,18 +30,38 @@ function pagina(
 describe('TC-UT-WEB-ARM — Localizacoes (lista dentro de W-ADM-03)', () => {
   let fixture: ComponentFixture<Localizacoes>;
   let ecra: HTMLElement;
-  let service: { listarLocalizacoes: ReturnType<typeof vi.fn> };
+  let service: {
+    listarLocalizacoes: ReturnType<typeof vi.fn>;
+    criarLocalizacao: ReturnType<typeof vi.fn>;
+    atualizarLocalizacao: ReturnType<typeof vi.fn>;
+  };
 
-  async function abrir(primeiraPagina = pagina([localizacao()])): Promise<void> {
+  async function abrir(
+    primeiraPagina = pagina([localizacao()]),
+    doArmazem: Armazem = armazem,
+  ): Promise<void> {
     service.listarLocalizacoes.mockResolvedValue(primeiraPagina);
     fixture = TestBed.createComponent(Localizacoes);
-    fixture.componentRef.setInput('armazem', armazem);
+    fixture.componentRef.setInput('armazem', doArmazem);
     ecra = fixture.nativeElement as HTMLElement;
     await fixture.whenStable();
   }
 
+  function botao(seletor: string): HTMLButtonElement {
+    return ecra.querySelector<HTMLButtonElement>(seletor)!;
+  }
+
+  async function clicar(seletor: string): Promise<void> {
+    botao(seletor).click();
+    await fixture.whenStable();
+  }
+
   beforeEach(async () => {
-    service = { listarLocalizacoes: vi.fn() };
+    service = {
+      listarLocalizacoes: vi.fn(),
+      criarLocalizacao: vi.fn(),
+      atualizarLocalizacao: vi.fn(),
+    };
 
     await TestBed.configureTestingModule({
       imports: [Localizacoes],
@@ -123,6 +143,88 @@ describe('TC-UT-WEB-ARM — Localizacoes (lista dentro de W-ADM-03)', () => {
     // Assert
     expect(ecra.textContent).toContain('Não tem permissão para esta operação.');
     expect(ecra.querySelector('[data-testid="localizacoes-tabela"]')).toBeNull();
+  });
+
+  it('abre o formulário de criação e bloqueia as outras ações', async () => {
+    // Arrange
+    await abrir();
+
+    // Act
+    await clicar('[data-testid="localizacoes-criar"]');
+
+    // Assert
+    expect(
+      ecra.querySelector('[data-testid="formulario-localizacao-titulo"]')?.textContent,
+    ).toContain('Criar localização');
+    expect(botao('[data-testid="localizacoes-criar"]').disabled).toBe(true);
+    expect(botao('[data-testid="localizacao-editar"]').disabled).toBe(true);
+  });
+
+  it('abre o formulário de edição com a localização da linha', async () => {
+    // Arrange
+    await abrir(pagina([localizacao({ localizacaoId: '2', codigo: 'COR-01' })]));
+
+    // Act
+    await clicar('[data-testid="localizacao-2"] [data-testid="localizacao-editar"]');
+
+    // Assert
+    expect(
+      ecra.querySelector('[data-testid="formulario-localizacao-titulo"]')?.textContent,
+    ).toContain('Editar localização');
+    expect(
+      ecra.querySelector<HTMLInputElement>('[data-testid="formulario-localizacao-codigo"]')!.value,
+    ).toBe('COR-01');
+  });
+
+  it('com o armazém inativo, avisa e não deixa criar nem editar', async () => {
+    // Act
+    await abrir(pagina([localizacao()]), { ...armazem, ativo: false });
+
+    // Assert
+    expect(ecra.querySelector('[data-testid="localizacoes-armazem-inativo"]')).not.toBeNull();
+    expect(botao('[data-testid="localizacoes-criar"]').disabled).toBe(true);
+    expect(botao('[data-testid="localizacao-editar"]').disabled).toBe(true);
+  });
+
+  it('depois de criar, fecha o formulário, confirma e volta a consultar', async () => {
+    // Arrange
+    service.criarLocalizacao.mockResolvedValue(localizacao({ codigo: 'SAI-01', tipo: 'Saída' }));
+    await abrir();
+    await clicar('[data-testid="localizacoes-criar"]');
+    const codigo = ecra.querySelector<HTMLInputElement>(
+      '[data-testid="formulario-localizacao-codigo"]',
+    )!;
+    codigo.value = 'SAI-01';
+    codigo.dispatchEvent(new Event('input'));
+    const tipo = ecra.querySelector<HTMLSelectElement>(
+      '[data-testid="formulario-localizacao-tipo"]',
+    )!;
+    tipo.value = 'Saída';
+    tipo.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    // Act
+    await clicar('[data-testid="formulario-localizacao-guardar"]');
+
+    // Assert
+    expect(ecra.querySelector('[data-testid="formulario-localizacao"]')).toBeNull();
+    expect(ecra.querySelector('[data-testid="localizacoes-sucesso"]')?.textContent).toContain(
+      'Localização SAI-01 criada.',
+    );
+    expect(service.listarLocalizacoes).toHaveBeenCalledTimes(2);
+  });
+
+  it('fecha o formulário ao cancelar, sem mensagem de sucesso', async () => {
+    // Arrange
+    await abrir();
+    await clicar('[data-testid="localizacoes-criar"]');
+
+    // Act
+    await clicar('[data-testid="formulario-localizacao-cancelar"]');
+
+    // Assert
+    expect(ecra.querySelector('[data-testid="formulario-localizacao"]')).toBeNull();
+    expect(ecra.querySelector('[data-testid="localizacoes-sucesso"]')).toBeNull();
   });
 
   it('avisa quem o abriu quando se carrega em Fechar', async () => {
