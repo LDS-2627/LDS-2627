@@ -4,7 +4,7 @@ import { ErroApi } from '../models/erro-api';
 import { ApiClient } from './api-client';
 import { UtilizadoresService } from './utilizadores';
 
-describe('I063 — UtilizadoresService', () => {
+describe('UtilizadoresService — F001', () => {
   let service: UtilizadoresService;
   let api: {
     get: ReturnType<typeof vi.fn>;
@@ -23,14 +23,23 @@ describe('I063 — UtilizadoresService', () => {
     service = TestBed.inject(UtilizadoresService);
   });
 
-  it('omite o filtro de estado em Todos e envia false para Inativos', async () => {
+  it('TC-UT-WEB-UTI-020 — omite o filtro de estado ao consultar todas as contas', async () => {
+    // Arrange — o cliente HTTP está preparado no beforeEach.
+    // Act
     await service.listar(1, 10, 'Ana');
+    // Assert
     expect(api.get).toHaveBeenLastCalledWith('utilizadores', {
       numeroPagina: 1,
       tamanhoPagina: 10,
       pesquisa: 'Ana',
     });
+  });
+
+  it('TC-UT-WEB-UTI-021 — envia false no filtro de contas inativas', async () => {
+    // Arrange — o cliente HTTP está preparado no beforeEach.
+    // Act
     await service.listar(2, 10, 'Ana', false);
+    // Assert
     expect(api.get).toHaveBeenLastCalledWith('utilizadores', {
       numeroPagina: 2,
       tamanhoPagina: 10,
@@ -39,32 +48,62 @@ describe('I063 — UtilizadoresService', () => {
     });
   });
 
-  it('preserva IDs de 64 bits e separa dados, perfil e estado nos contratos HTTP', async () => {
+  it('TC-UT-WEB-UTI-022 — preserva o ID de 64 bits na consulta da conta', async () => {
+    // Arrange — id contém o valor de 64 bits como string.
+    // Act
     await service.obter(id);
+    // Assert
     expect(api.get).toHaveBeenCalledWith(`utilizadores/${id}`);
+  });
+
+  it('TC-UT-WEB-UTI-023 — envia apenas nome e email na edição e preserva o ID de 64 bits', async () => {
+    // Arrange
     const dados = { nome: 'Ana', email: 'ana@example.test' };
+    // Act
     await service.editar(id, dados);
+    // Assert
     expect(api.put).toHaveBeenLastCalledWith(`utilizadores/${id}`, dados);
+  });
+
+  it('TC-UT-WEB-UTI-024 — envia um único perfil no endpoint específico e preserva o ID', async () => {
+    // Arrange — id contém o valor de 64 bits como string.
+    // Act
     await service.alterarPerfil(id, 'Operador');
+    // Assert
     expect(api.put).toHaveBeenLastCalledWith(`utilizadores/${id}/perfil`, { perfil: 'Operador' });
+  });
+
+  it('TC-UT-WEB-UTI-025 — envia o estado no endpoint específico e preserva o ID', async () => {
+    // Arrange — id contém o valor de 64 bits como string.
+    // Act
     await service.alterarEstado(id, false);
+    // Assert
     expect(api.put).toHaveBeenLastCalledWith(`utilizadores/${id}/estado`, { ativo: false });
   });
 
-  it('envia a palavra-passe apenas no pedido de criação', async () => {
+  it('TC-UT-WEB-UTI-026 — envia a palavra-passe no pedido de criação', async () => {
+    // Arrange
     const dados = {
       nome: 'Ana',
       email: 'ana@example.test',
       perfil: 'Operador' as const,
       palavraPasse: 'teste-local',
     };
+    // Act
     await service.criar(dados);
+    // Assert
     expect(api.post).toHaveBeenCalledWith('utilizadores', dados);
   });
 
-  it('preserva a mensagem de email repetido da API', async () => {
+  it('TC-UT-WEB-UTI-027 — preserva a mensagem de email repetido da API', async () => {
+    // Arrange
     const erro = new ErroApi(409, 'CONFLITO', 'Já existe um utilizador com este email.');
     api.put.mockReturnValue(throwError(() => erro));
-    await expect(service.editar(id, { nome: 'Ana', email: 'ana@example.test' })).rejects.toBe(erro);
+    // Act — capturar a rejeição permite verificá-la na fase Assert.
+    const resultado = await service
+      .editar(id, { nome: 'Ana', email: 'ana@example.test' })
+      .catch((falha: unknown) => falha);
+    // Assert
+    expect(resultado).toBe(erro);
   });
 });
