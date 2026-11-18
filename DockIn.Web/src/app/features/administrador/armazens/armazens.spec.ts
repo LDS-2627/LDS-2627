@@ -15,7 +15,7 @@ function pagina(itens: Armazem[], total = String(itens.length), numeroPagina = 1
   return { itens, numeroPagina, tamanhoPagina: 10, total };
 }
 
-describe('TC-UT-WEB-ARM — Armazens (lista W-ADM-03)', () => {
+describe('TC-UT-WEB-ARM-002 — Armazens (lista W-ADM-03)', () => {
   let fixture: ComponentFixture<Armazens>;
   let ecra: HTMLElement;
   let service: {
@@ -382,6 +382,53 @@ describe('TC-UT-WEB-ARM — Armazens (lista W-ADM-03)', () => {
     expect(ecra.querySelector('[data-testid="armazens-sucesso"]')?.textContent).toContain(
       'Armazém A-01 reativado.',
     );
+  });
+
+  it('inativar o único armazém da última página com o filtro Ativos volta à última página que existe', async () => {
+    // Arrange — página 3 de 3, com 21 armazéns ativos
+    service.alterarEstadoArmazem.mockResolvedValue(armazem({ id: '21', ativo: false }));
+    await abrir(pagina([armazem({ id: '21' })], '21', 3));
+    await escolherEstado('ativos');
+    await clicar('[data-testid="armazens-consultar"]');
+    const dez = Array.from({ length: 10 }, (_, i) => armazem({ id: String(11 + i) }));
+    service.listarArmazens
+      .mockResolvedValueOnce(pagina([], '20', 3))
+      .mockResolvedValueOnce(pagina(dez, '20', 2));
+    await clicar('[data-testid="armazem-alterar-estado"]');
+
+    // Act
+    await clicar('[data-testid="armazens-confirmar"]');
+
+    // Assert
+    expect(service.listarArmazens).toHaveBeenNthCalledWith(
+      3,
+      expect.objectContaining({ numeroPagina: 3, ativo: true }),
+    );
+    expect(service.listarArmazens).toHaveBeenLastCalledWith(
+      expect.objectContaining({ numeroPagina: 2, ativo: true }),
+    );
+    expect(ecra.querySelector('[data-testid="armazens-sem-resultados"]')).toBeNull();
+    expect(ecra.querySelector('[data-testid="armazens-estado-pagina"]')?.textContent).toContain(
+      'Página 2 de 2 (20 registos)',
+    );
+    expect(
+      ecra.querySelector<HTMLButtonElement>('[data-testid="armazens-pagina-anterior"]')!.disabled,
+    ).toBe(false);
+  });
+
+  it('sem armazéns depois de inativar, mostra a mensagem de lista vazia', async () => {
+    // Arrange — o único armazém ativo, na página 1
+    service.alterarEstadoArmazem.mockResolvedValue(armazem({ ativo: false }));
+    await abrir();
+    service.listarArmazens.mockResolvedValue(pagina([], '0'));
+    await clicar('[data-testid="armazem-alterar-estado"]');
+
+    // Act
+    await clicar('[data-testid="armazens-confirmar"]');
+
+    // Assert
+    expect(service.listarArmazens).toHaveBeenCalledTimes(2);
+    expect(ecra.querySelector('[data-testid="armazens-sem-resultados"]')).not.toBeNull();
   });
 
   it('desativa a confirmação enquanto espera pela API', async () => {
