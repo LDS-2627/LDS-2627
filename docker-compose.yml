@@ -23,9 +23,6 @@ services:
       retries: 12
       start_period: 15s
 
-  # Testes instrumentados do frontend mobile (perfil testes-mobile): PostgreSQL descartável com
-  # as migrações oficiais e os dados de teste, e a API de teste em http://localhost:5000.
-  # Não toca na base de desenvolvimento. Os testes correm a partir do Android Studio.
   #
   #   Levantar:  docker compose up -d --wait --force-recreate --always-recreate-deps api-testes
   #   Parar:     docker compose stop api-testes dados-testes db-testes
@@ -36,7 +33,8 @@ services:
     environment:
       POSTGRES_DB: dockin_mobile_test
       POSTGRES_USER: mobile
-      POSTGRES_PASSWORD: mobile-local
+      # Sem palavra-passe: o serviço não publica portas, só dados-testes e api-testes lhe chegam.
+      POSTGRES_HOST_AUTH_METHOD: trust
       TZ: UTC
     command: [ "postgres", "-c", "timezone=UTC" ]
     tmpfs: /var/lib/postgresql
@@ -56,7 +54,7 @@ services:
     depends_on:
       db-testes: { condition: service_healthy }
     environment:
-      MOBILE_TEST_DB: Host=db-testes;Database=dockin_mobile_test;Username=mobile;Password=mobile-local
+      MOBILE_TEST_DB: Host=db-testes;Database=dockin_mobile_test;Username=mobile
     command: >
       dotnet run --project DockIn.Mobile/tests/AmbienteInstrumentado --artifacts-path /tmp/dados
 
@@ -70,15 +68,16 @@ services:
     depends_on:
       dados-testes: { condition: service_completed_successfully }
     environment:
-      ConnectionStrings__DockIn: Host=db-testes;Database=dockin_mobile_test;Username=mobile;Password=mobile-local
-      Jwt__Key: chave-local-dos-testes-instrumentados-mobile
+      ConnectionStrings__DockIn: Host=db-testes;Database=dockin_mobile_test;Username=mobile
       Jwt__Issuer: DockInMobileTestes
       Jwt__Audience: DockInMobileTestes
       BootstrapAdmin__Enabled: "false"
       ASPNETCORE_ENVIRONMENT: Testing
       DOTNET_hostBuilder__reloadConfigOnChange: "false"
+    # A chave JWT só é usada por esta API (assina e valida os próprios tokens): é gerada em cada
+    # arranque e fica só em memória. O $$ impede o compose de interpretar a substituição.
     command: >
-      dotnet run --project DockIn.Backend/src/DockIn.Api --artifacts-path /tmp/api --no-launch-profile --urls http://0.0.0.0:5000
+      bash -c 'export Jwt__Key="$$(head -c 32 /dev/urandom | base64)"; exec dotnet run --project DockIn.Backend/src/DockIn.Api --artifacts-path /tmp/api --no-launch-profile --urls http://0.0.0.0:5000'
     ports:
       - "127.0.0.1:5000:5000"
     healthcheck:
