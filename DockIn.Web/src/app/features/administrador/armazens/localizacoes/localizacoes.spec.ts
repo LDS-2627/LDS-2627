@@ -27,7 +27,7 @@ function pagina(
   return { itens, numeroPagina, tamanhoPagina: 10, total };
 }
 
-describe('TC-UT-WEB-ARM — Localizacoes (lista dentro de W-ADM-03)', () => {
+describe('TC-UT-WEB-ARM-007 — Localizacoes (lista dentro de W-ADM-03)', () => {
   let fixture: ComponentFixture<Localizacoes>;
   let ecra: HTMLElement;
   let service: {

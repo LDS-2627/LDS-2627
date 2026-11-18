@@ -29,7 +29,7 @@ const localizacoes = [
   localizacao('12', 'SAI-01'),
 ];
 
-describe('TC-UT-WEB-ARM — Ligacoes (W-ADM-05)', () => {
+describe('TC-UT-WEB-ARM-009 — Ligacoes (W-ADM-05)', () => {
   let fixture: ComponentFixture<Ligacoes>;
   let ecra: HTMLElement;
   let ligacoesService: {

@@ -5,7 +5,7 @@ import { Ligacao, parCanonico } from '../models/ligacao';
 import { ApiClient } from './api-client';
 import { LigacaoService } from './ligacao';
 
-describe('TC-UT-WEB-ARM — parCanonico', () => {
+describe('TC-UT-WEB-ARM-005 — parCanonico', () => {
   it('mantém o par que já está por ordem', () => {
     expect(parCanonico('3', '10')).toEqual(['3', '10']);
   });
@@ -23,7 +23,7 @@ describe('TC-UT-WEB-ARM — parCanonico', () => {
   });
 });
 
-describe('TC-UT-WEB-ARM — LigacaoService', () => {
+describe('TC-UT-WEB-ARM-006 — LigacaoService', () => {
   const ligacao: Ligacao = { armazemId: '1', localizacaoAId: '3', localizacaoBId: '10' };
   let api: {
     get: ReturnType<typeof vi.fn>;

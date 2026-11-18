@@ -5,7 +5,7 @@ import { Localizacao } from '../models/localizacao';
 import { ApiClient } from './api-client';
 import { LocalizacaoService } from './localizacao';
 
-describe('TC-UT-WEB-ARM — LocalizacaoService', () => {
+describe('TC-UT-WEB-ARM-004 — LocalizacaoService', () => {
   const localizacao: Localizacao = {
     localizacaoId: '9007199254740993',
     armazemId: '9007199254740995',

@@ -18,7 +18,7 @@ function localizacao(dados: Partial<Localizacao> = {}): Localizacao {
   };
 }
 
-describe('TC-UT-WEB-ARM — FormularioLocalizacao (W-ADM-04)', () => {
+describe('TC-UT-WEB-ARM-008 — FormularioLocalizacao (W-ADM-04)', () => {
   let fixture: ComponentFixture<FormularioLocalizacao>;
   let ecra: HTMLElement;
   let service: {
