@@ -37,7 +37,14 @@ export class FormularioLocalizacao implements OnInit {
   readonly guardado = output<Localizacao>();
   readonly cancelado = output<void>();
 
-  protected readonly tipos = TIPOS_LOCALIZACAO;
+  // Ao editar uma localização com outro tipo (ex.: "Prateleira"), esse tipo também aparece,
+  // para a caixa não ficar vazia e o tipo atual poder ser mantido.
+  protected readonly tipos = computed(() => {
+    const atual = this.localizacao()?.tipo;
+    return atual && !TIPOS_LOCALIZACAO.includes(atual)
+      ? [...TIPOS_LOCALIZACAO, atual]
+      : TIPOS_LOCALIZACAO;
+  });
   protected codigo = '';
   protected tipo = '';
 

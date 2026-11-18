@@ -97,6 +97,36 @@ describe('TC-UT-WEB-ARM-008 — FormularioLocalizacao (W-ADM-04)', () => {
     expect(campo<HTMLSelectElement>('formulario-localizacao-tipo').value).toBe('Armazenamento');
   });
 
+  it('ao editar uma localização com um tipo fora da lista, mostra esse tipo selecionado', async () => {
+    // Act
+    await abrir(localizacao({ codigo: 'E2E-A1', tipo: 'Prateleira' }));
+
+    // Assert
+    const caixa = campo<HTMLSelectElement>('formulario-localizacao-tipo');
+    const tipos = Array.from(caixa.options)
+      .map((o) => o.value)
+      .filter((v) => v !== '');
+    expect(tipos).toEqual(['Entrada', 'Armazenamento', 'Preparação', 'Saída', 'Prateleira']);
+    expect(caixa.value).toBe('Prateleira');
+  });
+
+  it('ao editar uma localização com um tipo fora da lista, guarda o tipo atual', async () => {
+    // Arrange
+    const atual = localizacao({ codigo: 'E2E-A1', tipo: 'Prateleira' });
+    service.atualizarLocalizacao.mockResolvedValue({ ...atual, codigo: 'E2E-A2' });
+    await abrir(atual);
+    await escrever('E2E-A2');
+
+    // Act
+    await guardar();
+
+    // Assert
+    expect(service.atualizarLocalizacao).toHaveBeenCalledWith('9007199254740993', {
+      codigo: 'E2E-A2',
+      tipo: 'Prateleira',
+    });
+  });
+
   it.each([
     ['', 'Entrada'],
     ['   ', 'Entrada'],

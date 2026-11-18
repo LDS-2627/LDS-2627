@@ -31,7 +31,7 @@
         [(ngModel)]="tipo"
       >
         <option value="" disabled>Tipo</option>
-        @for (t of tipos; track t) {
+        @for (t of tipos(); track t) {
           <option [value]="t">{{ t }}</option>
         }
       </select>
