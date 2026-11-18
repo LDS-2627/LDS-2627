@@ -5,7 +5,7 @@ import { Armazem } from '../models/armazem';
 import { ApiClient } from './api-client';
 import { ArmazemService } from './armazem';
 
-describe('TC-UT-WEB-ARM — ArmazemService', () => {
+describe('TC-UT-WEB-ARM-001 — ArmazemService', () => {
   const armazem: Armazem = { id: '9007199254740993', nome: 'A-01', descricao: null, ativo: true };
   let api: {
     get: ReturnType<typeof vi.fn>;

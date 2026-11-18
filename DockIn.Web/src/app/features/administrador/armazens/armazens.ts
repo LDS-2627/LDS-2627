@@ -51,7 +51,7 @@ export class Armazens {
     let qtdPaginas = 0;
 
     if (pagina != null) {
-      qtdPaginas = Math.max(1, Math.ceil(Number(pagina.total) / pagina.tamanhoPagina));
+      qtdPaginas = ultimaPagina(pagina);
     }
 
     return qtdPaginas;
@@ -138,17 +138,33 @@ export class Armazens {
     this.aCarregar.set(true);
 
     try {
-      this.resultado.set(
-        await this.service.listarArmazens({
-          ...this.filtro,
-          numeroPagina,
-          tamanhoPagina: TAMANHO_PAGINA,
-        }),
-      );
+      let pagina = await this.listar(numeroPagina);
+
+      // Depois de inativar ou editar, o armazém pode deixar de corresponder ao filtro e a
+      // página pedida deixar de existir. Nesse caso mostra-se a última página que existe.
+      const ultima = ultimaPagina(pagina);
+      if (pagina.itens.length === 0 && numeroPagina > ultima) {
+        pagina = await this.listar(ultima);
+      }
+
+      this.resultado.set(pagina);
     } catch (erro) {
       this.erro.set(paraErroApi(erro));
     } finally {
       this.aCarregar.set(false);
     }
   }
+
+  private listar(numeroPagina: number): Promise<Pagina<Armazem>> {
+    return this.service.listarArmazens({
+      ...this.filtro,
+      numeroPagina,
+      tamanhoPagina: TAMANHO_PAGINA,
+    });
+  }
+}
+
+// Número da última página com o total indicado pela API; pelo menos 1, mesmo sem registos.
+function ultimaPagina(pagina: Pagina<Armazem>): number {
+  return Math.max(1, Math.ceil(Number(pagina.total) / pagina.tamanhoPagina));
 }

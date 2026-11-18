@@ -8,7 +8,7 @@ function armazem(dados: Partial<Armazem> = {}): Armazem {
   return { id: '9007199254740993', nome: 'A-01', descricao: 'Receção', ativo: true, ...dados };
 }
 
-describe('TC-UT-WEB-ARM — FormularioArmazem (criar / editar)', () => {
+describe('TC-UT-WEB-ARM-003 — FormularioArmazem (criar / editar)', () => {
   let fixture: ComponentFixture<FormularioArmazem>;
   let ecra: HTMLElement;
   let service: {
