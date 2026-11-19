@@ -1,5 +1,5 @@
-using DockIn.Application.Dtos;
-using DockIn.Application.Dtos.Licitacoes;
+using DockIn.Application.DTOs;
+using DockIn.Application.DTOs.Licitacoes;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
@@ -31,7 +31,7 @@ public sealed class LicitacaoService : ILicitacaoService
         _relogio = relogio ?? TimeProvider.System;
     }
 
-    public async Task<Pagina<LicitacaoPublica>> HistoricoConsultas(FiltrarHistoricoConsultas filtro)
+    public async Task<Pagina<LicitacaoPublica>> ConsultarHistoricoAsync(FiltrarHistoricoConsultas filtro)
     {
         _autorizacao.ExigirGestaoLicitacoes();
 
@@ -60,7 +60,7 @@ public sealed class LicitacaoService : ILicitacaoService
                ?? throw new KeyNotFoundException("A licitação aberta indicada não existe.");
     }
 
-    public async Task<LicitacaoDto> CriarAsync(CriarLicitacaoDto pedido)
+    public async Task<LicitacaoDTO> CriarAsync(CriarLicitacaoDTO pedido)
     {
         long criadaPorId = _autorizacao.ExigirGestaoLicitacoes();
 
@@ -104,10 +104,10 @@ public sealed class LicitacaoService : ILicitacaoService
         await transacao.GuardarAsync(licitacao);
         await transacao.ConfirmarAsync();
 
-        return licitacao.ParaDto(artigo);
+        return licitacao.ParaDTO(artigo);
     }
 
-    public async Task<LicitacaoDto> ObterAsync(long licitacaoId)
+    public async Task<LicitacaoDTO> ObterAsync(long licitacaoId)
     {
         _autorizacao.ExigirGestaoLicitacoes();
 
@@ -120,12 +120,12 @@ public sealed class LicitacaoService : ILicitacaoService
         await using var transacao = await _repository.IniciarAsync();
         var artigo = await ObterArtigoDaLicitacaoAsync(transacao, licitacao);
 
-        return licitacao.ParaDto(artigo);
+        return licitacao.ParaDTO(artigo);
     }
 
-    public async Task<LicitacaoDto> EncerrarAsync(
+    public async Task<LicitacaoDTO> EncerrarAsync(
         long licitacaoId,
-        EncerrarLicitacaoDto pedido)
+        EncerrarLicitacaoDTO pedido)
     {
         long gestorId = _autorizacao.ExigirGestaoLicitacoes();
 
@@ -190,7 +190,7 @@ public sealed class LicitacaoService : ILicitacaoService
         await transacao.GuardarAsync(licitacao);
         await transacao.ConfirmarAsync();
 
-        return licitacao.ParaDto(artigo);
+        return licitacao.ParaDTO(artigo);
     }
 
     private static async Task<Artigo> ObterArtigoDaLicitacaoAsync(ITransacaoLicitacao transacao, Licitacao licitacao)

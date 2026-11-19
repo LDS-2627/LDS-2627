@@ -18,11 +18,22 @@ export const routes: Routes = [
         path: 'administrador',
         canActivate: [perfilGuard],
         data: { perfis: ['Administrador'] },
-        title: 'DockIn — Administrador',
-        loadComponent: () =>
-          import('./features/administrador/inicio-administrador/inicio-administrador').then(
-            (m) => m.InicioAdministrador,
-          ),
+        children: [
+          {
+            path: '',
+            title: 'DockIn — Administrador',
+            loadComponent: () =>
+              import('./features/administrador/inicio-administrador/inicio-administrador').then(
+                (m) => m.InicioAdministrador,
+              ),
+          },
+          {
+            path: 'artigos',
+            title: 'Catálogo de artigos',
+            loadComponent: () =>
+              import('./features/administrador/catalogo/catalogo').then((m) => m.Catalogo),
+          },
+        ],
       },
       {
         path: 'gestor',

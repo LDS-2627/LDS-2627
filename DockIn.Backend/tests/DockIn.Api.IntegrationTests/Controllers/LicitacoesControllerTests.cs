@@ -5,7 +5,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using DockIn.Application.Dtos.Licitacoes;
+using DockIn.Application.DTOs.Licitacoes;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Domain.Enums;
@@ -52,7 +52,7 @@ public sealed class LicitacoesControllerTests : IDisposable
     [Fact]
     public async Task Criar_ComGestorWeb_Devolve201ComLicitacaoCriada()
     {
-        var esperado = new LicitacaoDto(
+        var esperado = new LicitacaoDTO(
             42,
             5,
             "Farinha",
@@ -65,7 +65,7 @@ public sealed class LicitacoesControllerTests : IDisposable
 
         _service
             .Setup(service => service.CriarAsync(
-                It.IsAny<CriarLicitacaoDto>()))
+                It.IsAny<CriarLicitacaoDTO>()))
             .ReturnsAsync(esperado);
 
         using var client = await CriarClienteAsync(
@@ -79,13 +79,13 @@ public sealed class LicitacoesControllerTests : IDisposable
         response.StatusCode.Should().Be(HttpStatusCode.Created);
 
         var resultado = (await response.Content
-            .ReadFromJsonAsync<LicitacaoDto>(Json))!;
+            .ReadFromJsonAsync<LicitacaoDTO>(Json))!;
 
         resultado.Should().NotBeNull();
         resultado.Should().Be(esperado);
 
         _service.Verify(service => service.CriarAsync(
-            It.Is<CriarLicitacaoDto>(pedido =>
+            It.Is<CriarLicitacaoDTO>(pedido =>
                 pedido.ArtigoId == 5 &&
                 pedido.QuantidadePretendida == 12.500m &&
                 pedido.PrazoSubmissao == DateTimeOffset.Parse("2027-01-01T12:00:00Z", CultureInfo.InvariantCulture))),
@@ -176,7 +176,7 @@ public sealed class LicitacoesControllerTests : IDisposable
 
         _service
             .Setup(service => service.CriarAsync(
-                It.IsAny<CriarLicitacaoDto>()))
+                It.IsAny<CriarLicitacaoDTO>()))
             .ThrowsAsync(erro);
 
         using var client = await CriarClienteAsync(
@@ -232,7 +232,7 @@ public sealed class LicitacoesControllerTests : IDisposable
         _service
             .Setup(service => service.EncerrarAsync(
                 42L,
-                It.IsAny<EncerrarLicitacaoDto>()))
+                It.IsAny<EncerrarLicitacaoDTO>()))
             .ReturnsAsync(esperado);
 
         using var client = await CriarClienteAsync(
@@ -242,20 +242,20 @@ public sealed class LicitacoesControllerTests : IDisposable
         // Act
         using var response = await client.PostAsJsonAsync(
             "/licitacoes/42/encerramento",
-            new EncerrarLicitacaoDto("Adjudicado com sucesso.", 101L));
+            new EncerrarLicitacaoDTO("Adjudicado com sucesso.", 101L));
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var resultado = (await response.Content
-            .ReadFromJsonAsync<LicitacaoDto>(Json))!;
+            .ReadFromJsonAsync<LicitacaoDTO>(Json))!;
 
         resultado.Should().NotBeNull();
         resultado.Should().Be(esperado);
 
         _service.Verify(service => service.EncerrarAsync(
             42L,
-            It.Is<EncerrarLicitacaoDto>(pedido =>
+            It.Is<EncerrarLicitacaoDTO>(pedido =>
                 pedido.Justificacao == "Adjudicado com sucesso." &&
                 pedido.PropostaSelecionadaId == 101L)),
             Times.Once);
@@ -271,7 +271,7 @@ public sealed class LicitacoesControllerTests : IDisposable
         // Act
         using var response = await client.PostAsJsonAsync(
             "/licitacoes/42/encerramento",
-            new EncerrarLicitacaoDto("Justificacao"));
+            new EncerrarLicitacaoDTO("Justificacao"));
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -297,7 +297,7 @@ public sealed class LicitacoesControllerTests : IDisposable
         // Act
         using var response = await client.PostAsJsonAsync(
             "/licitacoes/42/encerramento",
-            new EncerrarLicitacaoDto("Justificacao"));
+            new EncerrarLicitacaoDTO("Justificacao"));
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
@@ -320,7 +320,7 @@ public sealed class LicitacoesControllerTests : IDisposable
         // Act
         using var response = await client.PostAsJsonAsync(
             "/licitacoes/42/encerramento",
-            new EncerrarLicitacaoDto("Justificacao"));
+            new EncerrarLicitacaoDTO("Justificacao"));
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -340,7 +340,7 @@ public sealed class LicitacoesControllerTests : IDisposable
         // Act
         using var response = await client.PostAsJsonAsync(
             "/licitacoes/abc/encerramento",
-            new EncerrarLicitacaoDto("Justificacao"));
+            new EncerrarLicitacaoDTO("Justificacao"));
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -354,7 +354,7 @@ public sealed class LicitacoesControllerTests : IDisposable
     {
         // Arrange
         _service
-            .Setup(s => s.EncerrarAsync(42L, It.IsAny<EncerrarLicitacaoDto>()))
+            .Setup(s => s.EncerrarAsync(42L, It.IsAny<EncerrarLicitacaoDTO>()))
             .ThrowsAsync(new ConflitoException("A licitação está encerrada.", "LICITACAO_ENCERRADA"));
 
         using var client = await CriarClienteAsync(
@@ -364,7 +364,7 @@ public sealed class LicitacoesControllerTests : IDisposable
         // Act
         using var response = await client.PostAsJsonAsync(
             "/licitacoes/42/encerramento",
-            new EncerrarLicitacaoDto("Justificacao"));
+            new EncerrarLicitacaoDTO("Justificacao"));
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
@@ -378,7 +378,7 @@ public sealed class LicitacoesControllerTests : IDisposable
     {
         // Arrange
         _service
-            .Setup(s => s.EncerrarAsync(999L, It.IsAny<EncerrarLicitacaoDto>()))
+            .Setup(s => s.EncerrarAsync(999L, It.IsAny<EncerrarLicitacaoDTO>()))
             .ThrowsAsync(new NotFoundException("A licitação indicada não existe."));
 
         using var client = await CriarClienteAsync(
@@ -388,7 +388,7 @@ public sealed class LicitacoesControllerTests : IDisposable
         // Act
         using var response = await client.PostAsJsonAsync(
             "/licitacoes/999/encerramento",
-            new EncerrarLicitacaoDto("Justificacao"));
+            new EncerrarLicitacaoDTO("Justificacao"));
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -402,7 +402,7 @@ public sealed class LicitacoesControllerTests : IDisposable
     {
         // Arrange
         _service
-            .Setup(s => s.EncerrarAsync(42L, It.IsAny<EncerrarLicitacaoDto>()))
+            .Setup(s => s.EncerrarAsync(42L, It.IsAny<EncerrarLicitacaoDTO>()))
             .ThrowsAsync(new PedidoInvalidoException("A justificação de encerramento é obrigatória."));
 
         using var client = await CriarClienteAsync(
@@ -412,7 +412,7 @@ public sealed class LicitacoesControllerTests : IDisposable
         // Act
         using var response = await client.PostAsJsonAsync(
             "/licitacoes/42/encerramento",
-            new EncerrarLicitacaoDto(""));
+            new EncerrarLicitacaoDTO(""));
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
@@ -437,10 +437,10 @@ public sealed class LicitacoesControllerTests : IDisposable
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await response.Content.ReadFromJsonAsync<LicitacaoDto>(Json)).Should().Be(esperado);
+        (await response.Content.ReadFromJsonAsync<LicitacaoDTO>(Json)).Should().Be(esperado);
     }
 
-    private static LicitacaoDto LicitacaoEncerrada() => new(
+    private static LicitacaoDTO LicitacaoEncerrada() => new(
         42,
         5,
         "Farinha",
@@ -498,7 +498,7 @@ public sealed class LicitacoesControllerTests : IDisposable
     private void VerificarServicoNaoChamado()
     {
         _service.Verify(service => service.CriarAsync(
-            It.IsAny<CriarLicitacaoDto>()),
+            It.IsAny<CriarLicitacaoDTO>()),
             Times.Never);
     }
 

@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
 
-namespace DockIn.Api.IntegrationTests;
+namespace DockIn.Api.IntegrationTests.Controllers;
 
 [Trait("Categoria", "Integracao")]
 public class AuthControllerTests

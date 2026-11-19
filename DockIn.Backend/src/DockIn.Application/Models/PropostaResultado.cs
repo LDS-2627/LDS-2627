@@ -8,5 +8,3 @@ public sealed record PropostaResultado(
     int PrazoEntregaDias,
     DateTimeOffset DataSubmissao,
     bool Selecionada);
-
-public sealed record SubmeterPropostaPedido(long LicitacaoId, decimal ValorTotal, int PrazoEntregaDias);

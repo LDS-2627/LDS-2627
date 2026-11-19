@@ -1,3 +1,4 @@
+using DockIn.Api.Contratos.Movimentos;
 using DockIn.Application.DTOs;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Stocks;
@@ -12,34 +13,34 @@ namespace DockIn.Api.Controllers;
 public sealed class MovimentosController : ControllerBase
 {
     private readonly IEntradaStockService _entradaService;
-    private readonly ISaidaStock _saidaStock;
+    private readonly ISaidaStock _saidaService;
 
-    public MovimentosController(IEntradaStockService entradaService, ISaidaStock saidaStock)
+    public MovimentosController(IEntradaStockService entradaService, ISaidaStock saidaService)
     {
         _entradaService = entradaService;
-        _saidaStock = saidaStock;
+        _saidaService = saidaService;
     }
 
     [HttpPost("entradas")]
-    [ProducesResponseType(typeof(MovimentoStockDto), StatusCodes.Status201Created)]
-    public async Task<ActionResult<MovimentoStockDto>> RegistarEntrada([FromBody] RegistarEntradaStockDto pedido)
+    [ProducesResponseType(typeof(MovimentoStockDTO), StatusCodes.Status201Created)]
+    public async Task<ActionResult<MovimentoStockDTO>> RegistarEntrada([FromBody] RegistarEntradaStockRequest pedido)
     {
-        var movimento = await _entradaService.RegistarAsync(pedido);
+        var movimento = await _entradaService.RegistarAsync(pedido.ParaEntrada());
         return CreatedAtAction(nameof(Obter), new { id = movimento.OperacaoStockId }, movimento);
     }
 
     [HttpGet("{id:long}")]
-    [ProducesResponseType(typeof(MovimentoStockDto), StatusCodes.Status200OK)]
-    public async Task<ActionResult<MovimentoStockDto>> Obter([FromRoute] long id)
+    [ProducesResponseType(typeof(MovimentoStockDTO), StatusCodes.Status200OK)]
+    public async Task<ActionResult<MovimentoStockDTO>> Obter([FromRoute] long id)
     {
         return Ok(await _entradaService.ObterAsync(id));
     }
 
     [HttpPost("saidas")]
-    [ProducesResponseType(typeof(MovimentoStockDto), StatusCodes.Status201Created)]
-    public async Task<ActionResult<MovimentoStockDto>> RegistarSaida([FromBody] RegistarSaidaDto pedido)
+    [ProducesResponseType(typeof(MovimentoStockDTO), StatusCodes.Status201Created)]
+    public async Task<ActionResult<MovimentoStockDTO>> RegistarSaida([FromBody] RegistarSaidaRequest pedido)
     {
-        var movimento = await _saidaStock.RegistarSaidaAsync(pedido);
+        var movimento = await _saidaService.RegistarSaidaAsync(pedido.ParaEntrada());
         return CreatedAtAction(nameof(Obter), new { id = movimento.OperacaoStockId }, movimento);
     }
 }

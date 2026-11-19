@@ -12,7 +12,7 @@ public sealed class AjusteInventarioService(
     IAutorizacao autorizacao,
     TimeProvider relogio) : IAjusteInventarioService
 {
-    public async Task<MovimentoStockDto> RegistarAsync(RegistarAjusteDto pedido)
+    public async Task<MovimentoStockDTO> RegistarAsync(RegistarAjusteDTO pedido)
     {
         var responsavel = autorizacao.ExigirOperadorMobile();
         ArgumentNullException.ThrowIfNull(pedido);
@@ -52,7 +52,7 @@ public sealed class AjusteInventarioService(
 
         repository.AdicionarMovimento(movimento);
         await repository.GuardarAsync();
-        return movimento.ToDto();
+        return movimento.ParaDTO();
     }
 
 }
