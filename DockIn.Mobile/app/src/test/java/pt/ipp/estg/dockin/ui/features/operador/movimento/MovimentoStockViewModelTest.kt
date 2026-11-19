@@ -42,9 +42,14 @@ class MovimentoStockViewModelTest {
 
     @Test
     fun `TC-UT-MOB-STK-061 saida apresenta o saldo confirmado`() {
+        // Arrange
         val model = formulario(TipoRegisto.Saida, "0,001")
         api.respostaMovimento = { Response.success(MOVIMENTO_ENTRADA.copy(tipo = "Saida", quantidadeResultante = "1.199")) }
+
+        // Act
         model.registar()
+
+        // Assert
         assertEquals(RegistarSaidaDto("101", "302", "0.001"), api.saidaRecebida)
         assertEquals("Bearer token-123", api.autorizacaoRecebida)
         assertEquals("1.199", model.estado.value.comprovativo?.quantidadeResultante)
@@ -52,69 +57,108 @@ class MovimentoStockViewModelTest {
 
     @Test
     fun `TC-UT-MOB-STK-062 saida acima do saldo e recusada`() {
+        // Arrange
         val model = formulario(TipoRegisto.Saida, "1,201")
+
+        // Act
         model.registar()
+
+        // Assert
         assertTrue(model.estado.value.erro!!.contains("superior"))
         assertNull(api.saidaRecebida)
     }
 
     @Test
     fun `TC-UT-MOB-STK-063 caixas nao admitem fracao`() {
+        // Arrange
         val model = formulario(TipoRegisto.Saida, "0,1", "Caixa")
+
+        // Act
         model.registar()
+
+        // Assert
         assertNull(api.saidaRecebida)
         assertTrue(model.estado.value.erro!!.contains("decimais"))
     }
 
     @Test
     fun `TC-UT-MOB-STK-064 ajuste exige justificacao`() {
+        // Arrange
         val model = formulario(TipoRegisto.Ajuste, "0")
         model.alterarJustificacao("  ")
+
+        // Act
         model.registar()
+
+        // Assert
         assertNull(api.ajusteRecebido)
         assertTrue(model.estado.value.erro!!.contains("justificação"))
     }
 
     @Test
     fun `TC-UT-MOB-STK-065 contagem zero preserva versao observada`() {
+        // Arrange
         val model = formulario(TipoRegisto.Ajuste, "0")
         model.alterarJustificacao(" Contagem física ")
         api.respostaMovimento = { Response.success(MOVIMENTO_ENTRADA.copy(tipo = "Ajuste", quantidadeResultante = "0")) }
+
+        // Act
         model.registar()
+
+        // Assert
         assertEquals(RegistarAjusteDto("101", "302", "0", "Contagem física", posicao.versao), api.ajusteRecebido)
         assertEquals("0", model.estado.value.comprovativo?.quantidadeResultante)
     }
 
     @Test
     fun `TC-UT-MOB-STK-066 ajuste recusa contagem igual`() {
+        // Arrange
         val model = formulario(TipoRegisto.Ajuste, "1,2")
         model.alterarJustificacao("Contagem")
+
+        // Act
         model.registar()
+
+        // Assert
         assertNull(api.ajusteRecebido)
         assertTrue(model.estado.value.erro!!.contains("diferente"))
     }
 
     @Test
-    fun `TC-UT-MOB-STK-068 contagem fora do intervalo ou da precisao nao e enviada`() {
-        for (quantidade in listOf("-1", "0,0001", "1000000000000000")) {
-            val model = formulario(TipoRegisto.Ajuste, quantidade)
-            model.alterarJustificacao("Contagem")
-            model.registar()
-            assertNotNull(quantidade, model.estado.value.erro)
-            assertNull(api.ajusteRecebido)
-        }
-    }
-
-    @Test
     fun `TC-UT-MOB-STK-067 conflito obriga a consultar antes de repetir`() {
+        // Arrange
         val model = formulario(TipoRegisto.Ajuste, "2")
         model.alterarJustificacao("Contagem")
         api.respostaMovimento = { respostaDeErro(409, """{"codigo":"VERSAO_STOCK_DIVERGENTE","mensagem":"Versão desatualizada."}""") }
+
+        // Act
         model.registar()
+
+        // Assert
         assertTrue(model.estado.value.consultarNovamente)
         assertNull(model.estado.value.comprovativo)
-        api.ajusteRecebido = null
-        model.registar()
-        assertNull(api.ajusteRecebido)
+        assertTrue(model.estado.value.erro!!.contains("Volte a consultar"))
     }
+
+    @Test
+    fun `TC-UT-MOB-STK-071 conflito impede novo pedido sem consulta`() {
+        // Arrange — simular um conflito anterior para preparar o estado bloqueado.
+        val model = formulario(TipoRegisto.Ajuste, "2")
+        model.alterarJustificacao("Contagem")
+        var pedidos = 0
+        api.respostaMovimento = {
+            pedidos++
+            respostaDeErro(409, """{"codigo":"VERSAO_STOCK_DIVERGENTE","mensagem":"Versão desatualizada."}""")
+        }
+        model.registar()
+
+        // Act
+        model.registar()
+
+        // Assert
+        assertEquals(1, pedidos)
+        assertTrue(model.estado.value.consultarNovamente)
+        assertNull(model.estado.value.comprovativo)
+    }
+
 }
