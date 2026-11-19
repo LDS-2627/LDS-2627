@@ -233,8 +233,8 @@ describe('TC-ST-WEB-ART-005 — Desativar e reativar um artigo sem o apagar', ()
     await abrirCatalogo(browser.driver);
   });
 
-  it('o artigo desativado continua na lista, identificado, e pode ser reativado', async () => {
-    // Arrange
+  // Cria um artigo ativo e deixa só a linha dele na lista.
+  async function prepararArtigoAtivo(): Promise<string> {
     const nome = nomeUnico('Artigo Teste Estado');
     await criarArtigo(browser.driver, {
       nome,
@@ -243,21 +243,38 @@ describe('TC-ST-WEB-ART-005 — Desativar e reativar um artigo sem o apagar', ()
       exigeValidade: false,
     });
     await mostrarSo(browser.driver, nome);
+    return nome;
+  }
+
+  it('o artigo desativado, depois de confirmado, continua na lista identificado como inativo', async () => {
+    // Arrange
+    const nome = await prepararArtigoAtivo();
 
     // Act — desativar, com confirmação
     await clicar(browser.driver, 'artigo-alterar-estado');
-    expect(await texto(browser.driver, 'catalogo-confirmar-estado')).toContain('não são apagados');
+    const confirmacao = await texto(browser.driver, 'catalogo-confirmar-estado');
     await clicar(browser.driver, 'catalogo-confirmar');
-    await esperarTexto(browser.driver, 'catalogo-sucesso', `Artigo ${nome} desativado.`);
-    const desativado = await mostrarSo(browser.driver, nome);
-
-    // Act — reativar
-    await clicar(browser.driver, 'artigo-alterar-estado');
-    await clicar(browser.driver, 'catalogo-confirmar');
-    await esperarTexto(browser.driver, 'catalogo-sucesso', `Artigo ${nome} reativado.`);
 
     // Assert
-    expect(desativado).toContain('Inativo');
+    expect(confirmacao).toContain('não são apagados');
+    await esperarTexto(browser.driver, 'catalogo-sucesso', `Artigo ${nome} desativado.`);
+    expect(await mostrarSo(browser.driver, nome)).toContain('Inativo');
+  });
+
+  it('o artigo inativo, depois de reativado, volta a ficar identificado como ativo', async () => {
+    // Arrange
+    const nome = await prepararArtigoAtivo();
+    await clicar(browser.driver, 'artigo-alterar-estado');
+    await clicar(browser.driver, 'catalogo-confirmar');
+    await esperarTexto(browser.driver, 'catalogo-sucesso', `Artigo ${nome} desativado.`);
+    await mostrarSo(browser.driver, nome);
+
+    // Act — reativar, com confirmação
+    await clicar(browser.driver, 'artigo-alterar-estado');
+    await clicar(browser.driver, 'catalogo-confirmar');
+
+    // Assert
+    await esperarTexto(browser.driver, 'catalogo-sucesso', `Artigo ${nome} reativado.`);
     expect(await mostrarSo(browser.driver, nome)).toContain('Ativo');
   });
 });

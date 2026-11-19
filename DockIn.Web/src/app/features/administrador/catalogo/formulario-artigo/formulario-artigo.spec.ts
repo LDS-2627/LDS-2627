@@ -17,7 +17,7 @@ function artigo(dados: Partial<Artigo> = {}): Artigo {
   };
 }
 
-describe('TC-UT-WEB-ART — FormularioArtigo (criar / editar)', () => {
+describe('TC-UT-WEB-ART-003 — FormularioArtigo (criar / editar)', () => {
   let fixture: ComponentFixture<FormularioArtigo>;
   let ecra: HTMLElement;
   let service: { criarArtigo: ReturnType<typeof vi.fn>; atualizarArtigo: ReturnType<typeof vi.fn> };
@@ -80,6 +80,8 @@ describe('TC-UT-WEB-ART — FormularioArtigo (criar / editar)', () => {
   });
 
   it('abre para criar sem unidade nem exigência de validade escolhidas', async () => {
+    // Arrange — CatalogoService e eventos simulados no beforeEach
+
     // Act
     await abrir();
 
@@ -92,6 +94,8 @@ describe('TC-UT-WEB-ART — FormularioArtigo (criar / editar)', () => {
   });
 
   it('oferece só as unidades Unidade, Caixa, Quilograma e Litro', async () => {
+    // Arrange — CatalogoService e eventos simulados no beforeEach
+
     // Act
     await abrir();
 
@@ -103,6 +107,8 @@ describe('TC-UT-WEB-ART — FormularioArtigo (criar / editar)', () => {
   });
 
   it('abre com os dados do artigo para editar, sem zeros decimais na unidade inteira', async () => {
+    // Arrange — CatalogoService e eventos simulados no beforeEach
+
     // Act
     await abrir(artigo());
 

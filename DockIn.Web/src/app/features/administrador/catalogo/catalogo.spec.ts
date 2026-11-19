@@ -22,7 +22,7 @@ function pagina(itens: Artigo[], total = String(itens.length), numeroPagina = 1)
   return { itens, numeroPagina, tamanhoPagina: 10, total };
 }
 
-describe('TC-UT-WEB-ART — Catalogo (W-ADM-06)', () => {
+describe('TC-UT-WEB-ART-002 — Catalogo (W-ADM-06)', () => {
   let fixture: ComponentFixture<Catalogo>;
   let ecra: HTMLElement;
   let service: {
@@ -56,6 +56,8 @@ describe('TC-UT-WEB-ART — Catalogo (W-ADM-06)', () => {
   });
 
   it('abre com a primeira página de artigos ativos e inativos', async () => {
+    // Arrange — CatalogoService simulado no beforeEach
+
     // Act
     await abrir(pagina([artigo({ requerValidade: true, ativo: false })]));
 
@@ -98,6 +100,8 @@ describe('TC-UT-WEB-ART — Catalogo (W-ADM-06)', () => {
   });
 
   it('distingue a lista vazia de um erro', async () => {
+    // Arrange — CatalogoService simulado no beforeEach
+
     // Act
     await abrir(pagina([]));
 

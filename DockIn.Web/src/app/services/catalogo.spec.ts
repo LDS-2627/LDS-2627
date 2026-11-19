@@ -13,7 +13,7 @@ const DADOS: DadosArtigo = {
   nivelMinimoStock: '5.000',
 };
 
-describe('TC-UT-WEB-ART — CatalogoService', () => {
+describe('TC-UT-WEB-ART-001 — CatalogoService', () => {
   let api: {
     get: ReturnType<typeof vi.fn>;
     post: ReturnType<typeof vi.fn>;
@@ -32,6 +32,8 @@ describe('TC-UT-WEB-ART — CatalogoService', () => {
   });
 
   it('lista os artigos só com a paginação quando não há filtros', async () => {
+    // Arrange — ApiClient simulado no beforeEach
+
     // Act
     await catalogo.listarArtigos({ numeroPagina: 1, tamanhoPagina: 10, pesquisa: '   ' });
 
@@ -43,6 +45,8 @@ describe('TC-UT-WEB-ART — CatalogoService', () => {
   });
 
   it('lista os artigos com a pesquisa sem espaços nas pontas e o estado', async () => {
+    // Arrange — ApiClient simulado no beforeEach
+
     // Act
     await catalogo.listarArtigos({
       numeroPagina: 2,
@@ -61,6 +65,8 @@ describe('TC-UT-WEB-ART — CatalogoService', () => {
   });
 
   it('cria o artigo com os dados indicados', async () => {
+    // Arrange — ApiClient simulado no beforeEach
+
     // Act
     await catalogo.criarArtigo(DADOS);
 
@@ -69,6 +75,8 @@ describe('TC-UT-WEB-ART — CatalogoService', () => {
   });
 
   it('atualiza o artigo pelo seu ID', async () => {
+    // Arrange — ApiClient simulado no beforeEach
+
     // Act
     await catalogo.atualizarArtigo('9007199254740993', DADOS);
 
@@ -77,6 +85,8 @@ describe('TC-UT-WEB-ART — CatalogoService', () => {
   });
 
   it.each([true, false])('altera o estado do artigo para ativo = %s', async (ativo) => {
+    // Arrange — ApiClient simulado no beforeEach
+
     // Act
     await catalogo.alterarEstadoArtigo('7', ativo);
 
