@@ -1,4 +1,4 @@
-using DockIn.Application.Dtos;
+using DockIn.Application.DTOs;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Models;
 using DockIn.Domain.Enums;

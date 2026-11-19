@@ -22,7 +22,7 @@ public sealed class EntradaStockService : IEntradaStockService
         _relogio = relogio;
     }
 
-    public async Task<MovimentoStockDto> RegistarAsync(RegistarEntradaStockDto pedido)
+    public async Task<MovimentoStockDTO> RegistarAsync(RegistarEntradaStockDTO pedido)
     {
         long operadorId = _autorizacao.ExigirOperadorMobile();
 
@@ -72,7 +72,7 @@ public sealed class EntradaStockService : IEntradaStockService
         }
         else
         {
-            NovoLoteEntradaDto novoLote = pedido.NovoLote!;
+            NovoLoteEntradaDTO novoLote = pedido.NovoLote!;
             artigo = await ObterArtigoAtivoAsync(novoLote.ArtigoId);
 
             try
@@ -110,10 +110,10 @@ public sealed class EntradaStockService : IEntradaStockService
         _inventarioRepository.AdicionarMovimento(movimento);
         await _inventarioRepository.GuardarAsync();
 
-        return movimento.ToDto();
+        return movimento.ParaDTO();
     }
 
-    public async Task<MovimentoStockDto> ObterAsync(long id)
+    public async Task<MovimentoStockDTO> ObterAsync(long id)
     {
         long userId = _autorizacao.ExigirOperadorMobile();
 
@@ -123,7 +123,7 @@ public sealed class EntradaStockService : IEntradaStockService
             throw new KeyNotFoundException("Movimento não existe");
         }
 
-        return operacao.ToDto();
+        return operacao.ParaDTO();
     }
 
     private async Task<Artigo> ObterArtigoAtivoAsync(long artigoId)

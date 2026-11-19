@@ -5,7 +5,7 @@ namespace DockIn.Application.Mappers;
 
 public static class MovimentoStockMapper
 {
-    public static MovimentoStockDto ToDto(this OperacaoStock movimento)
+    public static MovimentoStockDTO ParaDTO(this OperacaoStock movimento)
     {
         return new(
             movimento.Id,
