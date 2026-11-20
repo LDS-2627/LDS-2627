@@ -91,24 +91,42 @@ private fun Formulario(estado: EntradaStockEstado, acoes: AcoesEntradaStock) {
         ativo,
     )
 
+    SeletorModoLote(estado.modo, ativo, acoes::escolherModo)
+    CamposLote(estado, acoes, ativo)
+
+    Button(onClick = acoes::registar, enabled = ativo, modifier = Modifier.fillMaxWidth().testTag("registar")) {
+        Text(if (estado.aEnviar) "A registar…" else "Registar entrada")
+    }
+
+    // Campo em falta ou erro devolvido pela API (incluindo o conflito de versão).
+    estado.mensagemErro?.let { mensagem ->
+        Text(mensagem, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("mensagem-erro"))
+    }
+}
+
+@Composable
+private fun SeletorModoLote(modo: ModoLote, ativo: Boolean, aoEscolher: (ModoLote) -> Unit) {
     // Escolha entre lote existente e lote novo: só um pode estar selecionado.
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(
-            selected = estado.modo == ModoLote.Existente,
-            onClick = { acoes.escolherModo(ModoLote.Existente) },
+            selected = modo == ModoLote.Existente,
+            onClick = { aoEscolher(ModoLote.Existente) },
             label = { Text("Lote existente") },
             enabled = ativo,
             modifier = Modifier.testTag("modo-existente"),
         )
         FilterChip(
-            selected = estado.modo == ModoLote.Novo,
-            onClick = { acoes.escolherModo(ModoLote.Novo) },
+            selected = modo == ModoLote.Novo,
+            onClick = { aoEscolher(ModoLote.Novo) },
             label = { Text("Lote novo") },
             enabled = ativo,
             modifier = Modifier.testTag("modo-novo"),
         )
     }
+}
 
+@Composable
+private fun CamposLote(estado: EntradaStockEstado, acoes: AcoesEntradaStock, ativo: Boolean) {
     // Os campos do lote mudam conforme a escolha acima (loteId ou novoLote no pedido).
     when (estado.modo) {
         ModoLote.Existente -> {
@@ -139,15 +157,6 @@ private fun Formulario(estado: EntradaStockEstado, acoes: AcoesEntradaStock) {
                 ativo,
             )
         }
-    }
-
-    Button(onClick = acoes::registar, enabled = ativo, modifier = Modifier.fillMaxWidth().testTag("registar")) {
-        Text(if (estado.aEnviar) "A registar…" else "Registar entrada")
-    }
-
-    // Campo em falta ou erro devolvido pela API (incluindo o conflito de versão).
-    estado.mensagemErro?.let { mensagem ->
-        Text(mensagem, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("mensagem-erro"))
     }
 }
 
