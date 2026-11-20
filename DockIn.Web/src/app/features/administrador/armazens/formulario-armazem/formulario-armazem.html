@@ -1,0 +1,58 @@
+<section id="formulario-armazem" data-testid="formulario-armazem" class="border rounded p-3 mb-4">
+  <h3 class="h5 mb-3" data-testid="formulario-armazem-titulo">{{ titulo() }}</h3>
+
+  <app-mensagem-erro [erro]="erro()" />
+
+  <form class="row g-3" (ngSubmit)="guardar()" novalidate>
+    <div class="col-md-6">
+      <label class="visually-hidden" for="armazem-nome">Nome do armazém</label>
+      <input
+        id="armazem-nome"
+        data-testid="formulario-armazem-nome"
+        name="nome"
+        type="text"
+        class="form-control"
+        placeholder="Nome do armazém"
+        autocomplete="off"
+        required
+        [(ngModel)]="nome"
+      />
+    </div>
+
+    <div class="col-md-6">
+      <label class="visually-hidden" for="armazem-descricao">Descrição (opcional)</label>
+      <input
+        id="armazem-descricao"
+        data-testid="formulario-armazem-descricao"
+        name="descricao"
+        type="text"
+        class="form-control"
+        placeholder="Descrição (opcional)"
+        autocomplete="off"
+        [(ngModel)]="descricao"
+      />
+    </div>
+
+    <div class="col-12 d-flex gap-2">
+      <button
+        id="guardar-armazem"
+        data-testid="formulario-armazem-guardar"
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="!nome.trim() || aSubmeter()"
+      >
+        {{ aSubmeter() ? 'A guardar…' : 'Guardar armazém' }}
+      </button>
+      <button
+        id="cancelar-armazem"
+        data-testid="formulario-armazem-cancelar"
+        type="button"
+        class="btn btn-outline-secondary"
+        [disabled]="aSubmeter()"
+        (click)="cancelado.emit()"
+      >
+        Cancelar
+      </button>
+    </div>
+  </form>
+</section>

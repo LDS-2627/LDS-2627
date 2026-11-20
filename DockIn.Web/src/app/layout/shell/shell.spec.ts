@@ -78,6 +78,19 @@ describe('ShellComponent', () => {
     expect(navegar).toHaveBeenCalledWith('/login');
   });
 
+  // TC-UT-WEB-ARM: a entrada da gestão de armazéns só aparece ao Administrador (I060).
+  it('mostra ao Administrador a entrada Armazéns e localizações', async () => {
+    utilizador.set({ ...GESTOR, perfil: 'Administrador' });
+    await fixture.whenStable();
+
+    const entrada = pagina.querySelector('[data-testid="menu-administrador-armazens"]');
+    expect(entrada?.textContent).toContain('Armazéns e localizações');
+  });
+
+  it('não mostra ao Gestor de Stock a entrada Armazéns e localizações', () => {
+    expect(pagina.querySelector('[data-testid="menu-administrador-armazens"]')).toBeNull();
+  });
+
   // TC-UT-WEB-ART: a entrada do catálogo de artigos só aparece ao Administrador (I064).
   it('mostra ao Administrador a entrada Catálogo de artigos', async () => {
     utilizador.set({ ...GESTOR, perfil: 'Administrador' });

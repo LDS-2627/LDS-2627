@@ -14,6 +14,7 @@ const MENU: Record<Perfil, ItemMenu[]> = {
   Administrador: [
     { rotulo: 'Início', rota: '/administrador' },
     { rotulo: 'Utilizadores', rota: '/administrador/utilizadores' },
+    { rotulo: 'Armazéns e localizações', rota: '/administrador/armazens' },
     { rotulo: 'Catálogo de artigos', rota: '/administrador/artigos' },
   ],
 
