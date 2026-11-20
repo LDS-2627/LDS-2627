@@ -1,11 +1,19 @@
 package pt.ipp.estg.dockin.ui.features.operador.movimento
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -23,7 +31,9 @@ import pt.ipp.estg.dockin.ui.features.inventario.stock.PesquisaExistenciasViewMo
 fun MovimentoStockScreen(
     tipo: TipoRegisto,
     model: MovimentoStockViewModel = viewModel { MovimentoStockViewModel(tipo, Dependencias.operacoesRepository) },
-    pesquisa: PesquisaExistenciasViewModel = viewModel { PesquisaExistenciasViewModel(Dependencias.inventarioRepository) },
+    pesquisa: PesquisaExistenciasViewModel = viewModel {
+        PesquisaExistenciasViewModel(Dependencias.inventarioRepository)
+    },
 ) {
     val estado by model.estado.collectAsStateWithLifecycle()
     val existencia = estado.existencia
@@ -64,9 +74,16 @@ fun MovimentoStockScreen(
                 modifier = Modifier.fillMaxWidth().testTag("movimento-justificacao"),
             )
         }
-        estado.erro?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("movimento-erro")) }
+        estado.erro?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("movimento-erro"))
+        }
         Button(onClick = model::registar, enabled = editavel, modifier = Modifier.testTag("movimento-registar")) {
-            Text(if (estado.aEnviar) "A registar…" else if (tipo == TipoRegisto.Saida) "Registar saída" else "Registar ajuste")
+            val textoBotao = when {
+                estado.aEnviar -> "A registar…"
+                tipo == TipoRegisto.Saida -> "Registar saída"
+                else -> "Registar ajuste"
+            }
+            Text(textoBotao)
         }
         TextButton(onClick = voltar, enabled = !estado.aEnviar) { Text("Voltar a consultar") }
     }
