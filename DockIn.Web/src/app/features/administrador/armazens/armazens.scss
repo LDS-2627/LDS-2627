@@ -1,0 +1,4 @@
+// Um armazém inativo fica na lista, mas com o texto atenuado para se distinguir dos ativos.
+.armazem-inativo td {
+  color: var(--bs-secondary-color);
+}

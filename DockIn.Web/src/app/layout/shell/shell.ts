@@ -13,6 +13,7 @@ interface ItemMenu {
 const MENU: Record<Perfil, ItemMenu[]> = {
   Administrador: [
     { rotulo: 'Início', rota: '/administrador' },
+    { rotulo: 'Armazéns e localizações', rota: '/administrador/armazens' },
     { rotulo: 'Catálogo de artigos', rota: '/administrador/artigos' },
   ],
 
