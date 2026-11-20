@@ -1,0 +1,171 @@
+<!-- Ecrã W-ADM-05 — Ligações entre localizações (protótipo de baixa fidelidade m2 v01). -->
+<section id="ligacoes" data-testid="ligacoes" class="card mb-4">
+  <div class="card-body">
+    <div class="d-flex align-items-center mb-3">
+      <h3 class="h5 mb-0 me-2 text-break" data-testid="ligacoes-titulo">
+        Ligações do armazém {{ armazem().nome }}
+      </h3>
+      <button
+        id="fechar-ligacoes"
+        data-testid="ligacoes-fechar"
+        type="button"
+        class="btn btn-outline-secondary btn-sm ms-auto"
+        (click)="fechado.emit()"
+      >
+        Fechar
+      </button>
+    </div>
+
+    @if (!armazem().ativo) {
+      <p data-testid="ligacoes-armazem-inativo" class="alert alert-secondary" role="status">
+        O armazém está inativo: não é possível criar nem remover ligações.
+      </p>
+    }
+
+    @if (incompleto()) {
+      <p data-testid="ligacoes-incompleto" class="alert alert-warning" role="status">
+        Este armazém tem mais de 100 localizações ou ligações; só aparecem as primeiras 100.
+      </p>
+    }
+
+    @if (sucesso(); as texto) {
+      <div data-testid="ligacoes-sucesso" class="alert alert-success text-break" role="status">
+        {{ texto }}
+      </div>
+    }
+
+    <app-mensagem-erro [erro]="erro()" />
+
+    <form class="row g-3 mb-4" (ngSubmit)="guardar()" novalidate>
+      <div class="col-md-4">
+        <label class="visually-hidden" for="ligacao-origem">Origem</label>
+        <select
+          id="ligacao-origem"
+          data-testid="ligacoes-origem"
+          name="origem"
+          class="form-select"
+          [disabled]="bloqueado()"
+          [(ngModel)]="origem"
+        >
+          <option value="" disabled>Origem</option>
+          @for (l of localizacoes(); track l.localizacaoId) {
+            <option [value]="l.localizacaoId">{{ l.codigo }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-md-4">
+        <label class="visually-hidden" for="ligacao-destino">Destino</label>
+        <select
+          id="ligacao-destino"
+          data-testid="ligacoes-destino"
+          name="destino"
+          class="form-select"
+          [disabled]="bloqueado()"
+          [(ngModel)]="destino"
+        >
+          <option value="" disabled>Destino</option>
+          @for (l of localizacoes(); track l.localizacaoId) {
+            <option [value]="l.localizacaoId">{{ l.codigo }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-md-auto">
+        <button
+          data-testid="ligacoes-guardar"
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="!origem || !destino || bloqueado()"
+        >
+          {{ aSubmeter() ? 'A guardar…' : 'Guardar ligação' }}
+        </button>
+      </div>
+
+      @if (aviso(); as texto) {
+        <div class="col-12">
+          <p data-testid="ligacoes-aviso" class="alert alert-danger mb-0" role="alert">
+            {{ texto }}
+          </p>
+        </div>
+      }
+      <div class="col-12">
+        <app-mensagem-erro [erro]="erroLigacao()" />
+      </div>
+    </form>
+
+    @if (confirmacao(); as c) {
+      <section
+        data-testid="ligacoes-confirmar-remocao"
+        class="alert alert-warning mb-3"
+        role="alertdialog"
+        aria-labelledby="confirmar-remocao-titulo"
+      >
+        <h4 id="confirmar-remocao-titulo" class="h6 text-break">
+          Remover a ligação {{ codigo(c.localizacaoAId) }} – {{ codigo(c.localizacaoBId) }}?
+        </h4>
+        <p class="mb-3">As localizações e as existências não são alteradas.</p>
+
+        <app-mensagem-erro [erro]="erroRemocao()" />
+
+        <div class="d-flex gap-2">
+          <button
+            data-testid="ligacoes-confirmar"
+            type="button"
+            class="btn btn-warning"
+            [disabled]="aRemover()"
+            (click)="confirmarRemocao()"
+          >
+            {{ aRemover() ? 'A remover…' : 'Remover' }}
+          </button>
+          <button
+            data-testid="ligacoes-cancelar-remocao"
+            type="button"
+            class="btn btn-outline-secondary"
+            [disabled]="aRemover()"
+            (click)="cancelarRemocao()"
+          >
+            Cancelar
+          </button>
+        </div>
+      </section>
+    }
+
+    @if (aCarregar()) {
+      <p data-testid="ligacoes-a-carregar" class="text-muted" role="status">A carregar ligações…</p>
+    } @else if (ligacoes().length === 0) {
+      <p data-testid="ligacoes-sem-resultados" class="alert alert-secondary" role="status">
+        Este armazém ainda não tem ligações.
+      </p>
+    } @else {
+      <table data-testid="ligacoes-tabela" class="table table-striped align-middle">
+        <thead>
+          <tr>
+            <th scope="col">Localização</th>
+            <th scope="col">Ligada a</th>
+            <th scope="col">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of ligacoes(); track l.localizacaoAId + '-' + l.localizacaoBId) {
+            <tr [attr.data-testid]="'ligacao-' + l.localizacaoAId + '-' + l.localizacaoBId">
+              <td class="text-break">{{ codigo(l.localizacaoAId) }}</td>
+              <td class="text-break">{{ codigo(l.localizacaoBId) }}</td>
+              <td class="text-nowrap">
+                <button
+                  type="button"
+                  class="btn btn-link p-0"
+                  data-testid="ligacao-remover"
+                  [disabled]="bloqueado()"
+                  (click)="pedirRemocao(l)"
+                >
+                  Remover
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</section>

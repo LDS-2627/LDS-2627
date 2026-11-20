@@ -1,0 +1,188 @@
+<!-- Localizações de um armazém, dentro do ecrã W-ADM-03 (protótipo de baixa fidelidade m2 v01). -->
+<section id="localizacoes" data-testid="localizacoes" class="card mb-4">
+  <div class="card-body">
+    <div class="d-flex align-items-center mb-3">
+      <h3 class="h5 mb-0 me-2 text-break" data-testid="localizacoes-titulo">
+        Localizações do armazém {{ armazem().nome }}
+      </h3>
+      <button
+        id="criar-localizacao"
+        data-testid="localizacoes-criar"
+        type="button"
+        class="btn btn-outline-primary btn-sm ms-auto"
+        [disabled]="bloqueado()"
+        (click)="abrirCriacao()"
+      >
+        Criar localização
+      </button>
+      <button
+        id="fechar-localizacoes"
+        data-testid="localizacoes-fechar"
+        type="button"
+        class="btn btn-outline-secondary btn-sm ms-2"
+        (click)="fechado.emit()"
+      >
+        Fechar
+      </button>
+    </div>
+
+    @if (!armazem().ativo) {
+      <p data-testid="localizacoes-armazem-inativo" class="alert alert-secondary" role="status">
+        O armazém está inativo: não é possível criar nem alterar localizações.
+      </p>
+    }
+
+    @if (sucesso(); as texto) {
+      <div data-testid="localizacoes-sucesso" class="alert alert-success text-break" role="status">
+        {{ texto }}
+      </div>
+    }
+
+    @if (formulario(); as f) {
+      <app-formulario-localizacao
+        [armazem]="armazem()"
+        [localizacao]="f.localizacao"
+        (guardado)="aposGuardar($event)"
+        (cancelado)="fecharFormulario()"
+      />
+    }
+
+    @if (confirmacao(); as c) {
+      <section
+        data-testid="localizacoes-confirmar-estado"
+        class="alert alert-warning mb-3"
+        role="alertdialog"
+        aria-labelledby="confirmar-estado-localizacao-titulo"
+      >
+        <h4 id="confirmar-estado-localizacao-titulo" class="h6 text-break">
+          {{ c.ativo ? 'Inativar' : 'Reativar' }} a localização {{ c.codigo }}?
+        </h4>
+        <p class="mb-3">
+          @if (c.ativo) {
+            A localização deixa de receber novas operações. Os registos e o histórico não são
+            apagados.
+          } @else {
+            A localização volta a poder receber novas operações.
+          }
+        </p>
+
+        <app-mensagem-erro [erro]="erroEstado()" />
+
+        <div class="d-flex gap-2">
+          <button
+            data-testid="localizacoes-confirmar"
+            type="button"
+            class="btn btn-warning"
+            [disabled]="aAlterarEstado()"
+            (click)="confirmarAlteracaoEstado()"
+          >
+            {{ aAlterarEstado() ? 'A guardar…' : c.ativo ? 'Inativar' : 'Reativar' }}
+          </button>
+          <button
+            data-testid="localizacoes-cancelar-estado"
+            type="button"
+            class="btn btn-outline-secondary"
+            [disabled]="aAlterarEstado()"
+            (click)="cancelarAlteracaoEstado()"
+          >
+            Cancelar
+          </button>
+        </div>
+      </section>
+    }
+
+    <app-mensagem-erro [erro]="erro()" />
+
+    @if (aCarregar()) {
+      <p data-testid="localizacoes-a-carregar" class="text-muted" role="status">
+        A carregar localizações…
+      </p>
+    }
+
+    @if (resultado(); as pagina) {
+      @if (pagina.itens.length === 0) {
+        <p data-testid="localizacoes-sem-resultados" class="alert alert-secondary" role="status">
+          Este armazém ainda não tem localizações.
+        </p>
+      } @else {
+        <table data-testid="localizacoes-tabela" class="table table-striped align-middle">
+          <thead>
+            <tr>
+              <th scope="col">Localização</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of pagina.itens; track l.localizacaoId) {
+              <tr
+                [attr.data-testid]="'localizacao-' + l.localizacaoId"
+                [class.text-body-secondary]="!l.ativo"
+              >
+                <!-- text-break: a API não limita o tamanho; um código sem espaços não sai da tabela. -->
+                <td class="text-break">{{ l.codigo }}</td>
+                <td class="text-break">{{ l.tipo }}</td>
+                <td>
+                  @if (l.ativo) {
+                    <span class="badge text-bg-success" data-testid="localizacao-estado"
+                      >Ativa</span
+                    >
+                  } @else {
+                    <span class="badge text-bg-secondary" data-testid="localizacao-estado"
+                      >Inativa</span
+                    >
+                  }
+                </td>
+                <td class="text-nowrap">
+                  <button
+                    type="button"
+                    class="btn btn-link p-0"
+                    data-testid="localizacao-editar"
+                    [disabled]="bloqueado()"
+                    (click)="abrirEdicao(l)"
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-link p-0 ms-3"
+                    data-testid="localizacao-alterar-estado"
+                    [disabled]="bloqueado()"
+                    (click)="pedirAlteracaoEstado(l)"
+                  >
+                    {{ l.ativo ? 'Inativar' : 'Reativar' }}
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        <nav class="d-flex align-items-center gap-3" aria-label="Paginação das localizações">
+          <button
+            data-testid="localizacoes-pagina-anterior"
+            type="button"
+            class="btn btn-outline-secondary btn-sm"
+            [disabled]="pagina.numeroPagina <= 1 || aCarregar()"
+            (click)="irParaPagina(pagina.numeroPagina - 1)"
+          >
+            Anterior
+          </button>
+          <span data-testid="localizacoes-estado-pagina">
+            Página {{ pagina.numeroPagina }} de {{ totalPaginas() }} ({{ pagina.total }} registos)
+          </span>
+          <button
+            data-testid="localizacoes-pagina-seguinte"
+            type="button"
+            class="btn btn-outline-secondary btn-sm"
+            [disabled]="pagina.numeroPagina >= totalPaginas() || aCarregar()"
+            (click)="irParaPagina(pagina.numeroPagina + 1)"
+          >
+            Seguinte
+          </button>
+        </nav>
+      }
+    }
+  </div>
+</section>
