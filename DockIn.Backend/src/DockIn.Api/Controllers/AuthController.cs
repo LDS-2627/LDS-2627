@@ -1,5 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using DockIn.Api.Contratos.Auth;
 using DockIn.Application.DTOs;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
@@ -12,9 +13,9 @@ namespace DockIn.Api.Controllers;
 public class AuthController(IAuthService auth) : ControllerBase
 {
     [AllowAnonymous, HttpPost("sessoes")]
-    public async Task<ActionResult<SessaoRespostaDTO>> Login([FromBody] LoginDTO dto)
+    public async Task<ActionResult<SessaoRespostaDTO>> Login([FromBody] LoginRequest pedido)
     {
-        return Ok(await auth.LoginAsync(dto));
+        return Ok(await auth.LoginAsync(pedido.ParaEntrada()));
     }
 
     [Authorize, HttpDelete("sessao")]

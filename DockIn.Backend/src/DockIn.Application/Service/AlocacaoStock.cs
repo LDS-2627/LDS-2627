@@ -1,4 +1,5 @@
 using DockIn.Application.DTOs;
+using DockIn.Application.DTOs.Existencias;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
@@ -19,7 +20,7 @@ public class AlocacaoStock : IAlocacaoStock
         _inventarioRepository = inventarioRepository;
     }
 
-    public async Task<AlocacaoStockDto> AlocarAsync(AlocarStockDto pedido)
+    public async Task<AlocacaoStockDTO> AlocarAsync(AlocarStockDTO pedido)
     {
         if (pedido == null)
         {
@@ -58,12 +59,12 @@ public class AlocacaoStock : IAlocacaoStock
 
         await _inventarioRepository.GuardarAsync();
 
-        return new AlocacaoStockDto(lote.Id,
-            origem.ToDto(),
-            destino.ToDto());
+        return new AlocacaoStockDTO(lote.Id,
+            origem.ParaDTO(),
+            destino.ParaDTO());
     }
 
-    private static void ValidarPedido(AlocarStockDto pedido)
+    private static void ValidarPedido(AlocarStockDTO pedido)
     {
         if (pedido.Quantidade <= 0)
         {

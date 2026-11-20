@@ -1,4 +1,4 @@
-using DockIn.Application.Dtos.Existencias;
+using DockIn.Application.DTOs.Existencias;
 using DockIn.Application.Models;
 using DockIn.Infrastructure.IntegrationTests.Fixtures;
 using DockIn.Infrastructure.Persistence;
@@ -47,7 +47,7 @@ public sealed class ConsultaInventarioTests(ConsultaExistenciasFixture fixture)
         // Arrange (B está inativa)
 
         // Act
-        IdentificacaoConsultaDto? localizacao = (await _consulta.ObterLocalizacaoAsync(LocalizacaoB))!;
+        IdentificacaoConsultaDTO? localizacao = (await _consulta.ObterLocalizacaoAsync(LocalizacaoB))!;
 
         // Assert
         localizacao.Should().NotBeNull();
@@ -63,7 +63,7 @@ public sealed class ConsultaInventarioTests(ConsultaExistenciasFixture fixture)
         // Arrange (999 não existe)
 
         // Act
-        IdentificacaoConsultaDto? localizacao = await _consulta.ObterLocalizacaoAsync(LocalizacaoInexistente);
+        IdentificacaoConsultaDTO? localizacao = await _consulta.ObterLocalizacaoAsync(LocalizacaoInexistente);
 
         // Assert
         localizacao.Should().BeNull();

@@ -90,4 +90,17 @@ describe('ShellComponent', () => {
   it('não mostra ao Gestor de Stock a entrada Armazéns e localizações', () => {
     expect(pagina.querySelector('[data-testid="menu-administrador-armazens"]')).toBeNull();
   });
+
+  // TC-UT-WEB-ART: a entrada do catálogo de artigos só aparece ao Administrador (I064).
+  it('mostra ao Administrador a entrada Catálogo de artigos', async () => {
+    utilizador.set({ ...GESTOR, perfil: 'Administrador' });
+    await fixture.whenStable();
+
+    const entrada = pagina.querySelector('[data-testid="menu-administrador-artigos"]');
+    expect(entrada?.textContent).toContain('Catálogo de artigos');
+  });
+
+  it('não mostra ao Gestor de Stock a entrada Catálogo de artigos', () => {
+    expect(pagina.querySelector('[data-testid="menu-administrador-artigos"]')).toBeNull();
+  });
 });

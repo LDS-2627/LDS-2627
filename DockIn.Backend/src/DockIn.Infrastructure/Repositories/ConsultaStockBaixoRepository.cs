@@ -1,6 +1,5 @@
 using System.Globalization;
-using DockIn.Application.Dtos;
-using DockIn.Application.Dtos.Alertas;
+using DockIn.Application.DTOs;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Models.Consultas;
 using DockIn.Infrastructure.Persistence;
@@ -11,7 +10,7 @@ namespace DockIn.Infrastructure.Repositories;
 public sealed class ConsultaStockBaixoRepository(ApplicationDbContext context) : IConsultaStockBaixoRepository
 {
     public async Task<Pagina<StockBaixoResultado>> ConsultarAsync(DateOnly dataReferencia,
-        FiltroStockBaixoDto filtro, CancellationToken cancellationToken = default)
+        CriterioStockBaixo filtro, CancellationToken cancellationToken = default)
     {
         var totais =
             from stock in context.StocksLocalizacao.AsNoTracking()

@@ -16,23 +16,23 @@ public sealed class UtilizadorRepository : IUtilizadorRepository
         _context = context;
     }
 
-    public Task<Utilizador?> ObterUserId(long id)
+    public Task<Utilizador?> ObterPorIdAsync(long id)
     {
         return _context.Utilizadores.SingleOrDefaultAsync(utilizador => utilizador.Id == id);
     }
 
-    public Task<Utilizador?> ObterUserEmail(string email)
+    public Task<Utilizador?> ObterPorEmailAsync(string email)
     {
         return _context.Utilizadores.SingleOrDefaultAsync(utilizador => utilizador.EmailNormalizado == email);
     }
 
-    public Task CriarUser(Utilizador user)
+    public Task AdicionarAsync(Utilizador user)
     {
         _context.Utilizadores.Add(user);
         return Task.CompletedTask;
     }
 
-    public Task RemoverUser(Utilizador user)
+    public Task RemoverAsync(Utilizador user)
     {
         _context.Utilizadores.Remove(user);
         return Task.CompletedTask;
@@ -51,19 +51,19 @@ public sealed class UtilizadorRepository : IUtilizadorRepository
         return query;
     }
 
-    public async Task<IEnumerable<Utilizador>> ObterUsersPaginados(int pagina = 1, int tamanho = 30,
+    public async Task<IEnumerable<Utilizador>> ListarPaginadosAsync(int pagina = 1, int tamanho = 30,
         string? pesquisa = null, bool? ativo = null)
     {
         return await Filtrar(pesquisa, ativo).OrderBy(u => u.Id)
             .Skip(checked((pagina - 1) * tamanho)).Take(tamanho).ToListAsync();
     }
 
-    public Task<long> ContarUsers(string? pesquisa = null, bool? ativo = null)
+    public Task<long> ContarAsync(string? pesquisa = null, bool? ativo = null)
     {
         return Filtrar(pesquisa, ativo).LongCountAsync();
     }
 
-    public async Task GuardarAlteracoes()
+    public async Task GuardarAsync()
     {
         try
         {

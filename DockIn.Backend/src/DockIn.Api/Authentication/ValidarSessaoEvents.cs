@@ -4,7 +4,7 @@ using DockIn.Api.Erros;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
-using DockIn.Application.Servicos;
+using DockIn.Application.Service;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 namespace DockIn.Api.Authentication;
