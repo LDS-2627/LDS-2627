@@ -1,22 +1,22 @@
-using DockIn.Application.Dtos;
-using DockIn.Application.Dtos.Armazem;
+using DockIn.Application.DTOs;
+using DockIn.Application.DTOs.Armazem;
 
 namespace DockIn.Application.Interfaces;
 
 public interface IArmazemService
 {
-    Task<ArmazemDto> CriarAsync(CriarArmazemDto dto);
+    Task<ArmazemDTO> CriarAsync(CriarArmazemDTO dto);
 
-    Task<ArmazemDto> ObterPorIdAsync(long id);
+    Task<ArmazemDTO> ObterPorIdAsync(long id);
 
-    Task<Pagina<ArmazemDto>> ListarAsync(
-        FiltroArmazensDto filtro);
+    Task<Pagina<ArmazemDTO>> ListarAsync(
+        FiltroArmazensDTO filtro);
 
-    Task<ArmazemDto> AtualizarAsync(
+    Task<ArmazemDTO> AtualizarAsync(
         long id,
-        AtualizarArmazemDto dto);
+        AtualizarArmazemDTO dto);
 
-    Task<ArmazemDto> AlterarEstadoAsync(
+    Task<ArmazemDTO> AlterarEstadoAsync(
         long id,
-        AlterarEstadoArmazemDto dto);
+        AlterarEstadoArmazemDTO dto);
 }

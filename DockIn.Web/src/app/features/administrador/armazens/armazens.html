@@ -1,0 +1,214 @@
+<!-- Ecrã W-ADM-03 — Armazéns e localizações (protótipo de baixa fidelidade m2 v01, secção 3.2). -->
+<div class="d-flex align-items-center mb-4">
+  <h2 class="mb-0" data-testid="armazens-titulo">Armazéns e localizações</h2>
+  <button
+    id="criar-armazem"
+    data-testid="armazens-criar"
+    type="button"
+    class="btn btn-outline-primary ms-auto"
+    [disabled]="ocupado()"
+    (click)="abrirCriacao()"
+  >
+    Criar armazém
+  </button>
+</div>
+
+@if (sucesso(); as texto) {
+  <div id="sucesso" data-testid="armazens-sucesso" class="alert alert-success" role="status">
+    {{ texto }}
+  </div>
+}
+
+@if (formulario(); as f) {
+  <app-formulario-armazem
+    [armazem]="f.armazem"
+    (guardado)="aposGuardar($event)"
+    (cancelado)="fecharFormulario()"
+  />
+}
+
+@if (confirmacao(); as c) {
+  <section
+    id="confirmar-estado"
+    data-testid="armazens-confirmar-estado"
+    class="alert alert-warning mb-4"
+    role="alertdialog"
+    aria-labelledby="confirmar-estado-titulo"
+  >
+    <h3 id="confirmar-estado-titulo" class="h6">
+      {{ c.ativo ? 'Inativar' : 'Reativar' }} o armazém {{ c.nome }}?
+    </h3>
+    <p class="mb-3">
+      @if (c.ativo) {
+        O armazém deixa de receber novas operações. Os registos e o histórico não são apagados.
+      } @else {
+        O armazém volta a poder receber novas operações.
+      }
+    </p>
+
+    <app-mensagem-erro [erro]="erroEstado()" />
+
+    <div class="d-flex gap-2">
+      <button
+        id="confirmar-alteracao-estado"
+        data-testid="armazens-confirmar"
+        type="button"
+        class="btn btn-warning"
+        [disabled]="aAlterarEstado()"
+        (click)="confirmarAlteracaoEstado()"
+      >
+        {{ aAlterarEstado() ? 'A guardar…' : c.ativo ? 'Inativar' : 'Reativar' }}
+      </button>
+      <button
+        id="cancelar-alteracao-estado"
+        data-testid="armazens-cancelar-estado"
+        type="button"
+        class="btn btn-outline-secondary"
+        [disabled]="aAlterarEstado()"
+        (click)="cancelarAlteracaoEstado()"
+      >
+        Cancelar
+      </button>
+    </div>
+  </section>
+}
+
+<form class="row g-2 mb-4" (ngSubmit)="consultar()" novalidate>
+  <div class="col-md-6">
+    <label class="visually-hidden" for="pesquisa">Pesquisar armazém por nome</label>
+    <input
+      id="pesquisa"
+      data-testid="armazens-pesquisa"
+      name="pesquisa"
+      type="search"
+      class="form-control"
+      placeholder="Pesquisar armazém por nome"
+      autocomplete="off"
+      [(ngModel)]="pesquisa"
+    />
+  </div>
+
+  <div class="col-md-3">
+    <label class="visually-hidden" for="estado">Estado</label>
+    <select
+      id="estado"
+      data-testid="armazens-estado"
+      name="estado"
+      class="form-select"
+      [(ngModel)]="estado"
+    >
+      <option value="">Todos os estados</option>
+      <option value="ativos">Ativos</option>
+      <option value="inativos">Inativos</option>
+    </select>
+  </div>
+
+  <div class="col-md-auto">
+    <button
+      id="consultar"
+      data-testid="armazens-consultar"
+      type="submit"
+      class="btn btn-primary"
+      [disabled]="aCarregar()"
+    >
+      Consultar
+    </button>
+  </div>
+</form>
+
+<app-mensagem-erro [erro]="erro()" />
+
+@if (aCarregar()) {
+  <p id="a-carregar" data-testid="armazens-a-carregar" class="text-muted" role="status">
+    A carregar armazéns…
+  </p>
+}
+
+@if (resultado(); as pagina) {
+  @if (pagina.itens.length === 0) {
+    <p
+      id="sem-resultados"
+      data-testid="armazens-sem-resultados"
+      class="alert alert-secondary"
+      role="status"
+    >
+      Não foram encontrados armazéns.
+    </p>
+  } @else {
+    <table
+      id="tabela-armazens"
+      data-testid="armazens-tabela"
+      class="table table-striped align-middle"
+    >
+      <thead>
+        <tr>
+          <th scope="col">Armazém</th>
+          <th scope="col">Descrição</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (a of pagina.itens; track a.id) {
+          <tr [attr.data-testid]="'armazem-' + a.id" [class.armazem-inativo]="!a.ativo">
+            <td>{{ a.nome }}</td>
+            <td>{{ a.descricao ?? '—' }}</td>
+            <td>
+              @if (a.ativo) {
+                <span class="badge text-bg-success" data-testid="armazem-estado">Ativo</span>
+              } @else {
+                <span class="badge text-bg-secondary" data-testid="armazem-estado">Inativo</span>
+              }
+            </td>
+            <td>
+              <button
+                type="button"
+                class="btn btn-link p-0"
+                data-testid="armazem-editar"
+                [disabled]="ocupado()"
+                (click)="abrirEdicao(a)"
+              >
+                Editar
+              </button>
+              <button
+                type="button"
+                class="btn btn-link p-0 ms-3"
+                data-testid="armazem-alterar-estado"
+                [disabled]="ocupado()"
+                (click)="pedirAlteracaoEstado(a)"
+              >
+                {{ a.ativo ? 'Inativar' : 'Reativar' }}
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <nav class="d-flex align-items-center gap-3" aria-label="Paginação dos armazéns">
+      <button
+        id="pagina-anterior"
+        data-testid="armazens-pagina-anterior"
+        type="button"
+        class="btn btn-outline-secondary btn-sm"
+        [disabled]="pagina.numeroPagina <= 1 || aCarregar()"
+        (click)="irParaPagina(pagina.numeroPagina - 1)"
+      >
+        Anterior
+      </button>
+      <span id="estado-pagina" data-testid="armazens-estado-pagina">
+        Página {{ pagina.numeroPagina }} de {{ totalPaginas() }} ({{ pagina.total }} registos)
+      </span>
+      <button
+        id="pagina-seguinte"
+        data-testid="armazens-pagina-seguinte"
+        type="button"
+        class="btn btn-outline-secondary btn-sm"
+        [disabled]="pagina.numeroPagina >= totalPaginas() || aCarregar()"
+        (click)="irParaPagina(pagina.numeroPagina + 1)"
+      >
+        Seguinte
+      </button>
+    </nav>
+  }
+}

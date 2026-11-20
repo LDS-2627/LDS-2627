@@ -30,7 +30,7 @@ public sealed class AjustesInventarioHttpTests(DockInApiFactory factory) : IClas
         return client;
     }
 
-    private static MovimentoStockDto Movimento() => new(9007199254740993, 77, 3, TipoOperacaoStock.Ajuste,
+    private static MovimentoStockDTO Movimento() => new(9007199254740993, 77, 3, TipoOperacaoStock.Ajuste,
         0m, "Contagem", new DateTimeOffset(2026, 10, 26, 12, 0, 0, TimeSpan.FromHours(1)));
 
     [Fact]
@@ -38,7 +38,7 @@ public sealed class AjustesInventarioHttpTests(DockInApiFactory factory) : IClas
     public async Task Registar_DadosValidos_Devolve201LocationEContratoComStrings()
     {
         // Arrange
-        factory.AjusteInventarioMock.Setup(s => s.RegistarAsync(new RegistarAjusteDto(10, 5, 0m, "Contagem", 9007199254740993))).ReturnsAsync(Movimento());
+        factory.AjusteInventarioMock.Setup(s => s.RegistarAsync(new RegistarAjusteDTO(10, 5, 0m, "Contagem", 9007199254740993))).ReturnsAsync(Movimento());
         using var client = await ClienteAsync();
 
         // Act
@@ -59,7 +59,7 @@ public sealed class AjustesInventarioHttpTests(DockInApiFactory factory) : IClas
         item.TryGetProperty("quantidadeAnterior", out _).Should().BeFalse();
         item.TryGetProperty("versaoObservada", out _).Should().BeFalse();
         factory.AjusteInventarioMock.Verify(s => s.RegistarAsync(
-            new RegistarAjusteDto(10, 5, 0m, "Contagem", 9007199254740993)), Times.Once);
+            new RegistarAjusteDTO(10, 5, 0m, "Contagem", 9007199254740993)), Times.Once);
 
     }
 
@@ -84,7 +84,7 @@ public sealed class AjustesInventarioHttpTests(DockInApiFactory factory) : IClas
         problema.RootElement.GetProperty("codigo").GetString().Should().Be("PEDIDO_INVALIDO");
         problema.RootElement.GetProperty("mensagem").GetString().Should().NotBeNullOrWhiteSpace();
         problema.RootElement.GetProperty("traceId").GetString().Should().NotBeNullOrWhiteSpace();
-        factory.AjusteInventarioMock.Verify(s => s.RegistarAsync(It.IsAny<RegistarAjusteDto>()), Times.Never);
+        factory.AjusteInventarioMock.Verify(s => s.RegistarAsync(It.IsAny<RegistarAjusteDTO>()), Times.Never);
     }
 
     [Theory]
@@ -172,7 +172,7 @@ public sealed class AjustesInventarioHttpTests(DockInApiFactory factory) : IClas
     public async Task Registar_ErroDoServico_DevolveProblemaTransversal(Exception erro, int status, string codigo)
     {
         // Arrange
-        factory.AjusteInventarioMock.Setup(s => s.RegistarAsync(It.IsAny<RegistarAjusteDto>()))
+        factory.AjusteInventarioMock.Setup(s => s.RegistarAsync(It.IsAny<RegistarAjusteDTO>()))
             .ThrowsAsync(erro);
         using var client = await ClienteAsync();
 

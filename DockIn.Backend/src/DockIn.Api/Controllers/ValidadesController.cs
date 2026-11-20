@@ -1,4 +1,4 @@
-using DockIn.Application.Dtos.Alertas;
+using DockIn.Api.Contratos.Consultas;
 using DockIn.Application.Models;
 using DockIn.Application.Service;
 using Microsoft.AspNetCore.Authorization;
@@ -17,8 +17,8 @@ public sealed class ValidadesController(ConsultaValidadesService service) : Cont
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<PaginaValidades>> Consultar(
-        [FromQuery] FiltroValidadesDto filtro, CancellationToken cancellationToken)
+        [FromQuery] ValidadesRequest pedido, CancellationToken cancellationToken)
     {
-        return Ok(await service.ConsultarAsync(filtro));
+        return Ok(await service.ConsultarAsync(pedido.ParaEntrada()));
     }
 }

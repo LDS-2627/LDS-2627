@@ -1,0 +1,137 @@
+<!-- Ecrã W-ADM-07 — Criar / editar artigo (protótipo de baixa fidelidade m2 v01). -->
+<section id="formulario-artigo" data-testid="formulario-artigo" class="border rounded p-3 mb-4">
+  <h3 class="h5 mb-3" data-testid="formulario-artigo-titulo">{{ titulo() }}</h3>
+
+  <app-mensagem-erro [erro]="erro()" />
+
+  <form class="row g-3" (ngSubmit)="guardar()" novalidate>
+    <div class="col-md-6">
+      <label class="form-label" for="artigo-nome">Nome</label>
+      <input
+        id="artigo-nome"
+        data-testid="formulario-artigo-nome"
+        name="nome"
+        type="text"
+        class="form-control"
+        autocomplete="off"
+        required
+        [(ngModel)]="nome"
+      />
+    </div>
+
+    <div class="col-md-6">
+      <label class="form-label" for="artigo-descricao">Descrição (opcional)</label>
+      <input
+        id="artigo-descricao"
+        data-testid="formulario-artigo-descricao"
+        name="descricao"
+        type="text"
+        class="form-control"
+        autocomplete="off"
+        [(ngModel)]="descricao"
+      />
+    </div>
+
+    <div class="col-md-4">
+      <label class="form-label" for="artigo-unidade">Unidade de medida</label>
+      <select
+        id="artigo-unidade"
+        data-testid="formulario-artigo-unidade"
+        name="unidade"
+        class="form-select"
+        required
+        [(ngModel)]="unidade"
+      >
+        <option value="" disabled>Escolha a unidade</option>
+        @for (u of unidades; track u) {
+          <option [value]="u">{{ u }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="col-md-4">
+      <label class="form-label" for="artigo-nivel-minimo">Nível mínimo de stock</label>
+      <input
+        id="artigo-nivel-minimo"
+        data-testid="formulario-artigo-nivel-minimo"
+        name="nivelMinimo"
+        type="text"
+        inputmode="decimal"
+        class="form-control"
+        autocomplete="off"
+        required
+        aria-describedby="artigo-nivel-minimo-ajuda"
+        [class.is-invalid]="erroMinimo() !== null"
+        [(ngModel)]="nivelMinimo"
+      />
+      @if (erroMinimo(); as mensagem) {
+        <div class="invalid-feedback" data-testid="formulario-artigo-erro-nivel-minimo">
+          {{ mensagem }}
+        </div>
+      }
+      <div id="artigo-nivel-minimo-ajuda" class="form-text">
+        @switch (casasDecimais()) {
+          @case (null) {
+            Escolha primeiro a unidade.
+          }
+          @case (0) {
+            Número inteiro, igual ou superior a 0.
+          }
+          @default {
+            Até {{ casasDecimais() }} casas decimais, igual ou superior a 0.
+          }
+        }
+      </div>
+    </div>
+
+    <fieldset class="col-md-4">
+      <legend class="form-label fs-6">Validade dos lotes</legend>
+      <div class="form-check">
+        <input
+          id="artigo-exige-validade"
+          data-testid="formulario-artigo-exige-validade"
+          name="requerValidade"
+          type="radio"
+          class="form-check-input"
+          [value]="true"
+          [(ngModel)]="requerValidade"
+        />
+        <label class="form-check-label" for="artigo-exige-validade">Exige validade</label>
+      </div>
+      <div class="form-check">
+        <input
+          id="artigo-nao-exige-validade"
+          data-testid="formulario-artigo-nao-exige-validade"
+          name="requerValidade"
+          type="radio"
+          class="form-check-input"
+          [value]="false"
+          [(ngModel)]="requerValidade"
+        />
+        <label class="form-check-label" for="artigo-nao-exige-validade">Não exige validade</label>
+      </div>
+    </fieldset>
+
+    <div class="col-12 d-flex gap-2">
+      <button
+        id="guardar-artigo"
+        data-testid="formulario-artigo-guardar"
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="!podeGuardar()"
+      >
+        {{ aSubmeter() ? 'A guardar…' : 'Guardar artigo' }}
+      </button>
+      <button
+        id="cancelar-artigo"
+        data-testid="formulario-artigo-cancelar"
+        type="button"
+        class="btn btn-outline-secondary"
+        [disabled]="aSubmeter()"
+        (click)="cancelado.emit()"
+      >
+        Cancelar
+      </button>
+    </div>
+  </form>
+</section>

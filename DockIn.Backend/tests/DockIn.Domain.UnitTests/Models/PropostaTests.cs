@@ -1,6 +1,6 @@
 using DockIn.Domain.Enums;
 using DockIn.Domain.Models;
-using Domain.Tests;
+using DockIn.Domain.UnitTests.Apoio;
 using FluentAssertions;
 
 namespace DockIn.Domain.UnitTests.Models;

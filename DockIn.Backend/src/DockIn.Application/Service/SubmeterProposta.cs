@@ -13,6 +13,8 @@ public sealed class SubmeterProposta(ILicitacaoRepository repository, IAutorizac
     {
         long licitadorId = autorizacao.ExigirLicitador();
 
+        ArgumentNullException.ThrowIfNull(pedido);
+        ValidarValores(pedido);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pedido.LicitacaoId);
 
         await using var transacao = await repository.IniciarAsync();
@@ -43,5 +45,15 @@ public sealed class SubmeterProposta(ILicitacaoRepository repository, IAutorizac
         await transacao.ConfirmarAsync();
 
         return PropostaMapper.ParaResultado(proposta);
+    }
+
+    // Validação antes de abrir a transação, para valer em qualquer adaptador (antes estava no mapper da Api).
+    private static void ValidarValores(SubmeterPropostaPedido pedido)
+    {
+        if (pedido.ValorTotal <= 0 || pedido.ValorTotal >= 1000000000000000m || pedido.PrazoEntregaDias <= 0)
+            throw new PedidoInvalidoException("Valor ou prazo de entrega fora dos limites permitidos.");
+
+        if (decimal.Round(pedido.ValorTotal, 2) != pedido.ValorTotal)
+            throw new ArgumentException("valorTotal deve ter até duas casas decimais.");
     }
 }
