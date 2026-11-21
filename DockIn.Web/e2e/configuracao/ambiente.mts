@@ -19,8 +19,8 @@ function semBarraFinal(endereco: string): string {
   return endereco.replace(/\/+$/, '');
 }
 
-export const BASE_WEB = semBarraFinal('http://localhost:4200');
-export const BASE_API = semBarraFinal('http://localhost:5000');
+export const BASE_WEB = semBarraFinal(process.env['E2E_BASE_WEB'] ?? 'http://localhost:4200');
+export const BASE_API = semBarraFinal(process.env['E2E_BASE_API'] ?? 'http://localhost:5000');
 
 export type PerfilTeste = 'administrador' | 'gestor' | 'operador' | 'licitador';
 

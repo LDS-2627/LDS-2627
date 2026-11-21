@@ -15,6 +15,14 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: rotaDeEntrada },
       {
+        path: 'administrador/utilizadores',
+        canActivate: [perfilGuard],
+        data: { perfis: ['Administrador'] },
+        title: 'DockIn — Gestão de utilizadores',
+        loadComponent: () =>
+          import('./features/administrador/utilizadores/utilizadores').then((m) => m.Utilizadores),
+      },
+      {
         path: 'administrador',
         canActivate: [perfilGuard],
         data: { perfis: ['Administrador'] },
