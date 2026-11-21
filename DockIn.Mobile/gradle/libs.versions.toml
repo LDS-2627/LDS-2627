@@ -18,6 +18,9 @@ lifecycle = "2.8.6"
 testRunner = "1.6.2"
 testJunit = "1.2.1"
 espresso = "3.6.1"
+# Regulamento Interno v05, sec. 11.4 e 11.5: Detekt (QG-05) e JaCoCo (QG-08).
+detekt = "1.23.8"
+jacoco = "0.8.12"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -44,3 +47,4 @@ androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-mani
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }

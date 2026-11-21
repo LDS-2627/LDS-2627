@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -64,10 +65,20 @@ class AcessoConsultaInstrumentedTest {
         aguardar("localizacao-id")
     }
 
-    // O Operador abre na pesquisa de existências (F011), já com a primeira página.
+    private fun aguardarInicioOperador() {
+        regra.waitUntil(15_000) {
+            regra.onAllNodesWithText("Área do Operador")
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
+    }
+
+    // O Operador abre no Início; os testes de pesquisa navegam para as existências (F011).
     private fun entrarOperador() {
         preencher("operador.mobile@dockin.test")
         regra.onNodeWithTag("entrar").performScrollTo().performClick()
+        aguardarInicioOperador()
+        regra.onNodeWithContentDescription("Abrir menu de navegação").performClick()
+        regra.onNodeWithTag("menu-Stock").performClick()
         aguardar("lista-pesquisa")
         aguardar("pesquisa-total")
         esperarPesquisaLivre()
@@ -148,14 +159,18 @@ class AcessoConsultaInstrumentedTest {
     }
 
     @Test
-    fun `TC-ST-MOB-ACC-006_entrar_como_operador_apresenta_existencias_e_artigos_no_menu`() {
+    fun `TC-ST-MOB-ACC-006_entrar_como_operador_apresenta_inicio_e_areas_do_operador_no_menu`() {
         // Arrange
         preencher("operador.mobile@dockin.test")
-        regra.onNodeWithTag("entrar").performScrollTo().performClick()
-        aguardar("lista-pesquisa")
         // Act
-        regra.onNodeWithContentDescription("Abrir menu de navegação").performClick()
+        regra.onNodeWithTag("entrar").performScrollTo().performClick()
         // Assert
+        aguardarInicioOperador()
+        regra.onNodeWithText("Área do Operador").assertIsDisplayed()
+        regra.onNodeWithTag("lista-pesquisa").assertDoesNotExist()
+        regra.onNodeWithContentDescription("Abrir menu de navegação").performClick()
+        regra.onNodeWithTag("menu-OperatorHome").assertIsDisplayed()
+        regra.onNodeWithTag("menu-StockEntry").assertIsDisplayed()
         regra.onNodeWithTag("menu-Stock").assertIsDisplayed()
         regra.onNodeWithTag("menu-Articles").assertIsDisplayed()
         regra.onNodeWithTag("menu-StockManagement").assertDoesNotExist()

@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -24,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import pt.ipp.estg.dockin.di.Dependencias
-import pt.ipp.estg.dockin.ui.components.ComprovativoMovimento
+import pt.ipp.estg.dockin.model.Movimento
 
 /**
  * Ecrã de entrada de stock do Operador (M-OP-03 do protótipo), aberto na área "Movimentos".
@@ -61,7 +62,7 @@ fun EntradaStockConteudo(estado: EntradaStockEstado, acoes: AcoesEntradaStock) {
 
         val comprovativo = estado.comprovativo
         if (comprovativo != null) {
-            ComprovativoMovimento(comprovativo, "Entrada registada", "Registar nova entrada", acoes::novaEntrada, "nova-entrada")
+            Comprovativo(movimento = comprovativo, aoNovaEntrada = acoes::novaEntrada)
         } else {
             Formulario(estado = estado, acoes = acoes)
         }
@@ -77,38 +78,21 @@ private fun Formulario(estado: EntradaStockEstado, acoes: AcoesEntradaStock) {
     val ativo = !estado.aEnviar
 
     // Teclado numérico nos ids e decimal na quantidade, para o Operador escrever mais depressa no terreno.
-    CampoTexto(estado.localizacaoId, acoes::alterarLocalizacaoId, "Localização (id)", ativo, "localizacao", KeyboardType.Number)
-    CampoTexto(estado.quantidade, acoes::alterarQuantidade, "Quantidade", ativo, "quantidade", KeyboardType.Decimal)
+    CampoTexto(
+        estado.localizacaoId,
+        acoes::alterarLocalizacaoId,
+        CampoConfig("Localização (id)", "localizacao", KeyboardType.Number),
+        ativo,
+    )
+    CampoTexto(
+        estado.quantidade,
+        acoes::alterarQuantidade,
+        CampoConfig("Quantidade", "quantidade", KeyboardType.Decimal),
+        ativo,
+    )
 
-    // Escolha entre lote existente e lote novo: só um pode estar selecionado.
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(
-            selected = estado.modo == ModoLote.Existente,
-            onClick = { acoes.escolherModo(ModoLote.Existente) },
-            label = { Text("Lote existente") },
-            enabled = ativo,
-            modifier = Modifier.testTag("modo-existente"),
-        )
-        FilterChip(
-            selected = estado.modo == ModoLote.Novo,
-            onClick = { acoes.escolherModo(ModoLote.Novo) },
-            label = { Text("Lote novo") },
-            enabled = ativo,
-            modifier = Modifier.testTag("modo-novo"),
-        )
-    }
-
-    // Os campos do lote mudam conforme a escolha acima (loteId ou novoLote no pedido).
-    when (estado.modo) {
-        ModoLote.Existente -> {
-            CampoTexto(estado.loteId, acoes::alterarLoteId, "Lote (id)", ativo, "lote", KeyboardType.Number)
-        }
-        ModoLote.Novo -> {
-            CampoTexto(estado.artigoId, acoes::alterarArtigoId, "Artigo (id)", ativo, "artigo", KeyboardType.Number)
-            CampoTexto(estado.referenciaLote, acoes::alterarReferenciaLote, "Referência do lote", ativo, "referencia")
-            CampoTexto(estado.validade, acoes::alterarValidade, "Validade (AAAA-MM-DD), se o artigo exigir", ativo, "validade")
-        }
-    }
+    SeletorModoLote(estado.modo, ativo, acoes::escolherModo)
+    CamposLote(estado, acoes, ativo)
 
     Button(onClick = acoes::registar, enabled = ativo, modifier = Modifier.fillMaxWidth().testTag("registar")) {
         Text(if (estado.aEnviar) "A registar…" else "Registar entrada")
@@ -120,28 +104,122 @@ private fun Formulario(estado: EntradaStockEstado, acoes: AcoesEntradaStock) {
     }
 }
 
+@Composable
+private fun SeletorModoLote(modo: ModoLote, ativo: Boolean, aoEscolher: (ModoLote) -> Unit) {
+    // Escolha entre lote existente e lote novo: só um pode estar selecionado.
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(
+            selected = modo == ModoLote.Existente,
+            onClick = { aoEscolher(ModoLote.Existente) },
+            label = { Text("Lote existente") },
+            enabled = ativo,
+            modifier = Modifier.testTag("modo-existente"),
+        )
+        FilterChip(
+            selected = modo == ModoLote.Novo,
+            onClick = { aoEscolher(ModoLote.Novo) },
+            label = { Text("Lote novo") },
+            enabled = ativo,
+            modifier = Modifier.testTag("modo-novo"),
+        )
+    }
+}
+
+@Composable
+private fun CamposLote(estado: EntradaStockEstado, acoes: AcoesEntradaStock, ativo: Boolean) {
+    // Os campos do lote mudam conforme a escolha acima (loteId ou novoLote no pedido).
+    when (estado.modo) {
+        ModoLote.Existente -> {
+            CampoTexto(
+                estado.loteId,
+                acoes::alterarLoteId,
+                CampoConfig("Lote (id)", "lote", KeyboardType.Number),
+                ativo,
+            )
+        }
+        ModoLote.Novo -> {
+            CampoTexto(
+                estado.artigoId,
+                acoes::alterarArtigoId,
+                CampoConfig("Artigo (id)", "artigo", KeyboardType.Number),
+                ativo,
+            )
+            CampoTexto(
+                estado.referenciaLote,
+                acoes::alterarReferenciaLote,
+                CampoConfig("Referência do lote", "referencia"),
+                ativo,
+            )
+            CampoTexto(
+                estado.validade,
+                acoes::alterarValidade,
+                CampoConfig("Validade (AAAA-MM-DD), se o artigo exigir", "validade"),
+                ativo,
+            )
+        }
+    }
+}
+
+private data class CampoConfig(
+    val rotulo: String,
+    val etiqueta: String,
+    val teclado: KeyboardType = KeyboardType.Text,
+)
+
+/**
+ * Comprovativo do movimento registado, com os dados devolvidos pela API.
+ * Destaca a quantidade resultante, que é o que os critérios de aceitação da I059 pedem para mostrar.
+ */
+@Composable
+private fun Comprovativo(movimento: Movimento, aoNovaEntrada: () -> Unit) {
+    Text("Entrada registada", style = MaterialTheme.typography.titleMedium)
+    Card(modifier = Modifier.fillMaxWidth().testTag("comprovativo")) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Movimento n.º: ${movimento.id}")
+            Text("Tipo: ${movimento.tipo}")
+            Text("Posição de stock: ${movimento.stockLocalizacaoId}")
+            Text(
+                text = "Quantidade resultante: ${movimento.quantidadeResultante}",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.testTag("quantidade-resultante"),
+            )
+            Text("Registado em: ${formatarInstante(movimento.data)}")
+        }
+    }
+    Button(onClick = aoNovaEntrada, modifier = Modifier.fillMaxWidth().testTag("nova-entrada")) {
+        Text("Registar nova entrada")
+    }
+}
+
 /**
  * Campo de texto de uma linha usado em todo o formulário, para todos os campos terem o mesmo aspeto.
  *
- * @param etiqueta testTag do campo, usada nos testes de UI.
- * @param teclado tipo de teclado do telemóvel (texto, números inteiros ou decimais).
+ * @param config rótulo, testTag (usada nos testes de UI) e tipo de teclado do campo.
  */
 @Composable
 private fun CampoTexto(
     valor: String,
     aoAlterar: (String) -> Unit,
-    rotulo: String,
+    config: CampoConfig,
     ativo: Boolean,
-    etiqueta: String,
-    teclado: KeyboardType = KeyboardType.Text,
 ) {
     OutlinedTextField(
         value = valor,
         onValueChange = aoAlterar,
-        label = { Text(rotulo) },
+        label = { Text(config.rotulo) },
         singleLine = true,
         enabled = ativo,
-        keyboardOptions = KeyboardOptions(keyboardType = teclado),
-        modifier = Modifier.fillMaxWidth().testTag(etiqueta),
+        keyboardOptions = KeyboardOptions(keyboardType = config.teclado),
+        modifier = Modifier.fillMaxWidth().testTag(config.etiqueta),
     )
+}
+
+/**
+ * Torna legível o instante enviado pela API.
+ * Ex.: "2026-11-11T14:00:00.1234567Z" → "2026-11-11 14:00:00 UTC" (sem as frações de segundo).
+ * Não usa java.time porque o minSdk 24 da aplicação não o inclui.
+ */
+private fun formatarInstante(instante: String): String {
+    val semZona = instante.removeSuffix("Z").replace('T', ' ')
+    return semZona.take("yyyy-MM-dd HH:mm:ss".length) + " UTC"
 }

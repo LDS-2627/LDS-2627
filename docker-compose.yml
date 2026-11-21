@@ -1,5 +1,7 @@
 name: dockin
+
 services:
+  # Base de dados de desenvolvimento (docker compose up).
   db:
     image: postgres:18-alpine
     restart: unless-stopped
@@ -9,17 +11,80 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       TZ: UTC
       PGTZ: UTC
-    command: ["postgres", "-c", "timezone=UTC"]
+    command: [ "postgres", "-c", "timezone=UTC" ]
     ports:
       - "127.0.0.1:${POSTGRES_PORT}:5432"
     volumes:
       - dockin_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      test: [ "CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\"" ]
       interval: 5s
       timeout: 5s
       retries: 12
       start_period: 15s
 
+  #
+  #   Levantar:  docker compose up -d --wait --force-recreate --always-recreate-deps api-testes
+  #   Parar:     docker compose stop api-testes dados-testes db-testes
+
+  db-testes:
+    image: postgres:18-alpine
+    profiles: [ testes-mobile ]
+    environment:
+      POSTGRES_DB: dockin_mobile_test
+      POSTGRES_USER: mobile
+      # Sem palavra-passe: o serviço não publica portas, só dados-testes e api-testes lhe chegam.
+      POSTGRES_HOST_AUTH_METHOD: trust
+      TZ: UTC
+    command: [ "postgres", "-c", "timezone=UTC" ]
+    tmpfs: /var/lib/postgresql
+    healthcheck:
+      test: [ "CMD", "pg_isready", "-U", "mobile", "-d", "dockin_mobile_test" ]
+      interval: 2s
+      retries: 30
+
+  # Migrações oficiais, contas de teste e DadosMobile.sql. Corre uma vez e termina.
+  dados-testes:
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    profiles: [ testes-mobile ]
+    working_dir: /repo
+    volumes:
+      - .:/repo # o monorepo inteiro: backend e AmbienteInstrumentado
+      - nuget:/root/.nuget/packages # cache dos pacotes NuGet entre execuções
+    depends_on:
+      db-testes: { condition: service_healthy }
+    environment:
+      MOBILE_TEST_DB: Host=db-testes;Database=dockin_mobile_test;Username=mobile
+    command: >
+      dotnet run --project DockIn.Mobile/tests/AmbienteInstrumentado --artifacts-path /tmp/dados
+
+  api-testes:
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    profiles: [ testes-mobile ]
+    working_dir: /repo
+    volumes:
+      - .:/repo
+      - nuget:/root/.nuget/packages
+    depends_on:
+      dados-testes: { condition: service_completed_successfully }
+    environment:
+      ConnectionStrings__DockIn: Host=db-testes;Database=dockin_mobile_test;Username=mobile
+      Jwt__Issuer: DockInMobileTestes
+      Jwt__Audience: DockInMobileTestes
+      BootstrapAdmin__Enabled: "false"
+      ASPNETCORE_ENVIRONMENT: Testing
+      DOTNET_hostBuilder__reloadConfigOnChange: "false"
+    # A chave JWT só é usada por esta API (assina e valida os próprios tokens): é gerada em cada
+    # arranque e fica só em memória. O $$ impede o compose de interpretar a substituição.
+    command: >
+      bash -c 'export Jwt__Key="$$(head -c 32 /dev/urandom | base64)"; exec dotnet run --project DockIn.Backend/src/DockIn.Api --artifacts-path /tmp/api --no-launch-profile --urls http://0.0.0.0:5000'
+    ports:
+      - "127.0.0.1:5000:5000"
+    healthcheck:
+      test: [ "CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/5000" ]
+      interval: 3s
+      retries: 100
+
 volumes:
   dockin_data:
+  nuget:

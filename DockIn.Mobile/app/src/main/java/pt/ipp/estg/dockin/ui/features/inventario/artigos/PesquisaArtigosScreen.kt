@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import pt.ipp.estg.dockin.data.remote.dto.ArtigoDto
 import pt.ipp.estg.dockin.ui.components.BarraPesquisa
 import pt.ipp.estg.dockin.ui.navigation.InternalRoutes
 
@@ -82,32 +83,42 @@ fun PesquisaArtigosScreen(model: PesquisaArtigosViewModel) {
                 }
             }
             items(estado.resultados, key = { it.id }) { artigo ->
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(artigo.nome, style = MaterialTheme.typography.titleMedium)
-                        artigo.descricao?.let { Text(it) }
-                        Text("Unidade: ${artigo.unidade}")
-                        Text("Nível mínimo: ${artigo.nivelMinimoStock}")
-                        Text(if (artigo.requerValidade) "Exige validade" else "Não exige validade")
-                        Text(if (artigo.ativo) "Ativo" else "Inativo")
-                    }
-                }
+                CartaoArtigo(artigo)
             }
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TextButton(
-                        onClick = { model.irParaPagina(estado.numeroPagina - 1) },
-                        enabled = estado.numeroPagina > 1,
-                        modifier = Modifier.testTag("artigos-anterior"),
-                    ) { Text("Anterior") }
-                    Text("Página ${estado.numeroPagina}")
-                    TextButton(
-                        onClick = { model.irParaPagina(estado.numeroPagina + 1) },
-                        enabled = estado.numeroPagina.toLong() * estado.tamanhoPagina < estado.total,
-                        modifier = Modifier.testTag("artigos-seguinte"),
-                    ) { Text("Seguinte") }
-                }
+                PaginacaoArtigos(estado, model::irParaPagina)
             }
         }
+    }
+}
+
+@Composable
+private fun CartaoArtigo(artigo: ArtigoDto) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(artigo.nome, style = MaterialTheme.typography.titleMedium)
+            artigo.descricao?.let { Text(it) }
+            Text("Unidade: ${artigo.unidade}")
+            Text("Nível mínimo: ${artigo.nivelMinimoStock}")
+            Text(if (artigo.requerValidade) "Exige validade" else "Não exige validade")
+            Text(if (artigo.ativo) "Ativo" else "Inativo")
+        }
+    }
+}
+
+@Composable
+private fun PaginacaoArtigos(estado: PesquisaArtigosEstado, aoMudarPagina: (Int) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        TextButton(
+            onClick = { aoMudarPagina(estado.numeroPagina - 1) },
+            enabled = estado.numeroPagina > 1,
+            modifier = Modifier.testTag("artigos-anterior"),
+        ) { Text("Anterior") }
+        Text("Página ${estado.numeroPagina}")
+        TextButton(
+            onClick = { aoMudarPagina(estado.numeroPagina + 1) },
+            enabled = estado.numeroPagina.toLong() * estado.tamanhoPagina < estado.total,
+            modifier = Modifier.testTag("artigos-seguinte"),
+        ) { Text("Seguinte") }
     }
 }

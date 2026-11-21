@@ -1,0 +1,35 @@
+# Preparação comum dos jobs do web.yml, ao estilo de backend-setup.
+name: Preparar frontend web
+description: Instala o Node.js, regista a execução e instala as dependências npm.
+
+inputs:
+  evidence-name:
+    description: Nome do ficheiro de evidência da execução
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+        cache: npm
+        cache-dependency-path: DockIn.Web/package-lock.json
+
+    - name: Registar a execução
+      shell: bash
+      working-directory: DockIn.Web
+      env:
+        EVIDENCE_NAME: ${{ inputs.evidence-name }}
+      run: |
+        mkdir -p "$GITHUB_WORKSPACE/ci-results/metadata"
+        printf 'componente=web\ncommit=%s\nref=%s\npipeline=%s\njob=%s\nrunner=%s\nnode=%s\nnpm=%s\n' \
+          "$GITHUB_SHA" "$GITHUB_REF" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+          "$GITHUB_JOB" "$RUNNER_NAME" "$(node --version)" "$(npm --version)" \
+          > "$GITHUB_WORKSPACE/ci-results/metadata/$EVIDENCE_NAME.md"
+        cat "$GITHUB_WORKSPACE/ci-results/metadata/$EVIDENCE_NAME.md"
+
+    - name: Instalar dependências
+      shell: bash
+      working-directory: DockIn.Web
+      run: npm ci

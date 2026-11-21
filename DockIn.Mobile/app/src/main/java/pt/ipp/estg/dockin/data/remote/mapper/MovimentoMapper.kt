@@ -25,16 +25,12 @@ fun PedidoEntrada.paraDto(): RegistarEntradaDto {
 }
 
 fun MovimentoDto.paraMovimento(): Movimento? {
-    if (operacaoStockId == null ||
-        stockLocalizacaoId == null ||
-        quantidadeResultante == null ||
-        data == null) {
+    if (operacaoStockId == null || stockLocalizacaoId == null) {
         return null
     }
-
-    return Movimento(operacaoStockId,
-        stockLocalizacaoId,
-        tipo.orEmpty(),
-        quantidadeResultante,
-        data)
+    return if (quantidadeResultante == null || data == null) {
+        null
+    } else {
+        Movimento(operacaoStockId, stockLocalizacaoId, tipo.orEmpty(), quantidadeResultante, data)
+    }
 }
