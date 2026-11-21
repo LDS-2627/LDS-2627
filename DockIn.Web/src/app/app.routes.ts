@@ -47,6 +47,20 @@ export const routes: Routes = [
         data: { perfis: ['GestorStock'] },
         children: [
           {
+            path: 'licitacoes',
+            title: 'Gestão de licitações',
+            loadComponent: () =>
+              import('./features/gestor/licitacoes/licitacoes').then((m) => m.Licitacoes),
+          },
+          {
+            path: 'licitacoes/:id',
+            title: 'Detalhe da licitação',
+            loadComponent: () =>
+              import('./features/gestor/licitacoes/detalhe-licitacao').then(
+                (m) => m.DetalheLicitacao,
+              ),
+          },
+          {
             path: '',
             title: 'DockIn — Gestor de Stock',
             loadComponent: () =>
