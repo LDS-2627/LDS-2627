@@ -1,7 +1,7 @@
 // Materializa e recupera o cenário fixo através da API real.
 // Corre antes dos E2E ou manualmente com npm run e2e:seed.
 import { pathToFileURL } from 'node:url';
-import { CENARIO, EXISTENCIAS } from '../dados/cenario.mts';
+import { CENARIO, EXISTENCIAS, PREFIXO_LOTE_VALIDADE } from '../dados/cenario.mts';
 import { BASE_API, CONTAS, credenciais, type PerfilTeste } from './ambiente.mts';
 
 type Id = string | number;
@@ -168,7 +168,10 @@ async function garantirDados(admin: string): Promise<void> {
       pedido<{ existencias: Existencia[] }>('GET', `localizacoes/${localizacaoId}/stock`, gestor);
     const esperadas = EXISTENCIAS.filter((e) => e.localizacao === chave);
     let { existencias } = await consultar();
-    if (existencias.some((e) => !esperadas.some((d) => d.referencia === e.referenciaLote))) {
+    const pertenceAoCenario = (e: Existencia) =>
+      (chave === 'comValidades' && e.referenciaLote.startsWith(PREFIXO_LOTE_VALIDADE)) ||
+      esperadas.some((d) => d.referencia === e.referenciaLote);
+    if (!existencias.every(pertenceAoCenario)) {
       throw new Error(
         `A localização ${CENARIO.localizacoes[chave]} contém lotes fora do cenário E2E.`,
       );

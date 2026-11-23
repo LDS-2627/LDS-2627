@@ -3,7 +3,7 @@ import { afterEach, beforeEach } from 'vitest';
 import { abrirBrowser, clicar, elemento, entrar, guardarCaptura } from './apoio';
 
 // Um browser novo por teste. Opcionalmente, abre já uma consulta do Gestor.
-export function prepararBrowser(ecra?: 'artigos' | 'existencias') {
+export function prepararBrowser(ecra?: 'artigos' | 'existencias' | 'alertas-validade' | 'alertas-stock-baixo') {
   let driver: WebDriver | undefined;
 
   beforeEach(async () => {
@@ -11,7 +11,7 @@ export function prepararBrowser(ecra?: 'artigos' | 'existencias') {
     if (ecra) {
       await entrar(driver, 'gestor');
       await clicar(driver, `menu-gestor-${ecra}`);
-      await elemento(driver, `${ecra}-tabela`);
+      await elemento(driver, `${ecra}-estado-pagina`);
     }
   });
 
