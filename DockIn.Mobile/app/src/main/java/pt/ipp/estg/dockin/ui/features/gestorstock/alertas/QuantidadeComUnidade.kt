@@ -1,4 +1,4 @@
-package pt.ipp.estg.dockin.data.remote.mapper
+package pt.ipp.estg.dockin.ui.features.gestorstock.alertas
 
 private val UNIDADES_INTEIRAS = setOf("Unidade", "Caixa")
 private val CASAS_NULAS = Regex("""\.0+$""")

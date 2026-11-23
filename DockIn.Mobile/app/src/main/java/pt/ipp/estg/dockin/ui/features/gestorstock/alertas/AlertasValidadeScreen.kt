@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import pt.ipp.estg.dockin.data.remote.dto.AlertaValidadeDto
 import pt.ipp.estg.dockin.data.remote.dto.PaginaValidadesDto
-import pt.ipp.estg.dockin.data.remote.mapper.quantidadeComUnidade
 import pt.ipp.estg.dockin.ui.navigation.InternalRoutes
 
 private val TEXTOS = TextosAlertas(

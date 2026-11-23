@@ -1,4 +1,4 @@
-package pt.ipp.estg.dockin.data.remote.mapper
+package pt.ipp.estg.dockin.ui.features.gestorstock.alertas
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -6,7 +6,7 @@ import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
 @RunWith(Parameterized::class)
-class QuantidadeMapperTest(
+class QuantidadeComUnidadeTest(
     private val quantidade: String,
     private val unidade: String,
     private val esperado: String,

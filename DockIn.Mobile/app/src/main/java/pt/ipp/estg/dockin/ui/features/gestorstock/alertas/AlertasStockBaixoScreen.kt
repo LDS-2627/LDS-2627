@@ -3,7 +3,6 @@ package pt.ipp.estg.dockin.ui.features.gestorstock.alertas
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import pt.ipp.estg.dockin.data.remote.dto.PaginaStockBaixoDto
-import pt.ipp.estg.dockin.data.remote.mapper.quantidadeComUnidade
 import pt.ipp.estg.dockin.ui.navigation.InternalRoutes
 
 private val TEXTOS = TextosAlertas(
