@@ -1,0 +1,86 @@
+<!-- Ecrã W-GS-05 — Alertas — Validade (protótipo de baixa fidelidade m2 v01, secção 3.3). -->
+<h2 class="mb-4">Alertas — Validade</h2>
+
+<app-barra-pesquisa
+  prefixo="alertas-validade"
+  rotulo="Pesquisar artigo / lote / localização"
+  [desativada]="consulta.aCarregar()"
+  (consultar)="consulta.pesquisar($event)"
+/>
+
+<app-mensagem-erro [erro]="consulta.erro()" />
+
+@if (consulta.aCarregar()) {
+  <p data-testid="alertas-validade-a-carregar" class="text-muted" role="status">
+    A carregar alertas…
+  </p>
+}
+
+@if (consulta.resultado(); as pagina) {
+  <p data-testid="alertas-validade-referencia" class="text-muted">
+    Data de referência (UTC): {{ pagina.dataReferencia }}
+  </p>
+
+  @if (pagina.itens.length === 0) {
+    <p data-testid="alertas-validade-sem-resultados" class="alert alert-secondary" role="status">
+      Não foram encontrados alertas de validade.
+    </p>
+  } @else {
+    @if (expirados().length > 0) {
+      <section class="mb-4">
+        <h3 class="h5 text-danger">Expirados</h3>
+        <ng-container
+          [ngTemplateOutlet]="tabela"
+          [ngTemplateOutletContext]="{ alertas: expirados(), testId: 'alertas-validade-expirados' }"
+        />
+      </section>
+    }
+
+    @if (proximos().length > 0) {
+      <section class="mb-4">
+        <h3 class="h5">Expiram nos próximos {{ pagina.antecedenciaDias }} dias</h3>
+        <ng-container
+          [ngTemplateOutlet]="tabela"
+          [ngTemplateOutletContext]="{ alertas: proximos(), testId: 'alertas-validade-proximos' }"
+        />
+      </section>
+    }
+
+    <app-paginacao
+      prefixo="alertas-validade"
+      [pagina]="pagina"
+      [totalPaginas]="consulta.totalPaginas()"
+      [desativada]="consulta.aCarregar()"
+      (mudarPagina)="consulta.irParaPagina($event)"
+    />
+  }
+}
+
+<ng-template #tabela let-alertas="alertas" let-testId="testId">
+  <table [attr.data-testid]="testId" class="table table-striped align-middle">
+    <thead>
+      <tr>
+        <th scope="col">Artigo</th>
+        <th scope="col">Lote</th>
+        <th scope="col">Validade</th>
+        <th scope="col">Localização</th>
+        <th scope="col">Armazém</th>
+        <th scope="col" class="text-end">Quantidade</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (a of alertas; track a.loteId + '-' + a.localizacaoId) {
+        <tr>
+          <td>{{ a.nomeArtigo }}</td>
+          <td>{{ a.referenciaLote }}</td>
+          <td>{{ a.validade }}</td>
+          <td>{{ a.codigoLocalizacao }}</td>
+          <td>{{ a.armazemId }}</td>
+          <td class="text-end">
+            {{ a.quantidade | quantidadeFormatada: a.unidade }} {{ a.unidade }}
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</ng-template>
