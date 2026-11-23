@@ -1,8 +1,9 @@
-import { inject, Service } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
-import { Artigo, ExistenciaPesquisa, LocalizacaoExistencias } from '../models/inventario';
-import { Id, Pagina } from '../models/tipos-api';
-import { ApiClient } from './api-client';
+import {inject, Service} from '@angular/core';
+import {firstValueFrom} from 'rxjs';
+import {Artigo, ExistenciaPesquisa, LocalizacaoExistencias} from '../models/inventario';
+import {Id, Pagina, Quantidade} from '../models/tipos-api';
+import {ApiClient} from './api-client';
+import {AlocacaoStock, ExistenciaAlocadaDTO} from '../models/alocacaoStock';
 
 // StockConsultaService no I010: consultas de existências do Gestor (F005, F011). Só leitura.
 @Service()
@@ -29,6 +30,17 @@ export class StockService {
     return firstValueFrom(
       this.api.get<LocalizacaoExistencias>(`localizacoes/${localizacaoId}/stock`),
     );
+  }
+
+  alocarProdutos(loteId: Id, origem: Id, destino: Id, quantidade: Quantidade): Promise<AlocacaoStock> {
+    return firstValueFrom(
+      this.api.post<AlocacaoStock>('inventario/alocacoes', {
+        loteId,
+        origem,
+        destino,
+        quantidade
+      })
+    )
   }
 
   pesquisarArtigos(

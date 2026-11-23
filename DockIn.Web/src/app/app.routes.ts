@@ -1,7 +1,7 @@
-import { Routes } from '@angular/router';
-import { perfilGuard } from './core/perfil-guard';
-import { rotaDeEntrada } from './core/rota-inicial';
-import { ShellComponent } from './layout/shell/shell';
+import {Routes} from '@angular/router';
+import {perfilGuard} from './core/perfil-guard';
+import {rotaDeEntrada} from './core/rota-inicial';
+import {ShellComponent} from './layout/shell/shell';
 
 export const routes: Routes = [
   {
@@ -13,11 +13,11 @@ export const routes: Routes = [
     path: '',
     component: ShellComponent,
     children: [
-      { path: '', pathMatch: 'full', redirectTo: rotaDeEntrada },
+      {path: '', pathMatch: 'full', redirectTo: rotaDeEntrada},
       {
         path: 'administrador/utilizadores',
         canActivate: [perfilGuard],
-        data: { perfis: ['Administrador'] },
+        data: {perfis: ['Administrador']},
         title: 'DockIn — Gestão de utilizadores',
         loadComponent: () =>
           import('./features/administrador/utilizadores/utilizadores').then((m) => m.Utilizadores),
@@ -25,7 +25,7 @@ export const routes: Routes = [
       {
         path: 'administrador',
         canActivate: [perfilGuard],
-        data: { perfis: ['Administrador'] },
+        data: {perfis: ['Administrador']},
         children: [
           {
             path: 'armazens',
@@ -44,7 +44,7 @@ export const routes: Routes = [
       {
         path: 'gestor',
         canActivate: [perfilGuard],
-        data: { perfis: ['GestorStock'] },
+        data: {perfis: ['GestorStock']},
         children: [
           {
             path: '',
@@ -63,12 +63,17 @@ export const routes: Routes = [
             title: 'Pesquisa Artigos',
             loadComponent: () => import('./features/gestor/artigos/artigos').then((m) => m.Artigos),
           },
+          {
+            path: 'alocacao',
+            title: 'Alocar Produtos',
+            loadComponent: () => import('./features/gestor/alocacao/alocacao').then(m => m.Alocacao),
+          },
         ],
       },
       {
         path: 'licitador',
         canActivate: [perfilGuard],
-        data: { perfis: ['Licitador'] },
+        data: {perfis: ['Licitador']},
         title: 'DockIn — Licitador',
         loadComponent: () =>
           import('./features/licitador/inicio-licitador/inicio-licitador').then(
@@ -77,5 +82,5 @@ export const routes: Routes = [
       },
     ],
   },
-  { path: '**', redirectTo: '' },
+  {path: '**', redirectTo: ''},
 ];

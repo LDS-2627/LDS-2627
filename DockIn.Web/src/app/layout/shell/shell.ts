@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { ROTA_LOGIN } from '../../core/rota-inicial';
-import { AuthService } from '../../services/auth';
-import { Perfil } from '../../models/perfil';
+import {ChangeDetectionStrategy, Component, computed, effect, inject} from '@angular/core';
+import {Router, RouterLink, RouterLinkActive, RouterOutlet} from '@angular/router';
+import {ROTA_LOGIN} from '../../core/rota-inicial';
+import {AuthService} from '../../services/auth';
+import {Perfil} from '../../models/perfil';
 
 interface ItemMenu {
   rotulo: string;
@@ -12,19 +12,20 @@ interface ItemMenu {
 // Cada funcionalidade acrescenta aqui as suas entradas, só nos perfis autorizados.
 const MENU: Record<Perfil, ItemMenu[]> = {
   Administrador: [
-    { rotulo: 'Início', rota: '/administrador' },
-    { rotulo: 'Utilizadores', rota: '/administrador/utilizadores' },
-    { rotulo: 'Armazéns e localizações', rota: '/administrador/armazens' },
-    { rotulo: 'Catálogo de artigos', rota: '/administrador/artigos' },
+    {rotulo: 'Início', rota: '/administrador'},
+    {rotulo: 'Utilizadores', rota: '/administrador/utilizadores'},
+    {rotulo: 'Armazéns e localizações', rota: '/administrador/armazens'},
+    {rotulo: 'Catálogo de artigos', rota: '/administrador/artigos'},
   ],
 
   GestorStock: [
-    { rotulo: 'Início', rota: '/gestor' },
-    { rotulo: 'Existências', rota: '/gestor/existencias' },
-    { rotulo: 'Artigos', rota: '/gestor/artigos' },
+    {rotulo: 'Início', rota: '/gestor'},
+    {rotulo: 'Existências', rota: '/gestor/existencias'},
+    {rotulo: 'Artigos', rota: '/gestor/artigos'},
+    {rotulo: 'Alocacao', rota: '/gestor/alocacao'},
   ],
 
-  Licitador: [{ rotulo: 'Início', rota: '/licitador' }],
+  Licitador: [{rotulo: 'Início', rota: '/licitador'}],
 };
 
 const NOME_PERFIL: Record<Perfil, string> = {
