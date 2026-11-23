@@ -6,9 +6,7 @@ import { LicitacaoAberta, prazoTerminado } from '../../../models/participacao-li
 import { ParticipacaoLicitacoesService } from '../../../services/participacao-licitacoes';
 import { MensagemErro } from '../../../shared/mensagem-erro/mensagem-erro';
 import { QuantidadeFormatada } from '../../../shared/quantidade-formatada';
-
-// Relógio do ecrã; os testes substituem-no para controlar o instante atual.
-export const RELOGIO = { agora: (): Date => new Date() };
+import { RELOGIO } from '../../../shared/relogio';
 
 // W-LIC-02 — Licitação, detalhe (F016). Mostra só os dados públicos da licitação aberta:
 // as propostas de outros licitadores não são pedidas nem mostradas.

@@ -1,0 +1,106 @@
+<h2 class="mb-3">Apresentar proposta</h2>
+
+@if (aCarregar()) {
+  <p class="text-muted" role="status" data-testid="proposta-a-carregar">A carregar…</p>
+}
+
+@if (licitacao(); as l) {
+  <p class="lead" data-testid="proposta-licitacao">
+    Licitação {{ l.id }} • {{ l.nomeArtigo }} •
+    {{ l.quantidadePretendida | quantidadeFormatada: l.unidade }} {{ l.unidade }} • Aberto até
+    {{ l.prazoSubmissao | date: 'yyyy-MM-dd HH:mm' }}
+  </p>
+}
+
+<app-mensagem-erro [erro]="erro()" />
+@if (bloqueio()) {
+  <p class="alert alert-warning" role="status" data-testid="proposta-bloqueio">
+    {{ bloqueio() }}
+  </p>
+}
+
+@if (submetida(); as p) {
+  <div class="alert alert-success" role="status" data-testid="proposta-sucesso">
+    <p class="mb-1">Proposta submetida com sucesso.</p>
+    <p class="mb-0">
+      Valor total: € {{ p.valorTotal }} • Prazo de entrega: {{ p.prazoEntregaDias }} dias •
+      Submetida em {{ p.dataSubmissao | date: 'yyyy-MM-dd HH:mm' }}
+    </p>
+  </div>
+  <p>A proposta já não pode ser alterada nem retirada.</p>
+  <a
+    class="btn btn-outline-secondary"
+    routerLink="/licitador/licitacoes"
+    data-testid="proposta-voltar"
+    >Voltar às licitações abertas</a
+  >
+} @else {
+  <form (ngSubmit)="submeter()" novalidate>
+    <fieldset [disabled]="!formularioAtivo() || aSubmeter()">
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label for="proposta-valor" class="form-label">Valor total proposto (€)</label>
+          <input
+            id="proposta-valor"
+            name="valorTotal"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            class="form-control"
+            data-testid="proposta-valor"
+            [class.is-invalid]="validar() && erroValor()"
+            [attr.aria-describedby]="validar() && erroValor() ? 'proposta-valor-erro' : null"
+            [(ngModel)]="valorTotal"
+          />
+          @if (validar() && erroValor(); as mensagem) {
+            <div
+              id="proposta-valor-erro"
+              class="invalid-feedback"
+              data-testid="proposta-valor-erro"
+            >
+              {{ mensagem }}
+            </div>
+          }
+        </div>
+        <div class="col-md-6">
+          <label for="proposta-prazo" class="form-label">Prazo de entrega (dias)</label>
+          <input
+            id="proposta-prazo"
+            name="prazoEntrega"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            class="form-control"
+            data-testid="proposta-prazo"
+            [class.is-invalid]="validar() && erroPrazo()"
+            [attr.aria-describedby]="validar() && erroPrazo() ? 'proposta-prazo-erro' : null"
+            [(ngModel)]="prazoEntrega"
+          />
+          @if (validar() && erroPrazo(); as mensagem) {
+            <div
+              id="proposta-prazo-erro"
+              class="invalid-feedback"
+              data-testid="proposta-prazo-erro"
+            >
+              {{ mensagem }}
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary" data-testid="proposta-submeter">
+          {{ aSubmeter() ? 'A submeter…' : 'Submeter proposta' }}
+        </button>
+      </div>
+    </fieldset>
+  </form>
+  <a
+    class="btn btn-outline-secondary mt-2"
+    [routerLink]="['/licitador/licitacoes', id]"
+    data-testid="proposta-cancelar"
+    [class.disabled]="aSubmeter()"
+    [attr.aria-disabled]="aSubmeter()"
+    >Cancelar</a
+  >
+}

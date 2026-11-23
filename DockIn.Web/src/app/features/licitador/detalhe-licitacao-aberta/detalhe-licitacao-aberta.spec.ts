@@ -3,7 +3,8 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { ErroApi } from '../../../models/erro-api';
 import { LicitacaoAberta } from '../../../models/participacao-licitacoes';
 import { ParticipacaoLicitacoesService } from '../../../services/participacao-licitacoes';
-import { DetalheLicitacaoAberta, RELOGIO } from './detalhe-licitacao-aberta';
+import { RELOGIO } from '../../../shared/relogio';
+import { DetalheLicitacaoAberta } from './detalhe-licitacao-aberta';
 
 // Dados sintéticos. O ID 9007199254740993 perde precisão se for convertido para number.
 const ID_GRANDE = '9007199254740993';
@@ -82,6 +83,18 @@ describe('TC-UT-WEB-LIC-104 — Detalhe da licitação aberta (W-LIC-02)', () =>
     expect(existe('detalhe-licitacao-prazo-terminado')).toBe(false);
   });
 
+  it('liga ao formulário de proposta enquanto o prazo não terminou', async () => {
+    // Arrange
+    servico.obterAberta.mockResolvedValue(licitacao);
+
+    // Act
+    await abrir();
+
+    // Assert
+    const link = ecra.querySelector('[data-testid="detalhe-licitacao-apresentar-proposta"]');
+    expect(link?.getAttribute('href')).toBe(`/licitador/licitacoes/${ID_GRANDE}/proposta`);
+  });
+
   it('avisa que o prazo terminou quando a licitação continua aberta depois do prazo', async () => {
     // Arrange
     RELOGIO.agora = () => new Date('2026-12-10T18:00:00Z');
@@ -92,6 +105,7 @@ describe('TC-UT-WEB-LIC-104 — Detalhe da licitação aberta (W-LIC-02)', () =>
 
     // Assert
     expect(existe('detalhe-licitacao-prazo-terminado')).toBe(true);
+    expect(existe('detalhe-licitacao-apresentar-proposta')).toBe(false);
   });
 
   it('informa que a licitação não existe ou foi encerrada quando a API devolve 404', async () => {

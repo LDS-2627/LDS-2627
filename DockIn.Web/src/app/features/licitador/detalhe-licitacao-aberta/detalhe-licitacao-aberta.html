@@ -48,5 +48,12 @@
     <p class="alert alert-warning" role="status" data-testid="detalhe-licitacao-prazo-terminado">
       O prazo de submissão terminou. Já não é possível apresentar propostas.
     </p>
+  } @else {
+    <a
+      class="btn btn-primary"
+      [routerLink]="['/licitador/licitacoes', l.id, 'proposta']"
+      data-testid="detalhe-licitacao-apresentar-proposta"
+      >Apresentar proposta</a
+    >
   }
 }
