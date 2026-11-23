@@ -1,15 +1,14 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { AlertasService } from '../../../services/alertas';
 import { BarraPesquisa } from '../../../shared/barra-pesquisa/barra-pesquisa';
 import { ConsultaPaginada } from '../../../shared/consulta-paginada';
 import { MensagemErro } from '../../../shared/mensagem-erro/mensagem-erro';
 import { Paginacao } from '../../../shared/paginacao/paginacao';
-import { QuantidadeFormatada } from '../../../shared/quantidade-formatada';
+import { TabelaValidades } from './tabela-validades/tabela-validades';
 
 // Ecrã W-GS-05 — alertas de validade (F009): os lotes expirados aparecem separados dos próximos.
 @Component({
-  imports: [NgTemplateOutlet, BarraPesquisa, MensagemErro, Paginacao, QuantidadeFormatada],
+  imports: [BarraPesquisa, MensagemErro, Paginacao, TabelaValidades],
   selector: 'app-alertas-validade',
   styleUrl: './alertas-validade.scss',
   templateUrl: './alertas-validade.html',

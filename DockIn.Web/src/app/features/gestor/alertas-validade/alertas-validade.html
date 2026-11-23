@@ -29,20 +29,14 @@
     @if (expirados().length > 0) {
       <section class="mb-4">
         <h3 class="h5 text-danger">Expirados</h3>
-        <ng-container
-          [ngTemplateOutlet]="tabela"
-          [ngTemplateOutletContext]="{ alertas: expirados(), testId: 'alertas-validade-expirados' }"
-        />
+        <app-tabela-validades [alertas]="expirados()" testId="alertas-validade-expirados" />
       </section>
     }
 
     @if (proximos().length > 0) {
       <section class="mb-4">
         <h3 class="h5">Expiram nos próximos {{ pagina.antecedenciaDias }} dias</h3>
-        <ng-container
-          [ngTemplateOutlet]="tabela"
-          [ngTemplateOutletContext]="{ alertas: proximos(), testId: 'alertas-validade-proximos' }"
-        />
+        <app-tabela-validades [alertas]="proximos()" testId="alertas-validade-proximos" />
       </section>
     }
 
@@ -55,32 +49,3 @@
     />
   }
 }
-
-<ng-template #tabela let-alertas="alertas" let-testId="testId">
-  <table [attr.data-testid]="testId" class="table table-striped align-middle">
-    <thead>
-      <tr>
-        <th scope="col">Artigo</th>
-        <th scope="col">Lote</th>
-        <th scope="col">Validade</th>
-        <th scope="col">Localização</th>
-        <th scope="col">Armazém</th>
-        <th scope="col" class="text-end">Quantidade</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (a of alertas; track a.loteId + '-' + a.localizacaoId) {
-        <tr>
-          <td>{{ a.nomeArtigo }}</td>
-          <td>{{ a.referenciaLote }}</td>
-          <td>{{ a.validade }}</td>
-          <td>{{ a.codigoLocalizacao }}</td>
-          <td>{{ a.armazemId }}</td>
-          <td class="text-end">
-            {{ a.quantidade | quantidadeFormatada: a.unidade }} {{ a.unidade }}
-          </td>
-        </tr>
-      }
-    </tbody>
-  </table>
-</ng-template>
