@@ -53,18 +53,29 @@ describe('AlertasService', () => {
     expect(await resposta).toEqual(pagina);
   });
 
-  it.each([401, 403, 500])(
-    'TC-UT-WEB-STK-003 — propaga como ErroApi uma resposta %i',
-    async (status) => {
+  it.each<{ rota: string; status: number }>([
+    { rota: 'validade', status: 401 },
+    { rota: 'validade', status: 403 },
+    { rota: 'validade', status: 500 },
+    { rota: 'stock-baixo', status: 401 },
+    { rota: 'stock-baixo', status: 403 },
+    { rota: 'stock-baixo', status: 500 },
+  ])(
+    'TC-UT-WEB-STK-003 — propaga como ErroApi uma resposta $status de $rota',
+    async ({ rota, status }) => {
       // Arrange
       const problema = { codigo: 'ERRO', mensagem: 'Falhou.' };
+      const consultas: Record<string, () => Promise<unknown>> = {
+        validade: () => service.consultarValidades(1, 10, ''),
+        'stock-baixo': () => service.consultarStockBaixo(1, 10, ''),
+      };
 
       // Act
-      const resposta = service.consultarValidades(1, 10, '');
+      const resposta = consultas[rota]();
 
       // Assert
       http
-        .expectOne((p) => p.url.endsWith('/alertas/validade'))
+        .expectOne((p) => p.url.endsWith(`/alertas/${rota}`))
         .flush(problema, { status, statusText: 'Erro' });
       await expect(resposta).rejects.toMatchObject({ name: 'ErroApi', status });
     },
