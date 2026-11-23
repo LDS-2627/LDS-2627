@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ErroApi, paraErroApi } from '../../../models/erro-api';
 import { LicitacaoAberta } from '../../../models/participacao-licitacoes';
 import { Pagina } from '../../../models/tipos-api';
@@ -13,7 +14,7 @@ const TAMANHO_PAGINA = 10;
 // o ecrã não filtra nem esconde nada por conta própria.
 @Component({
   selector: 'app-licitacoes-abertas',
-  imports: [DatePipe, MensagemErro, QuantidadeFormatada],
+  imports: [DatePipe, RouterLink, MensagemErro, QuantidadeFormatada],
   templateUrl: './licitacoes-abertas.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

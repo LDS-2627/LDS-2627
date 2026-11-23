@@ -86,6 +86,14 @@ export const routes: Routes = [
                 (m) => m.LicitacoesAbertas,
               ),
           },
+          {
+            path: 'licitacoes/:id',
+            title: 'Licitação — Detalhe',
+            loadComponent: () =>
+              import('./features/licitador/detalhe-licitacao-aberta/detalhe-licitacao-aberta').then(
+                (m) => m.DetalheLicitacaoAberta,
+              ),
+          },
         ],
       },
     ],

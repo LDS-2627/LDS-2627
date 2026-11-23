@@ -52,6 +52,13 @@ export interface Participacao {
   algumaPropostaMinhaSelecionada: boolean;
 }
 
+// A API recusa propostas a partir do instante do prazo (instante UTC >= prazoSubmissao).
+// Terminar o prazo não encerra a licitação: ela pode continuar no estado Aberto.
+// O relógio entra por parâmetro para os testes o controlarem.
+export function prazoTerminado(prazoSubmissao: Instante, agora: Date): boolean {
+  return agora.getTime() >= Date.parse(prazoSubmissao);
+}
+
 // Paginação comum às consultas do Licitador.
 export interface PaginaPedida {
   numeroPagina: number;

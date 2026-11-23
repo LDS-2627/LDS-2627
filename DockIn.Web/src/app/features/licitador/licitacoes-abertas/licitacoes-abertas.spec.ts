@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { ErroApi } from '../../../models/erro-api';
 import { LicitacaoAberta } from '../../../models/participacao-licitacoes';
 import { Pagina } from '../../../models/tipos-api';
@@ -46,8 +47,23 @@ describe('TC-UT-WEB-LIC-102 — Licitações abertas (W-LIC-01)', () => {
     servico = { listarAbertas: vi.fn() };
     await TestBed.configureTestingModule({
       imports: [LicitacoesAbertas],
-      providers: [{ provide: ParticipacaoLicitacoesService, useValue: servico }],
+      providers: [provideRouter([]), { provide: ParticipacaoLicitacoesService, useValue: servico }],
     }).compileComponents();
+  });
+
+  it('liga cada licitação ao respetivo detalhe', async () => {
+    // Arrange
+    servico.listarAbertas.mockResolvedValue(pagina([licitacao({ id: '9007199254740993' })]));
+
+    // Act
+    await abrir();
+
+    // Assert
+    const link = ecra.querySelector<HTMLAnchorElement>(
+      '[data-testid="licitacoes-abertas-abrir-9007199254740993"]',
+    );
+    expect(link?.getAttribute('href')).toBe('/licitador/licitacoes/9007199254740993');
+    expect(link?.textContent?.trim()).toBe('Abrir detalhe');
   });
 
   it('pede a primeira página com 10 licitações ao abrir o ecrã', async () => {

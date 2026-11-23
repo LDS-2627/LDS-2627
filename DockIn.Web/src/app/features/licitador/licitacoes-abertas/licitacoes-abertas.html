@@ -22,6 +22,7 @@
             <th scope="col">Artigo</th>
             <th scope="col">Quantidade pretendida</th>
             <th scope="col">Prazo propostas</th>
+            <th scope="col">Ação</th>
           </tr>
         </thead>
         <tbody>
@@ -34,6 +35,15 @@
                 {{ licitacao.unidade }}
               </td>
               <td>{{ licitacao.prazoSubmissao | date: 'yyyy-MM-dd HH:mm' }}</td>
+              <td>
+                <a
+                  class="btn btn-outline-primary btn-sm"
+                  [routerLink]="['/licitador/licitacoes', licitacao.id]"
+                  [attr.data-testid]="'licitacoes-abertas-abrir-' + licitacao.id"
+                  [attr.aria-label]="'Abrir detalhe da licitação ' + licitacao.id"
+                  >Abrir detalhe</a
+                >
+              </td>
             </tr>
           }
         </tbody>
