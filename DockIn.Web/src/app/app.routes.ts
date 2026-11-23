@@ -69,11 +69,24 @@ export const routes: Routes = [
         path: 'licitador',
         canActivate: [perfilGuard],
         data: { perfis: ['Licitador'] },
-        title: 'DockIn — Licitador',
-        loadComponent: () =>
-          import('./features/licitador/inicio-licitador/inicio-licitador').then(
-            (m) => m.InicioLicitador,
-          ),
+        children: [
+          {
+            path: '',
+            title: 'DockIn — Licitador',
+            loadComponent: () =>
+              import('./features/licitador/inicio-licitador/inicio-licitador').then(
+                (m) => m.InicioLicitador,
+              ),
+          },
+          {
+            path: 'licitacoes',
+            title: 'Licitações abertas',
+            loadComponent: () =>
+              import('./features/licitador/licitacoes-abertas/licitacoes-abertas').then(
+                (m) => m.LicitacoesAbertas,
+              ),
+          },
+        ],
       },
     ],
   },
