@@ -1,0 +1,26 @@
+<form class="row g-2 mb-4" (ngSubmit)="consultar.emit(pesquisa)" novalidate>
+  <div class="col-md-8">
+    <label class="visually-hidden" [attr.for]="prefixo() + '-pesquisa'">{{ rotulo() }}</label>
+    <input
+      [id]="prefixo() + '-pesquisa'"
+      [attr.data-testid]="prefixo() + '-pesquisa'"
+      name="pesquisa"
+      type="search"
+      class="form-control"
+      [placeholder]="rotulo()"
+      autocomplete="off"
+      [(ngModel)]="pesquisa"
+    />
+  </div>
+
+  <div class="col-md-auto">
+    <button
+      [attr.data-testid]="prefixo() + '-consultar'"
+      type="submit"
+      class="btn btn-primary"
+      [disabled]="desativada()"
+    >
+      Consultar
+    </button>
+  </div>
+</form>
