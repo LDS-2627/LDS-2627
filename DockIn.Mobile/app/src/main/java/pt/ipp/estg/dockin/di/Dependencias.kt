@@ -1,6 +1,7 @@
 package pt.ipp.estg.dockin.di
 
 import pt.ipp.estg.dockin.data.remote.retrofit.RetrofitHelper
+import pt.ipp.estg.dockin.data.repository.AlertasRepository
 import pt.ipp.estg.dockin.data.repository.InventarioRepository
 import pt.ipp.estg.dockin.data.repository.auth.SessaoRepository
 import pt.ipp.estg.dockin.data.repository.GestorStockRepository
@@ -13,6 +14,7 @@ object Dependencias {
     val inventarioRepository by lazy { InventarioRepository(RetrofitHelper.inventarioApi, sessaoRepository) }
     val sessaoRepository: SessaoRepository by lazy { SessaoRepository(RetrofitHelper.api) }
     val gestorStockRepository by lazy { GestorStockRepository(RetrofitHelper.gestorStockApi, sessaoRepository) }
+    val alertasRepository by lazy { AlertasRepository(RetrofitHelper.alertasApi, sessaoRepository) }
     // Operações de stock do Operador (I059). Recebe a mesma sessão, para usar o token de quem iniciou sessão.
     val operacoesRepository by lazy { OperacoesRepository(RetrofitHelper.movimentosApi, sessaoRepository) }
 }
