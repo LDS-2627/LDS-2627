@@ -11,6 +11,8 @@ enum class InternalRoutes(val label: String) {
     Stock("Consulta de stock"),
     Articles("Pesquisa de artigos"),
     StockManagement("Existências por localização"),
+    ExpiryAlerts("Alertas de validade"),
+    LowStockAlerts("Alertas de stock baixo"),
 }
 
 
@@ -32,5 +34,7 @@ val Perfil.areas: List<InternalRoutes>
         )
         Perfil.GestorStock -> listOf(
             InternalRoutes.StockManagement,
+            InternalRoutes.ExpiryAlerts,
+            InternalRoutes.LowStockAlerts,
         )
     }

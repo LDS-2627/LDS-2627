@@ -29,9 +29,13 @@ class AreasDoPerfilTest {
     }
 
     @Test
-    fun `TC-UT-MOB-ACC-020 o Gestor ve apenas existencias por localizacao`() {
+    fun `TC-UT-MOB-ACC-020 o Gestor ve apenas existencias por localizacao e alertas`() {
         // Arrange
-        val esperado = listOf(InternalRoutes.StockManagement)
+        val esperado = listOf(
+            InternalRoutes.StockManagement,
+            InternalRoutes.ExpiryAlerts,
+            InternalRoutes.LowStockAlerts,
+        )
         // Act
         val areas = Perfil.GestorStock.areas
         // Assert
