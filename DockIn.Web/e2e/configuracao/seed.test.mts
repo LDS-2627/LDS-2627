@@ -102,8 +102,9 @@ test('recupera uma preparação interrompida, repõe quantidades e não duplica 
   interromper = false;
   await semear();
   assert.equal(armazens.length, 1);
-  assert.equal(locais.length, 3);
-  assert.equal(artigos.length, 2);
+  // As localizações do cenário mais o destino das alocações.
+  assert.equal(locais.length, Object.keys(CENARIO.localizacoes).length + 1);
+  assert.equal(artigos.length, Object.keys(CENARIO.artigos).length);
   assert.equal(stock.length, EXISTENCIAS.length);
   for (const esperada of EXISTENCIAS) {
     assert.equal(

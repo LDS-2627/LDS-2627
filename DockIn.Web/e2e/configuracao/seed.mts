@@ -5,20 +5,24 @@ import { CENARIO, EXISTENCIAS } from '../dados/cenario.mts';
 import { BASE_API, CONTAS, credenciais, type PerfilTeste } from './ambiente.mts';
 
 type Id = string | number;
+
 interface Pagina<T> {
   itens: T[];
   total: string | number;
 }
+
 interface Armazem {
   id: Id;
   nome: string;
   ativo: boolean;
 }
+
 interface Localizacao {
   localizacaoId: Id;
   codigo: string;
   ativo: boolean;
 }
+
 interface Artigo {
   id: Id;
   nome: string;
@@ -27,6 +31,7 @@ interface Artigo {
   nivelMinimoStock: string;
   ativo: boolean;
 }
+
 interface Existencia {
   artigoId: Id;
   loteId: Id;
@@ -38,6 +43,7 @@ interface Existencia {
 
 class ErroApi extends Error {
   readonly status: number;
+
   constructor(status: number, mensagem: string) {
     super(mensagem);
     this.status = status;
@@ -215,6 +221,47 @@ async function garantirDados(admin: string): Promise<void> {
         });
       }
     }
+  }
+
+  await garantirDestinoAlocacao(admin, operador, gestor, armazem.id, locais);
+}
+
+// Destino das alocações (F006): os testes juntam-lhe o lote da origem, por isso o seed repõe a
+// zero o que lá estiver. Só pode conter esse lote.
+async function garantirDestinoAlocacao(
+  admin: string,
+  operador: string,
+  gestor: string,
+  armazemId: Id,
+  locais: Localizacao[],
+): Promise<void> {
+  const codigo = CENARIO.destinoAlocacao;
+  const loteDaOrigem = EXISTENCIAS.find((e) => e.localizacao === 'origemAlocacao')!.referencia;
+  const destino =
+    unico(locais, (l) => l.codigo === codigo, codigo) ??
+    (await pedido<Localizacao>('POST', 'localizacoes', admin, {
+      armazemId,
+      codigo,
+      tipo: 'Prateleira',
+    }));
+  if (!destino.ativo) throw new Error(`A localização ${codigo} está inativa.`);
+
+  const { existencias } = await pedido<{ existencias: Existencia[] }>(
+    'GET',
+    `localizacoes/${destino.localizacaoId}/stock`,
+    gestor,
+  );
+  if (existencias.some((e) => e.referenciaLote !== loteDaOrigem)) {
+    throw new Error(`A localização ${codigo} contém lotes fora do cenário E2E.`);
+  }
+  for (const existencia of existencias.filter((e) => Number(e.quantidade) !== 0)) {
+    await pedido('POST', 'movimentos/ajustes', operador, {
+      localizacaoId: destino.localizacaoId,
+      loteId: existencia.loteId,
+      quantidade: '0',
+      justificacao: 'Reposição do cenário fixo dos testes E2E.',
+      versaoObservada: existencia.versao,
+    });
   }
 }
 
