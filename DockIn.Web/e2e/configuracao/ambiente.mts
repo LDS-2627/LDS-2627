@@ -24,12 +24,14 @@ export const BASE_API = semBarraFinal(process.env['E2E_BASE_API'] ?? 'http://loc
 
 export type PerfilTeste = 'administrador' | 'gestor' | 'operador' | 'licitador' | 'outroLicitador';
 
+// Por omissão, os emails da pipeline. Cada um pode ser trocado por variável de ambiente, para usar
+// contas que já existem numa base de dados local com outra palavra-passe.
 export const CONTAS = {
-  gestor: 'gestor@gmail.com',
-  operador: 'operador@gmail.com',
-  licitador: 'licitador@gmail.com',
+  gestor: process.env['E2E_EMAIL_GESTOR'] || 'gestor@gmail.com',
+  operador: process.env['E2E_EMAIL_OPERADOR'] || 'operador@gmail.com',
+  licitador: process.env['E2E_EMAIL_LICITADOR'] || 'licitador@gmail.com',
   // Segundo Licitador: isolamento das propostas entre licitadores (plano de testes Web, secção 6).
-  outroLicitador: 'licitador2@gmail.com',
+  outroLicitador: process.env['E2E_EMAIL_OUTRO_LICITADOR'] || 'licitador2@gmail.com',
 };
 
 function variavel(nomes: string[]): string {
