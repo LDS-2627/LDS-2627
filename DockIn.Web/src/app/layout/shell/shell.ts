@@ -27,6 +27,7 @@ const MENU: Record<Perfil, ItemMenu[]> = {
   Licitador: [
     { rotulo: 'Início', rota: '/licitador' },
     { rotulo: 'Licitações abertas', rota: '/licitador/licitacoes' },
+    { rotulo: 'As minhas propostas', rota: '/licitador/propostas' },
   ],
 };
 

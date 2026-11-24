@@ -102,6 +102,14 @@ export const routes: Routes = [
                 (m) => m.ApresentarProposta,
               ),
           },
+          {
+            path: 'propostas',
+            title: 'As minhas propostas e resultados',
+            loadComponent: () =>
+              import('./features/licitador/minhas-propostas/minhas-propostas').then(
+                (m) => m.MinhasPropostas,
+              ),
+          },
         ],
       },
     ],

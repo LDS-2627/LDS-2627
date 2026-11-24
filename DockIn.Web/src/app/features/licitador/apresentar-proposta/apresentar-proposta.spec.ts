@@ -135,7 +135,8 @@ describe('TC-UT-WEB-LIC-107 — Apresentar proposta (W-LIC-03)', () => {
       valorTotal: '240.50',
       prazoEntregaDias: 15,
     });
-    expect(elemento('sucesso')?.textContent).toContain('Valor total: € 240.50');
+    expect(elemento('sucesso')?.textContent).toContain('Valor total: € 240,50');
+    expect(elemento('ver-minhas')?.getAttribute('href')).toBe('/licitador/propostas');
     expect(ecra.querySelector('form')).toBeNull();
   });
 

@@ -23,8 +23,8 @@
   <div class="alert alert-success" role="status" data-testid="proposta-sucesso">
     <p class="mb-1">Proposta submetida com sucesso.</p>
     <p class="mb-0">
-      Valor total: € {{ p.valorTotal }} • Prazo de entrega: {{ p.prazoEntregaDias }} dias •
-      Submetida em {{ p.dataSubmissao | date: 'yyyy-MM-dd HH:mm' }}
+      Valor total: {{ p.valorTotal | valorFormatado }} • Prazo de entrega:
+      {{ p.prazoEntregaDias }} dias • Submetida em {{ p.dataSubmissao | date: 'yyyy-MM-dd HH:mm' }}
     </p>
   </div>
   <p>A proposta já não pode ser alterada nem retirada.</p>
@@ -33,6 +33,12 @@
     routerLink="/licitador/licitacoes"
     data-testid="proposta-voltar"
     >Voltar às licitações abertas</a
+  >
+  <a
+    class="btn btn-primary ms-2"
+    routerLink="/licitador/propostas"
+    data-testid="proposta-ver-minhas"
+    >Ver as minhas propostas</a
   >
 } @else {
   <form (ngSubmit)="submeter()" novalidate>

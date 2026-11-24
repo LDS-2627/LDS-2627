@@ -52,4 +52,12 @@ export class ParticipacaoLicitacoesService {
       this.api.get<Pagina<Participacao>>('minhas-participacoes', { ...pagina }),
     );
   }
+
+  // F019 — GET /minhas-participacoes/{id}. A API só devolve licitações encerradas em que o
+  // Licitador participou; para uma licitação ainda aberta responde 404.
+  obterParticipacao(licitacaoId: Id): Promise<Participacao> {
+    return firstValueFrom(
+      this.api.get<Participacao>(`minhas-participacoes/${encodeURIComponent(licitacaoId)}`),
+    );
+  }
 }

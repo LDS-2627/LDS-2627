@@ -142,4 +142,15 @@ describe('TC-UT-WEB-LIC-101 — ParticipacaoLicitacoesService', () => {
     // Act + Assert
     await expect(servico.obterAberta('1')).rejects.toBe(erro);
   });
+
+  it('obtém a participação de uma licitação encerrada pelo ID em texto', async () => {
+    // Arrange
+    api.get.mockReturnValue(of({ licitacaoId: ID_GRANDE }));
+
+    // Act
+    await servico.obterParticipacao(ID_GRANDE);
+
+    // Assert
+    expect(api.get).toHaveBeenCalledWith(`minhas-participacoes/${ID_GRANDE}`);
+  });
 });

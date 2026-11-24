@@ -59,6 +59,18 @@ export function prazoTerminado(prazoSubmissao: Instante, agora: Date): boolean {
   return agora.getTime() >= Date.parse(prazoSubmissao);
 }
 
+// Resultado de uma proposta no ecrã W-LIC-04. Enquanto a licitação não está encerrada,
+// a proposta está pendente, mesmo que o prazo já tenha terminado.
+export type ResultadoProposta = 'Pendente' | 'Selecionada' | 'Não selecionada';
+
+export function resultadoProposta(
+  proposta: MinhaProposta,
+  licitacaoEncerrada: boolean,
+): ResultadoProposta {
+  if (!licitacaoEncerrada) return 'Pendente';
+  return proposta.selecionada ? 'Selecionada' : 'Não selecionada';
+}
+
 // Paginação comum às consultas do Licitador.
 export interface PaginaPedida {
   numeroPagina: number;

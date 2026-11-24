@@ -12,6 +12,7 @@ import { ParticipacaoLicitacoesService } from '../../../services/participacao-li
 import { MensagemErro } from '../../../shared/mensagem-erro/mensagem-erro';
 import { QuantidadeFormatada } from '../../../shared/quantidade-formatada';
 import { RELOGIO } from '../../../shared/relogio';
+import { ValorFormatado } from '../../../shared/valor-formatado';
 import { erroPrazo, erroValor, normalizarValor } from './validacao-proposta';
 
 const PRAZO_TERMINADO = 'O prazo de submissão terminou. Já não é possível apresentar propostas.';
@@ -19,7 +20,7 @@ const PRAZO_TERMINADO = 'O prazo de submissão terminou. Já não é possível a
 // W-LIC-03 — Apresentar proposta (F017). Uma proposta submetida não se edita nem se retira.
 @Component({
   selector: 'app-apresentar-proposta',
-  imports: [DatePipe, FormsModule, RouterLink, MensagemErro, QuantidadeFormatada],
+  imports: [DatePipe, FormsModule, RouterLink, MensagemErro, QuantidadeFormatada, ValorFormatado],
   templateUrl: './apresentar-proposta.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
