@@ -1,11 +1,12 @@
-import {inject, Service} from '@angular/core';
-import {firstValueFrom} from 'rxjs';
-import {Artigo, ExistenciaPesquisa, LocalizacaoExistencias} from '../models/inventario';
-import {Id, Pagina, Quantidade} from '../models/tipos-api';
-import {ApiClient} from './api-client';
-import {AlocacaoStock, ExistenciaAlocadaDTO} from '../models/alocacaoStock';
+import { inject, Service } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { Artigo, ExistenciaPesquisa, LocalizacaoExistencias } from '../models/inventario';
+import { Id, Pagina } from '../models/tipos-api';
+import { ApiClient } from './api-client';
+import { AlocacaoStock, PedidoAlocacao } from '../models/alocacaoStock';
 
-// StockConsultaService no I010: consultas de existências do Gestor (F005, F011). Só leitura.
+// StockConsultaService e StockGestaoService no I010: consultas de existências do Gestor
+// (F005, F011) e alocação de stock (F006). A Web não altera saldos localmente.
 @Service()
 export class StockService {
   private readonly api = inject(ApiClient);
@@ -32,15 +33,11 @@ export class StockService {
     );
   }
 
-  alocarProdutos(loteId: Id, origem: Id, destino: Id, quantidade: Quantidade): Promise<AlocacaoStock> {
-    return firstValueFrom(
-      this.api.post<AlocacaoStock>('inventario/alocacoes', {
-        loteId,
-        origem,
-        destino,
-        quantidade
-      })
-    )
+  // F006 — POST /inventario/alocacoes. Só o Gestor de Stock na Web.
+  // Recusas: 422 (destino inválido, quantidade fora dos limites), 404 (lote ou localização),
+  // 409 (o stock foi alterado entretanto: é preciso voltar a consultar).
+  alocar(pedido: PedidoAlocacao): Promise<AlocacaoStock> {
+    return firstValueFrom(this.api.post<AlocacaoStock>('inventario/alocacoes', pedido));
   }
 
   pesquisarArtigos(
