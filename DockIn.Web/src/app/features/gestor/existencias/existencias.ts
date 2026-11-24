@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ErroApi, paraErroApi } from '../../../models/erro-api';
 import { ExistenciaPesquisa, LocalizacaoExistencias } from '../../../models/inventario';
@@ -22,6 +30,11 @@ export class Existencias {
   private readonly stockService = inject(StockService);
 
   protected pesquisa = '';
+
+  //para reutilizar componente nas alocações
+  readonly mostrarTitulo = input(true);
+  readonly selecionarOrigem = input(false);
+  readonly origemEscolhida = output<ExistenciaPesquisa>();
 
   protected readonly resultado = signal<Pagina<ExistenciaPesquisa> | null>(null);
   // Localização aberta (F005); enquanto existir, o ecrã mostra-a em vez da pesquisa.

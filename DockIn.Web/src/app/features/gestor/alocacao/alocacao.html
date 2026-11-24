@@ -1,1 +1,218 @@
-<p>alocacao works!</p>
+<!-- Ecrã W-GS-03 — Alocação de stock (protótipo de baixa fidelidade m2 v01). -->
+<h2 class="mb-4">Alocação de stock</h2>
+
+@switch (passo()) {
+  @case ('origem') {
+    <p class="text-muted" data-testid="alocacao-instrucao-origem">
+      Escolha a existência de origem (lote e localização) a alocar.
+    </p>
+
+    <app-existencias
+      [mostrarTitulo]="false"
+      [selecionarOrigem]="true"
+      (origemEscolhida)="selecionarOrigem($event)"
+    />
+  }
+  @case ('formulario') {
+    @if (origem(); as o) {
+      <section class="card mb-4" data-testid="alocacao-origem">
+        <div class="card-body">
+          <h3 class="h6 card-title">Origem</h3>
+          <p class="mb-1">
+            {{ o.nomeArtigo }} — lote <strong>{{ o.referenciaLote }}</strong>
+          </p>
+          <p class="mb-1">
+            Localização
+            <strong data-testid="alocacao-origem-codigo">{{ o.codigoLocalizacao }}</strong>
+          </p>
+          <p class="mb-0">
+            Disponível:
+            <strong data-testid="alocacao-origem-disponivel"
+              >{{ o.quantidade | quantidadeFormatada: o.unidade }} {{ o.unidade }}</strong
+            >
+          </p>
+        </div>
+      </section>
+
+      <form class="row g-3 mb-3" (ngSubmit)="alocar()" novalidate>
+        <div class="col-md-6">
+          <h3 class="h6">Localização de destino</h3>
+          @if (destino(); as d) {
+            <p class="mb-2" data-testid="alocacao-destino-escolhido">
+              Destino: <strong>{{ d.codigo }}</strong>
+            </p>
+          }
+
+          @if (semDestinos() && !erro()) {
+            <p class="alert alert-secondary" role="status" data-testid="alocacao-sem-destinos">
+              Não há localizações de destino disponíveis neste armazém.
+            </p>
+          } @else if (paginaDestinos(); as p) {
+            <table class="table table-sm align-middle" data-testid="alocacao-destinos">
+              <thead>
+                <tr>
+                  <th scope="col">Código</th>
+                  <th scope="col">Tipo</th>
+                  <th scope="col"></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (l of destinosValidos(); track l.localizacaoId) {
+                  <tr [class.table-primary]="destino()?.localizacaoId === l.localizacaoId">
+                    <td>{{ l.codigo }}</td>
+                    <td>{{ l.tipo }}</td>
+                    <td class="text-end">
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-primary"
+                        [attr.data-testid]="'alocacao-escolher-destino-' + l.codigo"
+                        [disabled]="aEnviar()"
+                        (click)="selecionarDestino(l)"
+                      >
+                        Escolher
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+
+            <nav class="d-flex align-items-center gap-3" aria-label="Paginação dos destinos">
+              <button
+                type="button"
+                class="btn btn-outline-secondary btn-sm"
+                data-testid="alocacao-destinos-pagina-anterior"
+                [disabled]="p.numeroPagina <= 1 || aCarregarDestinos()"
+                (click)="irParaPaginaDestinos(p.numeroPagina - 1)"
+              >
+                Anterior
+              </button>
+              <span data-testid="alocacao-destinos-estado-pagina">
+                Página {{ p.numeroPagina }} de {{ totalPaginasDestinos() }}
+              </span>
+              <button
+                type="button"
+                class="btn btn-outline-secondary btn-sm"
+                data-testid="alocacao-destinos-pagina-seguinte"
+                [disabled]="p.numeroPagina >= totalPaginasDestinos() || aCarregarDestinos()"
+                (click)="irParaPaginaDestinos(p.numeroPagina + 1)"
+              >
+                Seguinte
+              </button>
+            </nav>
+          } @else if (aCarregarDestinos()) {
+            <p class="text-muted" role="status" data-testid="alocacao-destinos-a-carregar">
+              A carregar localizações…
+            </p>
+          }
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label" for="quantidade">Quantidade ({{ o.unidade }})</label>
+          <input
+            id="quantidade"
+            name="quantidade"
+            type="text"
+            inputmode="decimal"
+            class="form-control"
+            data-testid="alocacao-quantidade"
+            [class.is-invalid]="validacaoQuantidade()?.valida === false"
+            [ngModel]="quantidade()"
+            (ngModelChange)="quantidade.set($event)"
+          />
+          @if (validacaoQuantidade(); as v) {
+            @if (!v.valida) {
+              <div class="invalid-feedback" data-testid="alocacao-quantidade-erro">
+                {{ v.mensagem }}
+              </div>
+            }
+          }
+        </div>
+
+        <div class="col-12 d-flex gap-2">
+          <button
+            type="submit"
+            class="btn btn-primary"
+            data-testid="alocacao-submeter"
+            [disabled]="!podeAlocar()"
+          >
+            {{ aEnviar() ? 'A alocar…' : 'Alocar' }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            data-testid="alocacao-trocar-origem"
+            [disabled]="aEnviar()"
+            (click)="recomecar()"
+          >
+            Trocar origem
+          </button>
+        </div>
+      </form>
+
+      @if (conflito()) {
+        <div class="alert alert-warning" role="alert" data-testid="alocacao-conflito">
+          <p class="mb-2">
+            As existências foram alteradas depois da sua consulta. Volte a consultar antes de
+            repetir a alocação.
+          </p>
+          <button
+            type="button"
+            class="btn btn-warning btn-sm"
+            data-testid="alocacao-voltar-consultar"
+            (click)="recomecar()"
+          >
+            Voltar a consultar
+          </button>
+        </div>
+      } @else {
+        <app-mensagem-erro [erro]="erro()" />
+      }
+    }
+  }
+  @case ('concluido') {
+    @if (resultado(); as r) {
+      @if (origem(); as o) {
+        <div class="alert alert-success" role="status" data-testid="alocacao-sucesso">
+          Alocação registada para o lote <strong>{{ o.referenciaLote }}</strong
+          >.
+        </div>
+
+        <table class="table align-middle" data-testid="alocacao-resultado">
+          <thead>
+            <tr>
+              <th scope="col"></th>
+              <th scope="col">Localização</th>
+              <th scope="col" class="text-end">Quantidade atual</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-testid="alocacao-resultado-origem">
+              <th scope="row">Origem</th>
+              <td>{{ o.codigoLocalizacao }}</td>
+              <td class="text-end">
+                {{ r.origem.quantidade | quantidadeFormatada: o.unidade }} {{ o.unidade }}
+              </td>
+            </tr>
+            <tr data-testid="alocacao-resultado-destino">
+              <th scope="row">Destino</th>
+              <td>{{ destino()?.codigo }}</td>
+              <td class="text-end">
+                {{ r.destino.quantidade | quantidadeFormatada: o.unidade }} {{ o.unidade }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <button
+          type="button"
+          class="btn btn-primary"
+          data-testid="alocacao-nova"
+          (click)="recomecar()"
+        >
+          Nova alocação
+        </button>
+      }
+    }
+  }
+}
