@@ -22,12 +22,14 @@ function semBarraFinal(endereco: string): string {
 export const BASE_WEB = semBarraFinal(process.env['E2E_BASE_WEB'] ?? 'http://localhost:4200');
 export const BASE_API = semBarraFinal(process.env['E2E_BASE_API'] ?? 'http://localhost:5000');
 
-export type PerfilTeste = 'administrador' | 'gestor' | 'operador' | 'licitador';
+export type PerfilTeste = 'administrador' | 'gestor' | 'operador' | 'licitador' | 'outroLicitador';
 
 export const CONTAS = {
   gestor: 'gestor@gmail.com',
   operador: 'operador@gmail.com',
   licitador: 'licitador@gmail.com',
+  // Segundo Licitador: isolamento das propostas entre licitadores (plano de testes Web, secção 6).
+  outroLicitador: 'licitador2@gmail.com',
 };
 
 function variavel(nomes: string[]): string {
