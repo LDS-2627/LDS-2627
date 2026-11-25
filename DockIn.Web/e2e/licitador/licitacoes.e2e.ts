@@ -67,7 +67,7 @@ function valorUnico(): { escrito: string; mostrado: string } {
   return { escrito: `${euros},37`, mostrado: `€ ${euros},37` };
 }
 
-describe('TC-ST-WEB-LIC-001 — Consulta de licitações abertas', () => {
+describe('TC-ST-WEB-LIC-101 — Consulta de licitações abertas', () => {
   it('lista as licitações abertas, incluindo a de prazo terminado, e não lista a encerrada', async () => {
     // Arrange
     await entrar(browser.driver, 'licitador');
@@ -94,7 +94,7 @@ describe('TC-ST-WEB-LIC-001 — Consulta de licitações abertas', () => {
   });
 });
 
-describe('TC-ST-WEB-LIC-002 — Submissão de proposta', () => {
+describe('TC-ST-WEB-LIC-102 — Submissão de proposta', () => {
   it('submete a proposta na licitação aberta, sem a poder alterar, e mostra-a como pendente', async () => {
     // Arrange
     const valor = valorUnico();
@@ -124,7 +124,7 @@ describe('TC-ST-WEB-LIC-002 — Submissão de proposta', () => {
   });
 });
 
-describe('TC-ST-WEB-LIC-003 — Validação do valor da proposta', () => {
+describe('TC-ST-WEB-LIC-103 — Validação do valor da proposta', () => {
   it.each([
     ['0', 'O valor total tem de ser maior do que 0.'],
     ['12,345', 'até 2 casas decimais'],
@@ -144,7 +144,7 @@ describe('TC-ST-WEB-LIC-003 — Validação do valor da proposta', () => {
   });
 });
 
-describe('TC-ST-WEB-LIC-004 — Licitação com o prazo de submissão terminado', () => {
+describe('TC-ST-WEB-LIC-104 — Licitação com o prazo de submissão terminado', () => {
   it('o detalhe avisa que o prazo terminou e não oferece a apresentação de proposta', async () => {
     // Act
     await abrir('licitador', `/licitador/licitacoes/${cenario.prazoTerminado}`);
@@ -168,7 +168,7 @@ describe('TC-ST-WEB-LIC-004 — Licitação com o prazo de submissão terminado'
   });
 });
 
-describe('TC-ST-WEB-LIC-005 — Proposta numa licitação encerrada', () => {
+describe('TC-ST-WEB-LIC-105 — Proposta numa licitação encerrada', () => {
   it('o formulário aberto pelo endereço fica bloqueado', async () => {
     // Act
     await abrir('licitador', `/licitador/licitacoes/${cenario.encerrada}/proposta`);
@@ -181,7 +181,7 @@ describe('TC-ST-WEB-LIC-005 — Proposta numa licitação encerrada', () => {
   });
 });
 
-describe('TC-ST-WEB-LIC-006 — Histórico das próprias propostas', () => {
+describe('TC-ST-WEB-LIC-106 — Histórico das próprias propostas', () => {
   it('mostra o resultado das próprias propostas e nenhum dado de outro licitador', async () => {
     // Arrange
     const { selecionada, naoSelecionada, doLicitador } = LICITACOES.encerrada.propostas;
