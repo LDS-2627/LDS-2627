@@ -1,7 +1,12 @@
 // Testes de sistema dos alertas de validade do Gestor de Stock (F009).
 // Dados: e2e/dados/cenario.mts, preparados através da API pelo seed.
 import { describe, expect, it } from 'vitest';
-import { CENARIO, PREFIXO_LOTE_VALIDADE, VALIDADES } from '../dados/cenario.mts';
+import {
+  CENARIO,
+  PREFIXO_LOTE_VALIDADE,
+  PREFIXO_LOTE_VALIDADE_ZERO,
+  VALIDADES,
+} from '../dados/cenario.mts';
 import { prepararBrowser } from '../suporte/browser';
 import { esperarTexto, existe, linhas, pesquisar, texto } from '../suporte/apoio';
 
@@ -33,6 +38,21 @@ describe('TC-ST-WEB-STK-009 — Lote fora da janela de 30 dias', () => {
   it('o lote que expira daqui a 31 dias não gera alerta', async () => {
     // Arrange
     const lote = `${PREFIXO_LOTE_VALIDADE}${VALIDADES.foraDaJanela}`;
+
+    // Act
+    await pesquisar(browser.driver, 'alertas-validade', lote);
+
+    // Assert
+    expect(await texto(browser.driver, 'alertas-validade-sem-resultados')).toContain(
+      'Não foram encontrados',
+    );
+  });
+});
+
+describe('TC-ST-WEB-STK-012 — Lote com quantidade zero dentro da janela', () => {
+  it('o lote que expira hoje sem quantidade disponível não gera alerta', async () => {
+    // Arrange
+    const lote = `${PREFIXO_LOTE_VALIDADE_ZERO}${VALIDADES.hoje}`;
 
     // Act
     await pesquisar(browser.driver, 'alertas-validade', lote);

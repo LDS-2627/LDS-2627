@@ -44,6 +44,6 @@ describe('TabelaValidades', () => {
     const celulas = Array.from(tabela.querySelectorAll('tbody td'), (c) => c.textContent!.trim());
 
     // Assert
-    expect(celulas).toEqual(['Iogurte', 'L-1', '2026-12-23', 'A01', '2', '5 Unidade']);
+    expect(celulas).toEqual(['Iogurte', 'L-1', '2026-12-23', 'A01', '5 Unidade']);
   });
 });

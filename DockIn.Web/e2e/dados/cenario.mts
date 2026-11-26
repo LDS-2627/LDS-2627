@@ -1,6 +1,8 @@
 // Lotes dos alertas de validade (F009). A referência inclui a data de validade: em cada dia de
 // execução criam-se os lotes desse dia e os anteriores permanecem, sem serem alterados.
 export const PREFIXO_LOTE_VALIDADE = 'VAL-E2E-';
+// Lote dentro da janela, mas com quantidade 0: não pode gerar alerta (F009).
+export const PREFIXO_LOTE_VALIDADE_ZERO = `${PREFIXO_LOTE_VALIDADE}ZERO-`;
 
 const MILISSEGUNDOS_POR_DIA = 86_400_000;
 
@@ -109,4 +111,12 @@ export const EXISTENCIAS: readonly ExistenciaCenario[] = [
     quantidadeEntrada: '5',
     validade,
   })),
+  {
+    artigo: 'iogurte',
+    localizacao: 'comValidades',
+    referencia: `${PREFIXO_LOTE_VALIDADE_ZERO}${VALIDADES.hoje}`,
+    quantidade: '0',
+    quantidadeEntrada: '5',
+    validade: VALIDADES.hoje,
+  },
 ];

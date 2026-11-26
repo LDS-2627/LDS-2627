@@ -43,7 +43,7 @@ private fun LazyListScope.seccao(titulo: String, etiqueta: String, alertas: List
             listOf(
                 "Lote: ${alerta.referenciaLote}",
                 "Validade: ${alerta.validade}",
-                "Localização: ${alerta.codigoLocalizacao} · Armazém ${alerta.armazemId}",
+                "Localização: ${alerta.codigoLocalizacao}",
                 "Quantidade: ${quantidadeComUnidade(alerta.quantidade, alerta.unidade)}",
             ),
         )
