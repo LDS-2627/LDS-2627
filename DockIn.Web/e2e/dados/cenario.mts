@@ -32,6 +32,12 @@ export const CENARIO = {
       nome: 'Licitador de Teste',
       perfilNaApi: 'Licitador',
     },
+    {
+      perfil: 'outroLicitador',
+      plataforma: 'Web',
+      nome: 'Outro Licitador de Teste',
+      perfilNaApi: 'Licitador',
+    },
   ],
   pesquisaSemResultados: 'nao-existe-e2e',
 } as const;
