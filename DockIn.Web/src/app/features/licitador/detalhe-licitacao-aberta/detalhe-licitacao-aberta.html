@@ -1,0 +1,59 @@
+<a
+  class="btn btn-outline-secondary mb-3"
+  routerLink="/licitador/licitacoes"
+  data-testid="detalhe-licitacao-voltar"
+  >Voltar às licitações abertas</a
+>
+
+<h2 class="mb-3">Licitação — Detalhe</h2>
+
+<app-mensagem-erro [erro]="erro()" />
+@if (aCarregar()) {
+  <p class="text-muted" role="status" data-testid="detalhe-licitacao-a-carregar">A carregar…</p>
+}
+@if (naoEncontrada()) {
+  <p class="alert alert-warning" role="status" data-testid="detalhe-licitacao-nao-encontrada">
+    A licitação não existe ou já foi encerrada.
+  </p>
+}
+
+@if (licitacao(); as l) {
+  <p class="lead" data-testid="detalhe-licitacao-resumo">
+    Licitação {{ l.id }} • Aberto até {{ l.prazoSubmissao | date: 'yyyy-MM-dd HH:mm' }}
+  </p>
+
+  <div class="table-responsive">
+    <table class="table align-middle" data-testid="detalhe-licitacao-artigo">
+      <caption class="visually-hidden">
+        Artigo pretendido
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Artigo</th>
+          <th scope="col">Quantidade pretendida</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>{{ l.nomeArtigo }}</td>
+          <td>{{ l.quantidadePretendida | quantidadeFormatada: l.unidade }} {{ l.unidade }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>Só vê a própria submissão; propostas de outros participantes são reservadas.</p>
+
+  @if (prazoTerminado()) {
+    <p class="alert alert-warning" role="status" data-testid="detalhe-licitacao-prazo-terminado">
+      O prazo de submissão terminou. Já não é possível apresentar propostas.
+    </p>
+  } @else {
+    <a
+      class="btn btn-primary"
+      [routerLink]="['/licitador/licitacoes', l.id, 'proposta']"
+      data-testid="detalhe-licitacao-apresentar-proposta"
+      >Apresentar proposta</a
+    >
+  }
+}

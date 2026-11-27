@@ -2,6 +2,7 @@
 // e garante que as contas e os dados de teste existem.
 import { BASE_API, BASE_WEB } from './ambiente.mts';
 import { semear } from './seed.mts';
+import { semearLicitacoes } from './seed-licitacoes.mts';
 
 async function responde(endereco: string): Promise<boolean> {
   try {
@@ -27,4 +28,5 @@ export default async function preparar(): Promise<void> {
   }
 
   await semear();
+  await semearLicitacoes();
 }

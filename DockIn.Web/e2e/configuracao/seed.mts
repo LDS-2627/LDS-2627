@@ -41,7 +41,7 @@ interface Existencia {
   expirado: boolean;
 }
 
-class ErroApi extends Error {
+export class ErroApi extends Error {
   readonly status: number;
 
   constructor(status: number, mensagem: string) {
@@ -50,7 +50,7 @@ class ErroApi extends Error {
   }
 }
 
-async function pedido<T>(
+export async function pedido<T>(
   metodo: string,
   caminho: string,
   token: string,
@@ -74,7 +74,7 @@ async function pedido<T>(
   return (await resposta.json()) as T;
 }
 
-async function listar<T>(caminho: string, token: string): Promise<T[]> {
+export async function listar<T>(caminho: string, token: string): Promise<T[]> {
   const itens: T[] = [];
   for (let numeroPagina = 1; ; numeroPagina++) {
     const separador = caminho.includes('?') ? '&' : '?';
@@ -95,7 +95,7 @@ function unico<T>(itens: T[], corresponde: (item: T) => boolean, nome: string): 
   return encontrados[0];
 }
 
-async function entrar(perfil: PerfilTeste, plataforma: 'Web' | 'Mobile'): Promise<string> {
+export async function entrar(perfil: PerfilTeste, plataforma: 'Web' | 'Mobile'): Promise<string> {
   const sessao = await pedido<{ accessToken: string }>('POST', 'auth/sessoes', '', {
     ...credenciais(perfil),
     plataforma,
