@@ -47,6 +47,20 @@ export const routes: Routes = [
         data: { perfis: ['GestorStock'] },
         children: [
           {
+            path: 'licitacoes',
+            title: 'Gestão de licitações',
+            loadComponent: () =>
+              import('./features/gestor/licitacoes/licitacoes').then((m) => m.Licitacoes),
+          },
+          {
+            path: 'licitacoes/:id',
+            title: 'Detalhe da licitação',
+            loadComponent: () =>
+              import('./features/gestor/licitacoes/detalhe-licitacao').then(
+                (m) => m.DetalheLicitacao,
+              ),
+          },
+          {
             path: '',
             title: 'DockIn — Gestor de Stock',
             loadComponent: () =>
@@ -79,17 +93,60 @@ export const routes: Routes = [
                 (m) => m.AlertasStockBaixo,
               ),
           },
+          {
+            path: 'alocacao',
+            title: 'DockIn — Alocação de stock',
+            loadComponent: () =>
+              import('./features/gestor/alocacao/alocacao').then((m) => m.Alocacao),
+          },
         ],
       },
       {
         path: 'licitador',
         canActivate: [perfilGuard],
         data: { perfis: ['Licitador'] },
-        title: 'DockIn — Licitador',
-        loadComponent: () =>
-          import('./features/licitador/inicio-licitador/inicio-licitador').then(
-            (m) => m.InicioLicitador,
-          ),
+        children: [
+          {
+            path: '',
+            title: 'DockIn — Licitador',
+            loadComponent: () =>
+              import('./features/licitador/inicio-licitador/inicio-licitador').then(
+                (m) => m.InicioLicitador,
+              ),
+          },
+          {
+            path: 'licitacoes',
+            title: 'Licitações abertas',
+            loadComponent: () =>
+              import('./features/licitador/licitacoes-abertas/licitacoes-abertas').then(
+                (m) => m.LicitacoesAbertas,
+              ),
+          },
+          {
+            path: 'licitacoes/:id',
+            title: 'Licitação — Detalhe',
+            loadComponent: () =>
+              import('./features/licitador/detalhe-licitacao-aberta/detalhe-licitacao-aberta').then(
+                (m) => m.DetalheLicitacaoAberta,
+              ),
+          },
+          {
+            path: 'licitacoes/:id/proposta',
+            title: 'Apresentar proposta',
+            loadComponent: () =>
+              import('./features/licitador/apresentar-proposta/apresentar-proposta').then(
+                (m) => m.ApresentarProposta,
+              ),
+          },
+          {
+            path: 'propostas',
+            title: 'As minhas propostas e resultados',
+            loadComponent: () =>
+              import('./features/licitador/minhas-propostas/minhas-propostas').then(
+                (m) => m.MinhasPropostas,
+              ),
+          },
+        ],
       },
     ],
   },

@@ -24,9 +24,15 @@ const MENU: Record<Perfil, ItemMenu[]> = {
     { rotulo: 'Artigos', rota: '/gestor/artigos' },
     { rotulo: 'Alertas de validade', rota: '/gestor/alertas-validade' },
     { rotulo: 'Alertas de stock baixo', rota: '/gestor/alertas-stock-baixo' },
+    { rotulo: 'Alocação de stock', rota: '/gestor/alocacao' },
+    { rotulo: 'Licitações', rota: '/gestor/licitacoes' },
   ],
 
-  Licitador: [{ rotulo: 'Início', rota: '/licitador' }],
+  Licitador: [
+    { rotulo: 'Início', rota: '/licitador' },
+    { rotulo: 'Licitações abertas', rota: '/licitador/licitacoes' },
+    { rotulo: 'As minhas propostas', rota: '/licitador/propostas' },
+  ],
 };
 
 const NOME_PERFIL: Record<Perfil, string> = {

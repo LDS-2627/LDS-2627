@@ -1,0 +1,248 @@
+<a routerLink="/gestor/licitacoes">Voltar às licitações</a>
+<h1 class="mt-3">Detalhe da licitação</h1>
+<button
+  type="button"
+  class="btn btn-outline-secondary mb-3"
+  (click)="carregar()"
+  [disabled]="aCarregar() || aEncerrar()"
+  data-testid="licitacao-atualizar"
+>
+  Atualizar consulta
+</button>
+@if (aCarregar()) {
+  <p role="status">A consultar a licitação…</p>
+}
+<app-mensagem-erro [erro]="erro()" />
+@if (sucesso()) {
+  <p class="alert alert-success" role="status" data-testid="licitacao-sucesso">{{ sucesso() }}</p>
+}
+@if (licitacao(); as item) {
+  <section class="card p-3 mb-4" data-testid="licitacao-detalhe" aria-label="Dados da licitação">
+    <h2 class="h4">
+      Licitação #<span data-testid="licitacao-numero">{{ item.id }}</span>
+    </h2>
+    <dl class="row mb-0">
+      <dt class="col-sm-4">Estado</dt>
+      <dd class="col-sm-8" data-testid="licitacao-estado">{{ item.estado }}</dd>
+      <dt class="col-sm-4">Artigo</dt>
+      <dd class="col-sm-8">{{ item.nomeArtigo }} (#{{ item.artigoId }})</dd>
+      <dt class="col-sm-4">Quantidade pretendida</dt>
+      <dd class="col-sm-8">
+        {{ item.quantidadePretendida | quantidadeFormatada: item.unidade }} {{ item.unidade }}
+      </dd>
+      <dt class="col-sm-4">Prazo de submissão</dt>
+      <dd class="col-sm-8">{{ item.prazoSubmissao | date: 'dd/MM/yyyy HH:mm' }}</dd>
+      <dt class="col-sm-4">Criação</dt>
+      <dd class="col-sm-8">
+        {{ item.dataCriacao | date: 'dd/MM/yyyy HH:mm' }} — utilizador #{{ item.criadaPorId }}
+      </dd>
+      @if (item.estado === 'Encerrado') {
+        <dt class="col-sm-4">Encerramento</dt>
+        <dd class="col-sm-8">
+          {{ item.dataEncerramento | date: 'dd/MM/yyyy HH:mm' }} — utilizador #{{
+            item.encerradaPorId
+          }}
+        </dd>
+        <dt class="col-sm-4">Decisão</dt>
+        <dd class="col-sm-8" data-testid="licitacao-decisao">
+          {{
+            item.propostaSelecionadaId
+              ? 'Proposta #' + item.propostaSelecionadaId
+              : 'Sem seleção de proposta'
+          }}
+        </dd>
+        <dt class="col-sm-4">Justificação</dt>
+        <dd class="col-sm-8" data-testid="licitacao-motivo">{{ item.justificacaoEncerramento }}</dd>
+      }
+    </dl>
+  </section>
+  <section aria-labelledby="propostas-titulo" class="mb-4">
+    <h2 id="propostas-titulo" class="h4">Propostas recebidas</h2>
+    @if (aCarregarPropostas()) {
+      <p role="status">A consultar as propostas…</p>
+    }
+    <app-mensagem-erro [erro]="erroPropostas()" />
+    @if (erroPropostas()) {
+      <button type="button" class="btn btn-outline-primary" (click)="carregarPropostas(1)">
+        Repetir consulta das propostas
+      </button>
+    }
+    @if (propostas(); as pagina) {
+      <div class="table-responsive">
+        <table class="table" data-testid="licitacao-propostas">
+          <caption>
+            Todas as propostas recebidas:
+            {{
+              pagina.total
+            }}. Valores totais em euros.
+          </caption>
+          <thead>
+            <tr>
+              <th>Proposta</th>
+              <th>Licitador</th>
+              <th>Valor total (€)</th>
+              <th>Entrega (dias)</th>
+              <th>Submissão</th>
+              <th>Seleção</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (proposta of pagina.itens; track proposta.id) {
+              <tr>
+                <td>#{{ proposta.id }}</td>
+                <td>#{{ proposta.licitadorId }}</td>
+                <td>{{ proposta.valorTotal }}</td>
+                <td>{{ proposta.prazoEntregaDias }}</td>
+                <td>{{ proposta.dataSubmissao | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td>
+                  @if (item.estado === 'Aberto') {
+                    <button
+                      type="button"
+                      class="btn btn-outline-primary btn-sm"
+                      [disabled]="confirmacao() || aEncerrar()"
+                      [attr.aria-pressed]="selecionada()?.id === proposta.id"
+                      (click)="selecionada.set(proposta)"
+                      data-testid="proposta-selecionar"
+                    >
+                      {{ selecionada()?.id === proposta.id ? 'Selecionada' : 'Selecionar' }}
+                    </button>
+                  } @else {
+                    {{
+                      item.propostaSelecionadaId === proposta.id ? 'Selecionada' : 'Não selecionada'
+                    }}
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6">Ainda não foram recebidas propostas.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <nav aria-label="Páginas de propostas" class="d-flex gap-2 align-items-center">
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          [disabled]="pagina.numeroPagina <= 1 || confirmacao() || aEncerrar()"
+          (click)="carregarPropostas(+pagina.numeroPagina - 1)"
+          data-testid="propostas-anterior"
+        >
+          Anterior
+        </button>
+        <span data-testid="propostas-pagina"
+          >Página {{ pagina.numeroPagina }} ({{ pagina.total }} propostas)</span
+        >
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          [disabled]="!temSeguinte() || confirmacao() || aEncerrar()"
+          (click)="carregarPropostas(+pagina.numeroPagina + 1)"
+          data-testid="propostas-seguinte"
+        >
+          Seguinte
+        </button>
+      </nav>
+    }
+  </section>
+  @if (item.estado === 'Aberto') {
+    <section class="card p-3" aria-labelledby="encerramento-titulo">
+      <h2 id="encerramento-titulo" class="h4">Encerrar licitação</h2>
+      <p>O encerramento é definitivo e não altera o stock.</p>
+      <form (ngSubmit)="prepararEncerramento()" novalidate>
+        <fieldset [disabled]="aEncerrar() || confirmacao()">
+          <legend class="h6" data-testid="encerramento-selecao">
+            {{
+              selecionada()
+                ? 'Proposta selecionada: #' + selecionada()!.id
+                : 'Sem seleção de proposta'
+            }}
+          </legend>
+          @if (selecionada(); as proposta) {
+            <p>
+              Licitador #{{ proposta.licitadorId }} — {{ proposta.valorTotal }} € —
+              {{ proposta.prazoEntregaDias }} dias
+            </p>
+          }
+          <button
+            type="button"
+            class="btn btn-outline-secondary mb-3"
+            (click)="selecionada.set(null)"
+            [disabled]="!selecionada()"
+            data-testid="encerramento-sem-selecao"
+          >
+            Não selecionar proposta
+          </button>
+          <div class="mb-3">
+            <label class="form-label" for="justificacao"
+              >Justificação do encerramento (obrigatória)</label
+            >
+            <textarea
+              id="justificacao"
+              name="justificacao"
+              class="form-control"
+              rows="3"
+              [(ngModel)]="justificacao"
+              data-testid="encerramento-justificacao"
+            ></textarea>
+          </div>
+          @if (aviso()) {
+            <p class="text-danger" role="alert" data-testid="encerramento-validacao">
+              {{ aviso() }}
+            </p>
+          }
+          <button
+            class="btn btn-primary"
+            data-testid="licitacao-encerrar"
+            [disabled]="aCarregarPropostas()"
+          >
+            Encerrar licitação
+          </button>
+        </fieldset>
+      </form>
+      <app-mensagem-erro [erro]="erroEncerramento()" />
+      @if (erroEncerramento()) {
+        <p>Atualize a consulta para confirmar o estado atual antes de repetir.</p>
+      }
+      @if (confirmacao()) {
+        <div
+          class="alert alert-warning mt-3"
+          role="region"
+          aria-label="Confirmar encerramento"
+          data-testid="encerramento-confirmacao"
+        >
+          <h3 class="h5">Confirmar encerramento da licitação #{{ item.id }}?</h3>
+          <p>
+            {{
+              selecionada()
+                ? 'Selecionar a proposta #' + selecionada()!.id
+                : 'Encerrar sem selecionar proposta'
+            }}. Não será possível reabrir nem receber novas propostas.
+          </p>
+          <p>Justificação: {{ justificacao.trim() }}</p>
+          <button
+            type="button"
+            class="btn btn-danger me-2"
+            [disabled]="aEncerrar()"
+            (click)="encerrar()"
+            data-testid="encerramento-confirmar"
+          >
+            {{ aEncerrar() ? 'A encerrar…' : 'Confirmar encerramento' }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="aEncerrar()"
+            (click)="confirmacao.set(false)"
+            data-testid="encerramento-cancelar"
+          >
+            Cancelar
+          </button>
+        </div>
+      }
+    </section>
+  } @else {
+    <p>Esta licitação está encerrada. Não pode ser reaberta nem receber novas propostas.</p>
+  }
+}

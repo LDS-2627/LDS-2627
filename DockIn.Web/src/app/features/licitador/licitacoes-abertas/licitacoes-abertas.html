@@ -1,0 +1,79 @@
+<h2 class="mb-4">Licitações abertas</h2>
+
+<app-mensagem-erro [erro]="erro()" />
+@if (ocupado()) {
+  <p class="text-muted" role="status" data-testid="licitacoes-abertas-a-carregar">A carregar…</p>
+}
+
+@if (resultado(); as pagina) {
+  @if (pagina.itens.length === 0) {
+    <p class="alert alert-secondary" role="status" data-testid="licitacoes-abertas-vazio">
+      Não há licitações abertas.
+    </p>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-striped align-middle" data-testid="licitacoes-abertas-tabela">
+        <caption class="visually-hidden">
+          Licitações abertas a propostas
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Licitação</th>
+            <th scope="col">Artigo</th>
+            <th scope="col">Quantidade pretendida</th>
+            <th scope="col">Prazo propostas</th>
+            <th scope="col">Ação</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (licitacao of pagina.itens; track licitacao.id) {
+            <tr [attr.data-testid]="'licitacoes-abertas-linha-' + licitacao.id">
+              <td>{{ licitacao.id }}</td>
+              <td>{{ licitacao.nomeArtigo }}</td>
+              <td>
+                {{ licitacao.quantidadePretendida | quantidadeFormatada: licitacao.unidade }}
+                {{ licitacao.unidade }}
+              </td>
+              <td>{{ licitacao.prazoSubmissao | date: 'yyyy-MM-dd HH:mm' }}</td>
+              <td>
+                <a
+                  class="btn btn-outline-primary btn-sm"
+                  [routerLink]="['/licitador/licitacoes', licitacao.id]"
+                  [attr.data-testid]="'licitacoes-abertas-abrir-' + licitacao.id"
+                  [attr.aria-label]="'Abrir detalhe da licitação ' + licitacao.id"
+                  >Abrir detalhe</a
+                >
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <nav
+    class="d-flex flex-wrap align-items-center gap-3"
+    aria-label="Paginação das licitações abertas"
+  >
+    <button
+      type="button"
+      class="btn btn-outline-secondary btn-sm"
+      data-testid="licitacoes-abertas-anterior"
+      [disabled]="ocupado() || pagina.numeroPagina <= 1"
+      (click)="irParaPagina(pagina.numeroPagina - 1)"
+    >
+      Anterior
+    </button>
+    <span data-testid="licitacoes-abertas-paginacao"
+      >Página {{ pagina.numeroPagina }} de {{ totalPaginas() }} ({{ pagina.total }} registos)</span
+    >
+    <button
+      type="button"
+      class="btn btn-outline-secondary btn-sm"
+      data-testid="licitacoes-abertas-seguinte"
+      [disabled]="ocupado() || pagina.numeroPagina >= totalPaginas()"
+      (click)="irParaPagina(pagina.numeroPagina + 1)"
+    >
+      Seguinte
+    </button>
+  </nav>
+}

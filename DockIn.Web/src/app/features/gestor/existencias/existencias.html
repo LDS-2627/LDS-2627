@@ -1,5 +1,7 @@
 <!-- Ecrã W-GS-01 — Existências — Consulta (protótipo de baixa fidelidade m2 v01, secção 3.3). -->
-<h2 class="mb-4">Existências — Consulta</h2>
+@if (mostrarTitulo()) {
+  <h2 class="mb-4">Existências — Consulta</h2>
+}
 
 <form class="row g-2 mb-4" (ngSubmit)="consultar()" novalidate>
   <div class="col-md-8">
@@ -106,6 +108,7 @@
                   <span class="badge text-bg-danger ms-1">expirado</span>
                 }
               </td>
+
               <td class="text-end">
                 {{ e.quantidade | quantidadeFormatada: e.unidade }} {{ e.unidade }}
                 @if (quantidadeZero(e.quantidade)) {
@@ -142,6 +145,9 @@
             <th scope="col">Validade</th>
             <th scope="col">Localização</th>
             <th scope="col">Armazém</th>
+            @if (selecionarOrigem()) {
+              <th scope="col">Alocar</th>
+            }
             <th scope="col" class="text-end">Quantidade</th>
           </tr>
         </thead>
@@ -163,6 +169,20 @@
                 </button>
               </td>
               <td>{{ e.armazemId }}</td>
+              @if (selecionarOrigem()) {
+                <td>
+                  @if (!quantidadeZero(e.quantidade)) {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-primary"
+                      data-testid="existencias-alocar"
+                      (click)="origemEscolhida.emit(e)"
+                    >
+                      Alocar
+                    </button>
+                  }
+                </td>
+              }
               <td class="text-end">
                 {{ e.quantidade | quantidadeFormatada: e.unidade }} {{ e.unidade }}
                 @if (quantidadeZero(e.quantidade)) {

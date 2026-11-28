@@ -1,0 +1,74 @@
+<h2 class="mb-4">As minhas propostas e resultados</h2>
+
+<app-mensagem-erro [erro]="erro()" />
+@if (aCarregar()) {
+  <p class="text-muted" role="status" data-testid="minhas-propostas-a-carregar">A carregar…</p>
+}
+
+@if (pagina(); as p) {
+  @if (linhas().length === 0) {
+    <p class="alert alert-secondary" role="status" data-testid="minhas-propostas-vazio">
+      Ainda não apresentou propostas.
+    </p>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-striped align-middle" data-testid="minhas-propostas-tabela">
+        <caption class="visually-hidden">
+          As minhas propostas e respetivos resultados
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Licitação</th>
+            <th scope="col">Data</th>
+            <th scope="col">Valor total</th>
+            <th scope="col">Prazo de entrega</th>
+            <th scope="col">Resultado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (linha of linhas(); track linha.proposta.id) {
+            <tr [attr.data-testid]="'minhas-propostas-linha-' + linha.proposta.id">
+              <td>{{ linha.proposta.licitacaoId }}</td>
+              <td>{{ linha.proposta.dataSubmissao | date: 'yyyy-MM-dd HH:mm' }}</td>
+              <td>{{ linha.proposta.valorTotal | valorFormatado }}</td>
+              <td>{{ linha.proposta.prazoEntregaDias }} dias</td>
+              <td>
+                <span
+                  class="badge"
+                  [class.text-bg-secondary]="linha.resultado === 'Pendente'"
+                  [class.text-bg-success]="linha.resultado === 'Selecionada'"
+                  [class.text-bg-light]="linha.resultado === 'Não selecionada'"
+                  [attr.data-testid]="'minhas-propostas-resultado-' + linha.proposta.id"
+                  >{{ linha.resultado }}</span
+                >
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <nav class="d-flex flex-wrap align-items-center gap-3" aria-label="Paginação das propostas">
+    <button
+      type="button"
+      class="btn btn-outline-secondary btn-sm"
+      data-testid="minhas-propostas-anterior"
+      [disabled]="aCarregar() || p.numeroPagina <= 1"
+      (click)="irParaPagina(p.numeroPagina - 1)"
+    >
+      Anterior
+    </button>
+    <span data-testid="minhas-propostas-paginacao"
+      >Página {{ p.numeroPagina }} de {{ totalPaginas() }} ({{ p.total }} registos)</span
+    >
+    <button
+      type="button"
+      class="btn btn-outline-secondary btn-sm"
+      data-testid="minhas-propostas-seguinte"
+      [disabled]="aCarregar() || p.numeroPagina >= totalPaginas()"
+      (click)="irParaPagina(p.numeroPagina + 1)"
+    >
+      Seguinte
+    </button>
+  </nav>
+}

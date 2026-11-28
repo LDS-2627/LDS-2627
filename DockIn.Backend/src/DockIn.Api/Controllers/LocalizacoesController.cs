@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace DockIn.Api.Controllers;
 
 [ApiController]
-[Authorize(Policy = "Administrador")]
+[Authorize(Policy = "ConsultarLocalizacoes")]
 [Route("localizacoes")]
 [Produces("application/json")]
 public class LocalizacoesController(LocalizacaoService service) : ControllerBase
@@ -34,6 +34,7 @@ public class LocalizacoesController(LocalizacaoService service) : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Policy = "Administrador")]
     [ProducesResponseType(typeof(LocalizacaoDTO), StatusCodes.Status201Created)]
     public async Task<ActionResult<LocalizacaoDTO>> Criar([FromBody] CriarLocalizacaoRequest pedido)
     {
@@ -41,6 +42,7 @@ public class LocalizacoesController(LocalizacaoService service) : ControllerBase
         return CreatedAtAction(nameof(Obter), new { id = criada.LocalizacaoId }, criada);
     }
 
+    [Authorize(Policy = "Administrador")]
     [HttpPut("{id}")]
     [ProducesResponseType(typeof(LocalizacaoDTO), StatusCodes.Status200OK)]
     public async Task<ActionResult<LocalizacaoDTO>> Alterar(
@@ -50,6 +52,7 @@ public class LocalizacoesController(LocalizacaoService service) : ControllerBase
         return Ok(await service.AlterarAsync(id, pedido.ParaEntrada()));
     }
 
+    [Authorize(Policy = "Administrador")]
     [HttpPut("{id}/estado")]
     [ProducesResponseType(typeof(LocalizacaoDTO), StatusCodes.Status200OK)]
     public async Task<ActionResult<LocalizacaoDTO>> Estado(
