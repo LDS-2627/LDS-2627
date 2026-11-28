@@ -77,6 +77,12 @@ export const routes: Routes = [
             title: 'Pesquisa Artigos',
             loadComponent: () => import('./features/gestor/artigos/artigos').then((m) => m.Artigos),
           },
+          {
+            path: 'alocacao',
+            title: 'DockIn — Alocação de stock',
+            loadComponent: () =>
+              import('./features/gestor/alocacao/alocacao').then((m) => m.Alocacao),
+          },
         ],
       },
       {
