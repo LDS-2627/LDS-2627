@@ -103,7 +103,13 @@ export async function entrar(driver: WebDriver, perfil: PerfilTeste): Promise<vo
 // Escreve na caixa de pesquisa do ecrã e carrega em Consultar.
 export async function pesquisar(
   driver: WebDriver,
-  ecra: 'existencias' | 'artigos' | 'armazens' | 'catalogo',
+  ecra:
+    | 'existencias'
+    | 'artigos'
+    | 'armazens'
+    | 'catalogo'
+    | 'alertas-validade'
+    | 'alertas-stock-baixo',
   termo: string,
 ): Promise<void> {
   const caixa = await elemento(driver, `${ecra}-pesquisa`);

@@ -86,6 +86,7 @@
                 "src/app/core/**/*.ts",
                 "src/app/services/**/*.ts",
                 "src/app/models/**/*.ts",
+                "src/app/shared/consulta-paginada.ts",
                 "src/app/shared/quantidade-formatada.ts"
               ],
               "coverageExclude": ["**/*.spec.ts"],

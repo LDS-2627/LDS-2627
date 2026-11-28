@@ -98,7 +98,7 @@ class AcessoConsultaInstrumentedTest {
     }
 
     @Test
-    fun `TC-ST-MOB-ACC-001_entrar_como_gestor_apresenta_apenas_a_consulta_por_localizacao`() {
+    fun `TC-ST-MOB-ACC-001_entrar_como_gestor_apresenta_apenas_as_areas_do_gestor`() {
         // Arrange
         preencher("gestor.mobile@dockin.test")
         // Act
@@ -108,6 +108,8 @@ class AcessoConsultaInstrumentedTest {
         regra.onNodeWithTag("lista-pesquisa").assertDoesNotExist()
         regra.onNodeWithContentDescription("Abrir menu de navegação").performClick()
         regra.onNodeWithTag("menu-StockManagement").assertIsDisplayed()
+        regra.onNodeWithTag("menu-ExpiryAlerts").assertIsDisplayed()
+        regra.onNodeWithTag("menu-LowStockAlerts").assertIsDisplayed()
         regra.onNodeWithTag("menu-Stock").assertDoesNotExist()
     }
 
@@ -174,6 +176,8 @@ class AcessoConsultaInstrumentedTest {
         regra.onNodeWithTag("menu-Stock").assertIsDisplayed()
         regra.onNodeWithTag("menu-Articles").assertIsDisplayed()
         regra.onNodeWithTag("menu-StockManagement").assertDoesNotExist()
+        regra.onNodeWithTag("menu-ExpiryAlerts").assertDoesNotExist()
+        regra.onNodeWithTag("menu-LowStockAlerts").assertDoesNotExist()
     }
 
     @Test

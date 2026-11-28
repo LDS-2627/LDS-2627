@@ -1,0 +1,23 @@
+<nav class="d-flex align-items-center gap-3" aria-label="Paginação">
+  <button
+    [attr.data-testid]="prefixo() + '-pagina-anterior'"
+    type="button"
+    class="btn btn-outline-secondary btn-sm"
+    [disabled]="pagina().numeroPagina <= 1 || desativada()"
+    (click)="mudarPagina.emit(pagina().numeroPagina - 1)"
+  >
+    Anterior
+  </button>
+  <span [attr.data-testid]="prefixo() + '-estado-pagina'">
+    Página {{ pagina().numeroPagina }} de {{ totalPaginas() }} ({{ pagina().total }} registos)
+  </span>
+  <button
+    [attr.data-testid]="prefixo() + '-pagina-seguinte'"
+    type="button"
+    class="btn btn-outline-secondary btn-sm"
+    [disabled]="pagina().numeroPagina >= totalPaginas() || desativada()"
+    (click)="mudarPagina.emit(pagina().numeroPagina + 1)"
+  >
+    Seguinte
+  </button>
+</nav>

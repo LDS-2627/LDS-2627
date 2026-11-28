@@ -103,4 +103,36 @@ describe('ShellComponent', () => {
   it('não mostra ao Gestor de Stock a entrada Catálogo de artigos', () => {
     expect(pagina.querySelector('[data-testid="menu-administrador-artigos"]')).toBeNull();
   });
+
+  it.each(['alertas-validade', 'alertas-stock-baixo'])(
+    'TC-UT-WEB-ACC-001 — mostra ao Gestor de Stock a entrada %s',
+    (entrada) => {
+      // Arrange — sessão de Gestor de Stock
+
+      // Act
+      const item = pagina.querySelector(`[data-testid="menu-gestor-${entrada}"]`);
+
+      // Assert
+      expect(item).not.toBeNull();
+    },
+  );
+
+  it.each<{ perfil: Utilizador['perfil']; entrada: string }>([
+    { perfil: 'Administrador', entrada: 'alertas-validade' },
+    { perfil: 'Administrador', entrada: 'alertas-stock-baixo' },
+    { perfil: 'Licitador', entrada: 'alertas-validade' },
+    { perfil: 'Licitador', entrada: 'alertas-stock-baixo' },
+  ])(
+    'TC-UT-WEB-ACC-002 — não mostra ao $perfil a entrada $entrada',
+    async ({ perfil, entrada }) => {
+      // Arrange
+      utilizador.set({ ...GESTOR, perfil });
+
+      // Act
+      await fixture.whenStable();
+
+      // Assert
+      expect(pagina.querySelector(`[data-testid="menu-gestor-${entrada}"]`)).toBeNull();
+    },
+  );
 });

@@ -1,0 +1,54 @@
+<!-- Ecrã W-GS-06 — Alertas — Stock baixo (protótipo de baixa fidelidade m2 v01, secção 3.3). -->
+<h2 class="mb-4">Alertas — Stock baixo</h2>
+
+<app-barra-pesquisa
+  prefixo="alertas-stock-baixo"
+  rotulo="Pesquisar artigo por nome"
+  [desativada]="consulta.aCarregar()"
+  (consultar)="consulta.pesquisar($event)"
+/>
+
+<app-mensagem-erro [erro]="consulta.erro()" />
+
+@if (consulta.aCarregar()) {
+  <p data-testid="alertas-stock-baixo-a-carregar" class="text-muted" role="status">
+    A carregar alertas…
+  </p>
+}
+
+@if (consulta.resultado(); as pagina) {
+  @if (pagina.itens.length === 0) {
+    <p data-testid="alertas-stock-baixo-sem-resultados" class="alert alert-secondary" role="status">
+      Não foram encontrados alertas de stock baixo.
+    </p>
+  } @else {
+    <table data-testid="alertas-stock-baixo-tabela" class="table table-striped align-middle">
+      <thead>
+        <tr>
+          <th scope="col">Artigo</th>
+          <th scope="col">Unidade</th>
+          <th scope="col" class="text-end">Total disponível</th>
+          <th scope="col" class="text-end">Nível mínimo</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (a of pagina.itens; track a.artigoId) {
+          <tr>
+            <td>{{ a.nomeArtigo }}</td>
+            <td>{{ a.unidade }}</td>
+            <td class="text-end">{{ a.totalDisponivel | quantidadeFormatada: a.unidade }}</td>
+            <td class="text-end">{{ a.nivelMinimoStock | quantidadeFormatada: a.unidade }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <app-paginacao
+      prefixo="alertas-stock-baixo"
+      [pagina]="pagina"
+      [totalPaginas]="consulta.totalPaginas()"
+      [desativada]="consulta.aCarregar()"
+      (mudarPagina)="consulta.irParaPagina($event)"
+    />
+  }
+}

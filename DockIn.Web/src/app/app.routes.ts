@@ -78,6 +78,22 @@ export const routes: Routes = [
             loadComponent: () => import('./features/gestor/artigos/artigos').then((m) => m.Artigos),
           },
           {
+            path: 'alertas-validade',
+            title: 'Alertas de validade',
+            loadComponent: () =>
+              import('./features/gestor/alertas-validade/alertas-validade').then(
+                (m) => m.AlertasValidade,
+              ),
+          },
+          {
+            path: 'alertas-stock-baixo',
+            title: 'Alertas de stock baixo',
+            loadComponent: () =>
+              import('./features/gestor/alertas-stock-baixo/alertas-stock-baixo').then(
+                (m) => m.AlertasStockBaixo,
+              ),
+          },
+          {
             path: 'alocacao',
             title: 'DockIn — Alocação de stock',
             loadComponent: () =>
