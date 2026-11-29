@@ -67,8 +67,10 @@ fun PesquisaExistenciasScreen(
 
         estado.erro?.let { mensagem ->
             item {
-                Text(mensagem, color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.testTag("pesquisa-erro"))
+                Text(
+                    mensagem, color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("pesquisa-erro")
+                )
                 TextButton(onClick = { model.atualizar() }) {
                     Text("Tentar novamente")
                 }
@@ -77,8 +79,10 @@ fun PesquisaExistenciasScreen(
 
         if (estado.erro == null && estado.pesquisaConcluida) {
             item {
-                Text("${estado.total} resultados",
-                    modifier = Modifier.testTag("pesquisa-total"))
+                Text(
+                    "${estado.total} resultados",
+                    modifier = Modifier.testTag("pesquisa-total")
+                )
                 if (estado.resultados.isEmpty()) {
                     Text(
                         "Não foram encontradas existências para esta pesquisa.",
@@ -97,7 +101,7 @@ fun PesquisaExistenciasScreen(
 }
 
 @Composable
-private fun CartaoExistencia(
+fun CartaoExistencia(
     existencia: PesquisaExistenciaDto,
     selecionar: ((PesquisaExistenciaDto) -> Unit)? = null,
 ) {
