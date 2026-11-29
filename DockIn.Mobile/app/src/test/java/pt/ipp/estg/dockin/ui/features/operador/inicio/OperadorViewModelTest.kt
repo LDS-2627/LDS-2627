@@ -2,38 +2,44 @@ package pt.ipp.estg.dockin.ui.features.operador.inicio
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import pt.ipp.estg.dockin.data.repository.MovementType
-import pt.ipp.estg.dockin.data.repository.StockItem
-import pt.ipp.estg.dockin.data.repository.StockMovement
-import pt.ipp.estg.dockin.data.repository.StockRepository
+import pt.ipp.estg.dockin.core.network.ApiFalsa
+import pt.ipp.estg.dockin.core.network.respostaDeErro
+import pt.ipp.estg.dockin.data.remote.dto.PaginaExistenciasDto
+import pt.ipp.estg.dockin.data.remote.dto.PesquisaExistenciaDto
+import pt.ipp.estg.dockin.data.repository.InventarioRepository
+import pt.ipp.estg.dockin.data.repository.auth.SessaoRepository
+import pt.ipp.estg.dockin.ui.features.inventario.InventarioFalso
+import retrofit2.Response
+import java.io.IOException
 
 // Testes do ecrã inicial do Operador: mostra só alguns itens do stock, para não abrir vazio.
 @OptIn(ExperimentalCoroutinesApi::class)
 class OperadorViewModelTest {
-    // Repositório a fingir com o número de itens que cada teste precisar.
-    private class StockFalso(quantos: Int) : StockRepository {
-        override val stock: StateFlow<List<StockItem>> = MutableStateFlow(
-            (1..quantos).map { StockItem(it.toLong(), "Artigo $it", "L-$it", "A0$it", 10, 5, "un", "Sem validade") },
-        )
-        override val movements: StateFlow<List<StockMovement>> = MutableStateFlow(emptyList())
-        override suspend fun refresh() = Unit
-        override suspend fun registerMovement(itemId: Long, type: MovementType, quantity: Int) = Unit
-    }
+    private lateinit var apiFalsa: InventarioFalso
+    private lateinit var sessoes: SessaoRepository
+    private lateinit var repository: InventarioRepository
+
 
     @Before
-    fun preparar() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+    fun preparar() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+
+        apiFalsa = InventarioFalso()
+        sessoes = SessaoRepository(ApiFalsa())
+        sessoes.autenticar("operador@dockin.local", "segredo")
+        repository = InventarioRepository(apiFalsa, sessoes)
     }
 
     @After
@@ -41,24 +47,126 @@ class OperadorViewModelTest {
         Dispatchers.resetMain()
     }
 
-    // Nos testes abaixo, o "observacao" faz o papel do ecrã: o StateFlow do ViewModel
-    // só começa a receber dados quando alguém o observa (SharingStarted.WhileSubscribed).
+    private fun existencia(id: Int = 1) = PesquisaExistenciaDto(
+        stockLocalizacaoId = "$id",
+        armazemId = "1",
+        localizacaoId = "1",
+        codigoLocalizacao = "A0$id",
+        localizacaoAtiva = true,
+        artigoId = "$id",
+        nomeArtigo = "Artigo $id",
+        loteId = "$id",
+        referenciaLote = "L-$id",
+        validade = null,
+        unidade = "un",
+        quantidade = "10",
+        versao = "0",
+    )
 
     @Test
-    fun `mostra no maximo tres itens`() = runTest {
-        val viewModel = OperadorViewModel(StockFalso(quantos = 6))
-        val observacao = launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.itens.collect {} }
+    fun `mostra no maximo tres itens`() {
+        apiFalsa.respostaPesquisa = {
+            Response.success(
+                PaginaExistenciasDto(
+                    (1..6).map {
+                        existencia(it)
+                    }, 1,
+                    10,
+                    6
+                )
+            )
+        }
+        val model = OperadorViewModel(repository)
 
-        assertEquals(listOf(1L, 2L, 3L), viewModel.itens.value.map { it.id })
-        observacao.cancel()
+        assertEquals(listOf("1", "2", "3"), model.estado.value.itens.map {
+            it.stockLocalizacaoId
+        })
+        assertTrue(model.estado.value.carregamentoConcluido)
+        assertNull(model.estado.value.erro)
     }
 
     @Test
-    fun `com menos itens mostra todos`() = runTest {
-        val viewModel = OperadorViewModel(StockFalso(quantos = 2))
-        val observacao = launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.itens.collect {} }
+    fun `mostra todos itens com menos de 3`() {
+        apiFalsa.respostaPesquisa = {
+            Response.success(
+                PaginaExistenciasDto(
+                    (1..2).map {
+                        existencia(it)
+                    },
+                    1,
+                    10,
+                    2
+                )
+            )
+        }
 
-        assertEquals(2, viewModel.itens.value.size)
-        observacao.cancel()
+        val model = OperadorViewModel(repository)
+
+        assertEquals(listOf("1", "2"), model.estado.value.itens.map {
+            it.stockLocalizacaoId
+        })
+
+        assertTrue(model.estado.value.carregamentoConcluido)
+    }
+
+    @Test
+    fun `mostra lista vazia sem erros`() {
+        apiFalsa.respostaPesquisa = {
+            Response.success(
+                PaginaExistenciasDto(
+                    listOf(),
+                    1,
+                    10,
+                    0
+                )
+            )
+        }
+
+        val model = OperadorViewModel(repository)
+        assertTrue(model.estado.value.itens.isEmpty())
+
+        assertTrue(model.estado.value.carregamentoConcluido)
+        assertNull(model.estado.value.erro)
+    }
+
+    @Test
+    fun `erro de mensagem da API`() {
+        apiFalsa.respostaPesquisa = { throw IOException() }
+
+        val model = OperadorViewModel(repository)
+
+        assertNotNull(model.estado.value.erro)
+        assertFalse(model.estado.value.carregamentoConcluido)
+
+        apiFalsa.respostaPesquisa = {
+            Response.success(
+                PaginaExistenciasDto(
+                    listOf(existencia(1)),
+                    1,
+                    10,
+                    1
+                )
+            )
+        }
+        model.atualizar()
+
+        assertNull(model.estado.value.erro)
+        assertTrue(model.estado.value.carregamentoConcluido)
+        assertEquals(listOf("1"), model.estado.value.itens.map {
+            it.stockLocalizacaoId
+        })
+    }
+
+    @Test
+    fun `sessao revogada limpa a sessao e apresenta erro`() {
+        apiFalsa.respostaPesquisa = {
+            respostaDeErro(401, """{"codigo":"SEM_SESSAO","mensagem":"Sessão expirada."}""")
+        }
+
+        val model = OperadorViewModel(repository)
+
+        assertNull(sessoes.sessao.value)
+        assertNotNull(model.estado.value.erro)
     }
 }
+
