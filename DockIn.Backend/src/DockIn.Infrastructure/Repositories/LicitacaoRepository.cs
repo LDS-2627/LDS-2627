@@ -112,11 +112,12 @@ public sealed class LicitacaoRepository : ILicitacaoRepository
             .Where(l => l.Estado == estadoLicitacao);
 
         var total = await queryEstado.LongCountAsync();
+        var (saltar, tirar) = Paginacao.Calcular(pagina, tamanho, total);
 
         var paginaQuery = queryEstado
             .OrderByDescending(l => l.Id)
-            .Skip((pagina - 1) * tamanho)
-            .Take(tamanho);
+            .Skip(saltar)
+            .Take(tirar);
 
         var itens = await paginaQuery.AsNoTracking()
             .Select(t => new

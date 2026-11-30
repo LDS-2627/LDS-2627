@@ -72,6 +72,26 @@ public sealed class HistoricoLicitacoesHttpTests(HistoricoLicitacoesApiFactory f
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
     }
 
+    // I095 — critério 6: (int.MaxValue − 1) × 100 dava a volta no int e acabava em 500.
+    [Theory, Trait("TestCase", "TC-IT-LIC-9508"), Trait("Issue", "I095")]
+    [InlineData(5, 1)]
+    [InlineData(2147483647, 1)]
+    [InlineData(2147483647, 100)]
+    public async Task Historico_ComPaginaParaLaDoTotalOuExtrema_DevolvePaginaVaziaComTotal(int numero, int tamanho)
+    {
+        // Arrange
+        using var client = await factory.ClienteAsync("gestor-web");
+
+        // Act
+        using var resposta = await client.GetAsync($"/licitacoes/historico?pagina={numero}&tamanho={tamanho}");
+
+        // Assert
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var json = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        json.RootElement.GetProperty("itens").GetArrayLength().Should().Be(0);
+        json.RootElement.GetProperty("total").GetString().Should().Be("4");
+    }
+
     [Theory, Trait("TestCase", "TC-IT-LIC-3814")]
     [InlineData(1, 1)]
     [InlineData(2, 1)]
