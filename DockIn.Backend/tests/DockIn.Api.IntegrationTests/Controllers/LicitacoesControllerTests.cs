@@ -222,6 +222,29 @@ public sealed class LicitacoesControllerTests : IDisposable
         VerificarServicoNaoChamado();
     }
 
+    // I095 — critério 9 (F015 homologada): um único artigo e nenhum armazém.
+    // Pedidos com armazém, com lista de artigos ou com vários IDs de artigo são recusados antes do serviço.
+    [Theory]
+    [Trait("TestCase", "TC-IT-LIC-9507")]
+    [Trait("Issue", "I095")]
+    [Trait("Area", "LIC")]
+    [InlineData("{\"artigoId\":\"5\",\"armazemId\":\"1\",\"quantidadePretendida\":\"1\",\"prazoSubmissao\":\"2099-01-01T12:00:00Z\"}")]
+    [InlineData("{\"artigos\":[{\"artigoId\":\"5\",\"quantidade\":\"1\"}],\"prazoSubmissao\":\"2099-01-01T12:00:00Z\"}")]
+    [InlineData("{\"artigoId\":[\"5\",\"6\"],\"quantidadePretendida\":\"1\",\"prazoSubmissao\":\"2099-01-01T12:00:00Z\"}")]
+    public async Task Criar_ComArmazemOuMaisDoQueUmArtigo_Devolve400SemChamarServico(string json)
+    {
+        // Arrange
+        using var client = await CriarClienteAsync("gestor-web", "Web");
+        using var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+        // Act
+        using var response = await client.PostAsync("/licitacoes", content);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        VerificarServicoNaoChamado();
+    }
+
     [Fact]
     [Trait("TestCase", "TC-IT-LIC-3701")]
     public async Task Encerrar_ComGestorWeb_Devolve200EEncerraComSucesso()
