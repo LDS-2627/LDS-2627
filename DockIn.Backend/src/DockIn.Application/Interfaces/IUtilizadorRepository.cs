@@ -14,4 +14,7 @@ public interface IUtilizadorRepository
         string? pesquisa = null, bool? ativo = null);
 
     Task<long> ContarAsync(string? pesquisa = null, bool? ativo = null);
+
+    // F001: protege o último Administrador ativo contra desativação ou mudança de perfil.
+    Task<long> ContarAdministradoresAtivosAsync();
 }
