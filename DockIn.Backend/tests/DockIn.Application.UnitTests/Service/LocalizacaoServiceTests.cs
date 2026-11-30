@@ -123,6 +123,76 @@ public class LocalizacaoServiceTests
     }
 
     [Theory]
+    [InlineData(null)]
+    [InlineData(true)]
+    [InlineData(false)]
+    [Trait("TestCase", "TC-UT-STK-9501"), Trait("Issue", "I095"), Trait("Area", "STK")]
+    public async Task ListarPorArmazemAsync_ComArmazemExistente_FiltraPeloArmazemDaRota(bool? ativa)
+    {
+        // Arrange
+        var local = Localizacao.Criar(1, "A", "Zona").ComId(10);
+        locais.Setup(r => r.ListarAsync(1, 30, 1, ativa)).ReturnsAsync(([local], 1L));
+
+        // Act
+        var (itens, total) = await Service.ListarPorArmazemAsync(1, 1, 30, ativa);
+
+        // Assert
+        total.Should().Be(1);
+        itens.Should().ContainSingle().Which.Should().BeEquivalentTo(new LocalizacaoDTO(10, 1, "A", "Zona", true));
+        locais.Verify(r => r.ListarAsync(1, 30, 1, ativa), Times.Once);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-UT-STK-9502"), Trait("Issue", "I095"), Trait("Area", "STK")]
+    public async Task ListarPorArmazemAsync_ComArmazemInativo_ContinuaConsultavel()
+    {
+        // Arrange
+        armazem.Inativar();
+        locais.Setup(r => r.ListarAsync(1, 30, 1, null)).ReturnsAsync(([], 0L));
+
+        // Act
+        var (itens, total) = await Service.ListarPorArmazemAsync(1, 1, 30, null);
+
+        // Assert
+        total.Should().Be(0);
+        itens.Should().BeEmpty();
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-UT-STK-9503"), Trait("Issue", "I095"), Trait("Area", "STK")]
+    public async Task ListarPorArmazemAsync_ComArmazemInexistente_RecusaSemListar()
+    {
+        // Arrange
+        armazens.Setup(r => r.ObterPorIdAsync(99)).ReturnsAsync((Armazem?)null);
+
+        // Act
+        Func<Task> act = () => Service.ListarPorArmazemAsync(99, 1, 30, null);
+
+        // Assert
+        await act.Should().ThrowExactlyAsync<NotFoundException>();
+        locais.Verify(r => r.ListarAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<long?>(), It.IsAny<bool?>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(0, 30)]
+    [InlineData(1, 0)]
+    [InlineData(1, 101)]
+    [Trait("TestCase", "TC-UT-STK-9504"), Trait("Issue", "I095"), Trait("Area", "STK")]
+    public async Task ListarPorArmazemAsync_ComPaginacaoInvalida_RecusaSemConsultarRepositorios(int pagina, int tamanho)
+    {
+        // Arrange
+        var service = Service;
+
+        // Act
+        Func<Task> act = () => service.ListarPorArmazemAsync(1, pagina, tamanho, null);
+
+        // Assert
+        await act.Should().ThrowExactlyAsync<ArgumentException>();
+        armazens.Verify(r => r.ObterPorIdAsync(It.IsAny<long>()), Times.Never);
+        locais.Verify(r => r.ListarAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<long?>(), It.IsAny<bool?>()), Times.Never);
+    }
+
+    [Theory]
     [InlineData("", "Rack")]
     [InlineData("A", "")]
     [Trait("TestCase", "TC-UT-STK-9803"), Trait("Area", "STK")]
