@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -23,13 +24,17 @@ import pt.ipp.estg.dockin.ui.features.inventario.stock.CartaoExistencia
  * Mostra alguns itens de stock para o ecrã não abrir vazio; as operações
  * escolhem-se no menu lateral.
  */
-
-
 @Composable
 fun OperadorScreen(
     operadorViewModel: OperadorViewModel,
 ) {
     val estado by operadorViewModel.estado.collectAsStateWithLifecycle()
+
+    // Corre de cada vez que o ecrã é apresentado, para o resumo refletir a base de dados.
+    LaunchedEffect(operadorViewModel) {
+        operadorViewModel.atualizar()
+    }
+
     OperadorConteudo(
         estado = estado,
         aoTentarNovamente = operadorViewModel::atualizar,
@@ -43,7 +48,7 @@ fun OperadorConteudo(
     aoTentarNovamente: () -> Unit,
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().testTag("operador-lista"),
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

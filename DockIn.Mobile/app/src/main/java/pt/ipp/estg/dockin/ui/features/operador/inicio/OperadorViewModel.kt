@@ -28,15 +28,9 @@ class OperadorViewModel(
     val estado = _estado.asStateFlow()
     private var pedido: Job? = null
 
-    init {
-        carregar()
-    }
-
+    // Pedido pelo ecrã sempre que é apresentado: ao voltar de outra área, o ViewModel é o mesmo
+    // e o stock pode ter mudado entretanto (por exemplo, depois de uma saída).
     fun atualizar() {
-        carregar()
-    }
-
-    private fun carregar() {
         if (pedido?.isActive == true) {
             return
         }

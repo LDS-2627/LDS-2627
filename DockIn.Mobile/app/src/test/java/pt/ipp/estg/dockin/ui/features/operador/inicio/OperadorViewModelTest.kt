@@ -1,5 +1,6 @@
 package pt.ipp.estg.dockin.ui.features.operador.inicio
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -17,29 +18,26 @@ import org.junit.Test
 import pt.ipp.estg.dockin.core.network.ApiFalsa
 import pt.ipp.estg.dockin.core.network.respostaDeErro
 import pt.ipp.estg.dockin.data.remote.dto.PaginaExistenciasDto
-import pt.ipp.estg.dockin.data.remote.dto.PesquisaExistenciaDto
 import pt.ipp.estg.dockin.data.repository.InventarioRepository
 import pt.ipp.estg.dockin.data.repository.auth.SessaoRepository
 import pt.ipp.estg.dockin.ui.features.inventario.InventarioFalso
 import retrofit2.Response
 import java.io.IOException
 
-// Testes do ecrã inicial do Operador: mostra só alguns itens do stock, para não abrir vazio.
+// Testes do ecrã inicial do Operador. O limite de itens está em OperadorLimiteItensTest.
 @OptIn(ExperimentalCoroutinesApi::class)
 class OperadorViewModelTest {
-    private lateinit var apiFalsa: InventarioFalso
+    private lateinit var api: InventarioFalso
     private lateinit var sessoes: SessaoRepository
-    private lateinit var repository: InventarioRepository
-
+    private lateinit var model: OperadorViewModel
 
     @Before
     fun preparar() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-
-        apiFalsa = InventarioFalso()
+        api = InventarioFalso()
         sessoes = SessaoRepository(ApiFalsa())
         sessoes.autenticar("operador@dockin.local", "segredo")
-        repository = InventarioRepository(apiFalsa, sessoes)
+        model = OperadorViewModel(InventarioRepository(api, sessoes))
     }
 
     @After
@@ -47,126 +45,98 @@ class OperadorViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun existencia(id: Int = 1) = PesquisaExistenciaDto(
-        stockLocalizacaoId = "$id",
-        armazemId = "1",
-        localizacaoId = "1",
-        codigoLocalizacao = "A0$id",
-        localizacaoAtiva = true,
-        artigoId = "$id",
-        nomeArtigo = "Artigo $id",
-        loteId = "$id",
-        referenciaLote = "L-$id",
-        validade = null,
-        unidade = "un",
-        quantidade = "10",
-        versao = "0",
-    )
-
     @Test
-    fun `mostra no maximo tres itens`() {
-        apiFalsa.respostaPesquisa = {
-            Response.success(
-                PaginaExistenciasDto(
-                    (1..6).map {
-                        existencia(it)
-                    }, 1,
-                    10,
-                    6
-                )
-            )
-        }
-        val model = OperadorViewModel(repository)
-
-        assertEquals(listOf("1", "2", "3"), model.estado.value.itens.map {
-            it.stockLocalizacaoId
-        })
-        assertTrue(model.estado.value.carregamentoConcluido)
-        assertNull(model.estado.value.erro)
+    fun `TC-UT-MOB-STK-091 atualizar inicio pede a primeira pagina sem filtro e com a sessao`() {
+        // Arrange
+        api.respostaPesquisa = { respostaCom(listOf(existencia())) }
+        // Act
+        model.atualizar()
+        // Assert
+        assertEquals("", api.termoRecebido)
+        assertEquals(1, api.paginaRecebida)
+        assertEquals("Bearer token-123", api.autorizacaoRecebida)
+        assertEquals(1, api.pesquisas)
     }
 
     @Test
-    fun `mostra todos itens com menos de 3`() {
-        apiFalsa.respostaPesquisa = {
-            Response.success(
-                PaginaExistenciasDto(
-                    (1..2).map {
-                        existencia(it)
-                    },
-                    1,
-                    10,
-                    2
-                )
-            )
-        }
-
-        val model = OperadorViewModel(repository)
-
-        assertEquals(listOf("1", "2"), model.estado.value.itens.map {
-            it.stockLocalizacaoId
-        })
-
-        assertTrue(model.estado.value.carregamentoConcluido)
+    fun `TC-UT-MOB-STK-092 atualizar inicio apos movimento apresenta a nova quantidade`() {
+        // Arrange
+        api.respostaPesquisa = { respostaCom(listOf(existencia(quantidade = "10"))) }
+        model.atualizar()
+        api.respostaPesquisa = { respostaCom(listOf(existencia(quantidade = "7"))) }
+        // Act
+        model.atualizar()
+        // Assert
+        assertEquals("7", model.estado.value.itens.single().quantidade)
+        assertEquals(2, api.pesquisas)
     }
 
     @Test
-    fun `mostra lista vazia sem erros`() {
-        apiFalsa.respostaPesquisa = {
-            Response.success(
-                PaginaExistenciasDto(
-                    listOf(),
-                    1,
-                    10,
-                    0
-                )
-            )
-        }
-
-        val model = OperadorViewModel(repository)
-        assertTrue(model.estado.value.itens.isEmpty())
-
-        assertTrue(model.estado.value.carregamentoConcluido)
-        assertNull(model.estado.value.erro)
-    }
-
-    @Test
-    fun `erro de mensagem da API`() {
-        apiFalsa.respostaPesquisa = { throw IOException() }
-
-        val model = OperadorViewModel(repository)
-
-        assertNotNull(model.estado.value.erro)
+    fun `TC-UT-MOB-STK-093 atualizar inicio durante pedido em curso nao duplica o pedido`() {
+        // Arrange
+        val pendente = CompletableDeferred<Response<PaginaExistenciasDto>>()
+        api.respostaPesquisa = { pendente.await() }
+        model.atualizar()
+        // Act
+        model.atualizar()
+        // Assert
+        assertEquals(1, api.pesquisas)
         assertFalse(model.estado.value.carregamentoConcluido)
 
-        apiFalsa.respostaPesquisa = {
-            Response.success(
-                PaginaExistenciasDto(
-                    listOf(existencia(1)),
-                    1,
-                    10,
-                    1
-                )
-            )
-        }
-        model.atualizar()
-
-        assertNull(model.estado.value.erro)
-        assertTrue(model.estado.value.carregamentoConcluido)
-        assertEquals(listOf("1"), model.estado.value.itens.map {
-            it.stockLocalizacaoId
-        })
+        pendente.complete(respostaCom(emptyList()))
     }
 
     @Test
-    fun `sessao revogada limpa a sessao e apresenta erro`() {
-        apiFalsa.respostaPesquisa = {
-            respostaDeErro(401, """{"codigo":"SEM_SESSAO","mensagem":"Sessão expirada."}""")
-        }
+    fun `TC-UT-MOB-ERR-090 atualizar inicio sem rede retira os itens antigos e apresenta erro`() {
+        // Arrange
+        api.respostaPesquisa = { respostaCom(listOf(existencia())) }
+        model.atualizar()
+        api.respostaPesquisa = { throw IOException() }
+        // Act
+        model.atualizar()
+        // Assert
+        assertEquals("Não foi possível contactar o servidor.", model.estado.value.erro)
+        assertTrue(model.estado.value.itens.isEmpty())
+        assertFalse(model.estado.value.carregamentoConcluido)
+        assertNotNull(sessoes.sessao.value)
+    }
 
-        val model = OperadorViewModel(repository)
+    @Test
+    fun `TC-UT-MOB-ERR-091 atualizar inicio apos falha limpa o erro e apresenta os itens`() {
+        // Arrange
+        api.respostaPesquisa = { throw IOException() }
+        model.atualizar()
+        api.respostaPesquisa = { respostaCom(listOf(existencia())) }
+        // Act
+        model.atualizar()
+        // Assert
+        assertNull(model.estado.value.erro)
+        assertTrue(model.estado.value.carregamentoConcluido)
+        assertEquals("1", model.estado.value.itens.single().stockLocalizacaoId)
+        assertEquals(2, api.pesquisas)
+    }
 
+    @Test
+    fun `TC-UT-MOB-ERR-092 atualizar inicio com erro interno oculta detalhe do servidor`() {
+        // Arrange
+        api.respostaPesquisa = { respostaDeErro(500, """{"codigo":"INTERNO","mensagem":"password=segredo"}""") }
+        // Act
+        model.atualizar()
+        // Assert
+        assertFalse(model.estado.value.erro!!.contains("segredo"))
+        assertNotNull(sessoes.sessao.value)
+        assertEquals(1, api.pesquisas)
+    }
+
+    @Test
+    fun `TC-UT-MOB-ACC-090 atualizar inicio com sessao revogada limpa a sessao`() {
+        // Arrange
+        api.respostaPesquisa = { respostaDeErro(401, """{"codigo":"SEM_SESSAO","mensagem":"Sessão expirada."}""") }
+        // Act
+        model.atualizar()
+        // Assert
         assertNull(sessoes.sessao.value)
         assertNotNull(model.estado.value.erro)
+        assertEquals(1, api.pesquisas)
     }
 }
-
