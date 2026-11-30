@@ -47,12 +47,13 @@ public sealed class ArtigoRepository : IArtigoRepository
         }
 
         var total = await query.LongCountAsync();
+        var (saltar, tirar) = Paginacao.Calcular(numeroPagina, tamanhoPagina, total);
 
         var itens = await query
             .OrderBy(a => a.Nome)
             .ThenBy(a => a.Id)
-            .Skip((numeroPagina - 1) * tamanhoPagina)
-            .Take(tamanhoPagina)
+            .Skip(saltar)
+            .Take(tirar)
             .ToListAsync();
 
         return (itens, total);
