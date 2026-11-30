@@ -113,6 +113,52 @@ public sealed class AjusteStockTests
         stock.Versao.Should().Be(3);
     }
 
+    // I095 — critério 3: a recusa da quantidade igual passa a estar no domínio.
+    // Limites à volta do saldo atual (10): atual − δ e atual + δ aceites; o próprio saldo recusado.
+    [Theory]
+    [Trait("TestCase", "TC-UT-STK-9505")]
+    [Trait("Issue", "I095")]
+    [InlineData(UnidadeMedida.Unidade, "10")]
+    [InlineData(UnidadeMedida.Caixa, "10")]
+    [InlineData(UnidadeMedida.Litro, "10.000")]
+    [InlineData(UnidadeMedida.Quilograma, "10")]
+    public void Ajustar_QuantidadeIgualAAtual_RecusaSemMovimentoNemVersao(UnidadeMedida unidade, string valor)
+    {
+        // Arrange
+        var (stock, lote, artigo) = Preparar(unidade);
+        var quantidade = decimal.Parse(valor, CultureInfo.InvariantCulture);
+
+        // Act
+        var executar = () => stock.Ajustar(quantidade, "Contagem", lote, artigo, 7, Agora);
+
+        // Assert
+        executar.Should().Throw<ArgumentException>().WithParameterName("novaQuantidade");
+        stock.Quantidade.Should().Be(10m);
+        stock.Versao.Should().Be(3);
+    }
+
+    [Theory]
+    [Trait("TestCase", "TC-UT-STK-9506")]
+    [Trait("Issue", "I095")]
+    [InlineData(UnidadeMedida.Unidade, "9")]
+    [InlineData(UnidadeMedida.Unidade, "11")]
+    [InlineData(UnidadeMedida.Litro, "9.999")]
+    [InlineData(UnidadeMedida.Litro, "10.001")]
+    public void Ajustar_QuantidadeAUmDeltaDaAtual_AceitaEAvancaVersao(UnidadeMedida unidade, string valor)
+    {
+        // Arrange
+        var (stock, lote, artigo) = Preparar(unidade);
+        var quantidade = decimal.Parse(valor, CultureInfo.InvariantCulture);
+
+        // Act
+        var movimento = stock.Ajustar(quantidade, "Contagem", lote, artigo, 7, Agora);
+
+        // Assert
+        stock.Quantidade.Should().Be(quantidade);
+        stock.Versao.Should().Be(4);
+        movimento.QuantidadeResultante.Should().Be(quantidade);
+    }
+
     [Theory]
     [Trait("TestCase", "TC-UT-STK-3304")]
     [InlineData(null)]
