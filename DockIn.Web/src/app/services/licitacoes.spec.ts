@@ -33,6 +33,20 @@ describe('TC-UT-WEB-LIC-001 — Contratos HTTP do Gestor', () => {
     // Assert
     expect(api.get).toHaveBeenCalledWith(`licitacoes/${id}`);
   });
+  it.each([1, 2])(
+    'pede a página %s das licitações abertas no endpoint próprio do Gestor',
+    async (numeroPagina) => {
+      // Arrange
+      api.get.mockReturnValue(of({ itens: [], total: '0', numeroPagina, tamanhoPagina: 10 }));
+      // Act
+      await service.abertas(numeroPagina);
+      // Assert
+      expect(api.get).toHaveBeenCalledWith('licitacoes/abertas', {
+        numeroPagina,
+        tamanhoPagina: 10,
+      });
+    },
+  );
   it('pede a página seguinte de todas as propostas recebidas', async () => {
     // Arrange
     const id = '42';

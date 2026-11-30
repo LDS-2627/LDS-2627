@@ -51,7 +51,7 @@ describe('Alocacao', () => {
   let fixture: ComponentFixture<Alocacao>;
   let ecra: HTMLElement;
   let stock: { pesquisarExistencias: ReturnType<typeof vi.fn>; alocar: ReturnType<typeof vi.fn> };
-  let localizacoes: { listarLocalizacoes: ReturnType<typeof vi.fn> };
+  let localizacoes: { listarDoArmazem: ReturnType<typeof vi.fn> };
 
   function elemento<T extends HTMLElement = HTMLElement>(testId: string): T | null {
     return ecra.querySelector<T>(`[data-testid="${testId}"]`);
@@ -102,7 +102,7 @@ describe('Alocacao', () => {
       }),
       alocar: vi.fn(),
     };
-    localizacoes = { listarLocalizacoes: vi.fn().mockResolvedValue(DESTINOS) };
+    localizacoes = { listarDoArmazem: vi.fn().mockResolvedValue(DESTINOS) };
 
     await TestBed.configureTestingModule({
       imports: [Alocacao],
@@ -125,10 +125,9 @@ describe('Alocacao', () => {
       await clicar('existencias-alocar');
 
       // Assert
-      expect(localizacoes.listarLocalizacoes).toHaveBeenCalledWith({
+      expect(localizacoes.listarDoArmazem).toHaveBeenCalledWith('3', {
         numeroPagina: 1,
         tamanhoPagina: 10,
-        armazemId: '3',
         ativa: true,
       });
       expect(codigosDestinos()).toEqual(['A-02', 'A-03']);
@@ -137,7 +136,7 @@ describe('Alocacao', () => {
 
     it('avisa que não há destinos quando o armazém só tem a localização de origem', async () => {
       // Arrange
-      localizacoes.listarLocalizacoes.mockResolvedValue(paginaDestinos([localizacao('7', 'A-01')]));
+      localizacoes.listarDoArmazem.mockResolvedValue(paginaDestinos([localizacao('7', 'A-01')]));
 
       // Act
       await clicar('existencias-alocar');
@@ -149,12 +148,12 @@ describe('Alocacao', () => {
 
     it('a página seguinte pede a página 2 e mantém o destino já escolhido', async () => {
       // Arrange
-      localizacoes.listarLocalizacoes.mockResolvedValue(
+      localizacoes.listarDoArmazem.mockResolvedValue(
         paginaDestinos([localizacao('8', 'A-02')], '15'),
       );
       await clicar('existencias-alocar');
       await escolherDestino('A-02');
-      localizacoes.listarLocalizacoes.mockResolvedValue(
+      localizacoes.listarDoArmazem.mockResolvedValue(
         paginaDestinos([localizacao('20', 'B-01')], '15', 2),
       );
 
@@ -162,10 +161,9 @@ describe('Alocacao', () => {
       await clicar('alocacao-destinos-pagina-seguinte');
 
       // Assert
-      expect(localizacoes.listarLocalizacoes).toHaveBeenLastCalledWith({
+      expect(localizacoes.listarDoArmazem).toHaveBeenLastCalledWith('3', {
         numeroPagina: 2,
         tamanhoPagina: 10,
-        armazemId: '3',
         ativa: true,
       });
       expect(elemento('alocacao-destinos-estado-pagina')!.textContent).toContain('Página 2 de 2');
