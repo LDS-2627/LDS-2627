@@ -134,10 +134,9 @@ export class Alocacao {
     this.aCarregarDestinos.set(true);
 
     try {
-      const pagina = await this.localizacaoService.listarLocalizacoes({
+      const pagina = await this.localizacaoService.listarDoArmazem(origem.armazemId, {
         numeroPagina,
         tamanhoPagina: TAMANHO_PAGINA_DESTINOS,
-        armazemId: origem.armazemId,
         ativa: true,
       });
 

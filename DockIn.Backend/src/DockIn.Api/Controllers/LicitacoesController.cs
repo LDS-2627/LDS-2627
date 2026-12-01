@@ -31,6 +31,15 @@ public sealed class LicitacoesController : ControllerBase
             licitacao);
     }
 
+    // A rota literal "abertas" tem precedência sobre "{id}", por isso GET /licitacoes/{id} não muda.
+    [HttpGet("abertas")]
+    public async Task<ActionResult<Pagina<LicitacaoDTO>>> ConsultarAbertasAsync(
+        [FromQuery] int numeroPagina = 1,
+        [FromQuery] int tamanhoPagina = 30)
+    {
+        return Ok(await _service.ConsultarAbertasGestorAsync(numeroPagina, tamanhoPagina));
+    }
+
     [HttpGet("historico")]
     public async Task<ActionResult<Pagina<LicitacaoPublica>>> HistoricoConsulta(
         [FromQuery] HistoricoLicitacoesRequest pedido)

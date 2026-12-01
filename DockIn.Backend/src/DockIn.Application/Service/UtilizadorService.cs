@@ -67,14 +67,21 @@ public class UtilizadorService : IUtilizadorService
     public async Task<UtilizadorRespostaDTO> AlterarPerfil(long id, string? perfilPedido)
     {
         _autorizacao.ExigirGestaoUtilizadores();
-        if (string.IsNullOrWhiteSpace(perfilPedido) ||
-            !Enum.TryParse<Perfil>(perfilPedido, ignoreCase: true, out var perfil))
+
+        // Só o nome do perfil: "1" ou "99" não podem passar por GestorStock nem por um perfil inexistente.
+        if (string.IsNullOrWhiteSpace(perfilPedido))
         {
             throw new PedidoInvalidoException("Perfil inválido.");
         }
 
-        ValidarPerfil(perfil);
+        var perfil = ConverterPerfil(perfilPedido);
         var user = await ObterEntidade(id);
+
+        if (perfil != Perfil.Administrador)
+        {
+            await ExigirOutroAdministradorAtivo(user);
+        }
+
         user.AtribuirPerfil(perfil);
         await _repo.GuardarAsync();
         return UtilizadorMapper.ParaUtilizadorRespostaDTO(user);
@@ -84,8 +91,16 @@ public class UtilizadorService : IUtilizadorService
     {
         _autorizacao.ExigirGestaoUtilizadores();
         var user = await ObterEntidade(id);
-        if (ativo) user.Ativar();
-        else user.Desativar();
+        if (ativo)
+        {
+            user.Ativar();
+        }
+        else
+        {
+            await ExigirOutroAdministradorAtivo(user);
+            user.Desativar();
+        }
+
         await _repo.GuardarAsync();
         return UtilizadorMapper.ParaUtilizadorRespostaDTO(user);
     }
@@ -134,9 +149,21 @@ public class UtilizadorService : IUtilizadorService
         return await _repo.ObterPorIdAsync(id) ?? throw new KeyNotFoundException("Utilizador não encontrado.");
     }
 
-    private static void ValidarPerfil(Perfil perfil)
+    // O sistema não pode ficar sem um Administrador ativo: ninguém voltaria a gerir contas (F001).
+    // Só se verifica quando a conta afetada é, neste momento, um Administrador ativo.
+    private async Task ExigirOutroAdministradorAtivo(Utilizador user)
     {
-        if (!Enum.IsDefined(perfil)) throw new PedidoInvalidoException("Perfil inválido.");
+        if (user.Perfil != Perfil.Administrador || !user.Ativo)
+        {
+            return;
+        }
+
+        if (await _repo.ContarAdministradoresAtivosAsync() <= 1)
+        {
+            throw new ConflitoException(
+                "Não é possível desativar nem retirar o perfil ao último Administrador ativo.",
+                "ULTIMO_ADMINISTRADOR");
+        }
     }
 
     // Só aceita o nome do perfil (sem distinguir maiúsculas), nunca o valor numérico.

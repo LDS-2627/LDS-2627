@@ -56,6 +56,23 @@ describe('TC-UT-WEB-ARM-004 — LocalizacaoService', () => {
     });
   });
 
+  it.each([
+    { numeroPagina: 1, tamanhoPagina: 10 },
+    { numeroPagina: 2, tamanhoPagina: 10, ativa: true },
+  ])(
+    'TC-UT-WEB-STK-026 — lista as localizações no endpoint do armazém com %o, sem converter o ID',
+    async (filtro) => {
+      // Arrange
+      const armazemId = '9007199254740995';
+
+      // Act
+      await localizacoes.listarDoArmazem(armazemId, filtro);
+
+      // Assert
+      expect(api.get).toHaveBeenCalledWith(`armazens/${armazemId}/localizacoes`, filtro);
+    },
+  );
+
   it('cria uma localização no armazém indicado', async () => {
     // Act
     const resultado = await localizacoes.criarLocalizacao({

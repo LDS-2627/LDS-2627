@@ -12,6 +12,13 @@ export class LicitacoesService {
     return firstValueFrom(this.api.post<Licitacao>('licitacoes', pedido));
   }
 
+  // F015–F018 — GET /licitacoes/abertas: vista completa das abertas, só para o Gestor de Stock.
+  abertas(numeroPagina: number, tamanhoPagina = 10): Promise<Pagina<Licitacao>> {
+    return firstValueFrom(
+      this.api.get<Pagina<Licitacao>>('licitacoes/abertas', { numeroPagina, tamanhoPagina }),
+    );
+  }
+
   consultar(id: Id): Promise<Licitacao> {
     return firstValueFrom(this.api.get<Licitacao>(`licitacoes/${encodeURIComponent(id)}`));
   }

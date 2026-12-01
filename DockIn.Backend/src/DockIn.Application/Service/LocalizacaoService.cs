@@ -17,16 +17,33 @@ public class LocalizacaoService(ILocalizacaoRepository localizacoes, IArmazemRep
     public async Task<(IReadOnlyList<LocalizacaoDTO> Itens, long Total)> ListarAsync(FiltroLocalizacoesDTO filtro)
     {
         ArgumentNullException.ThrowIfNull(filtro);
-
-        if (filtro.NumeroPagina < 1 || filtro.TamanhoPagina is < 1 or > 100)
-        {
-            throw new ArgumentException("Paginação inválida.");
-        }
+        ValidarPaginacao(filtro.NumeroPagina, filtro.TamanhoPagina);
 
         var (itens, total) = await localizacoes.ListarAsync(
             filtro.NumeroPagina, filtro.TamanhoPagina, filtro.ArmazemId, filtro.Ativa);
 
         return (itens.Select(l => l.ParaDTO()).ToArray(), total);
+    }
+
+    // Localizações de um armazém concreto. Um armazém inativo continua consultável (mantém o histórico);
+    // um armazém inexistente dá 404, em vez da página vazia que o filtro genérico devolveria.
+    public async Task<(IReadOnlyList<LocalizacaoDTO> Itens, long Total)> ListarPorArmazemAsync(
+        long armazemId, int numeroPagina, int tamanhoPagina, bool? ativa)
+    {
+        ValidarPaginacao(numeroPagina, tamanhoPagina);
+
+        _ = await armazens.ObterPorIdAsync(armazemId)
+            ?? throw new NotFoundException("Armazém não encontrado.");
+
+        return await ListarAsync(new FiltroLocalizacoesDTO(numeroPagina, tamanhoPagina, armazemId, ativa));
+    }
+
+    private static void ValidarPaginacao(int numeroPagina, int tamanhoPagina)
+    {
+        if (numeroPagina < 1 || tamanhoPagina is < 1 or > 100)
+        {
+            throw new ArgumentException("Paginação inválida.");
+        }
     }
 
     public async Task<LocalizacaoDTO> CriarAsync(CriarLocalizacaoDTO dto)

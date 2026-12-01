@@ -26,6 +26,21 @@ public class LocalizacoesController(LocalizacaoService service) : ControllerBase
             total));
     }
 
+    // Rota absoluta: fica neste controller para herdar a política ConsultarLocalizacoes (Gestor e Admin na Web).
+    // No ArmazensController a política de classe (só Administrador) somar-se-ia e recusaria o Gestor.
+    [HttpGet("/armazens/{armazemId}/localizacoes")]
+    [ProducesResponseType(typeof(Pagina<LocalizacaoDTO>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<Pagina<LocalizacaoDTO>>> ListarPorArmazem(
+        [FromRoute] long armazemId,
+        [FromQuery] ListarLocalizacoesArmazemRequest pedido)
+    {
+        var (itens, total) = await service.ListarPorArmazemAsync(
+            armazemId, pedido.NumeroPagina, pedido.TamanhoPagina, pedido.Ativa);
+
+        return Ok(new Pagina<LocalizacaoDTO>(itens, pedido.NumeroPagina, pedido.TamanhoPagina, total));
+    }
+
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(LocalizacaoDTO), StatusCodes.Status200OK)]
     public async Task<ActionResult<LocalizacaoDTO>> Obter([FromRoute] long id)

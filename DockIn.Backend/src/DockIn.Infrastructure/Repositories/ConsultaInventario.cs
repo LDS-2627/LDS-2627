@@ -124,12 +124,13 @@ public class ConsultaInventario : IConsultaInventario
         }
 
         long total = await query.LongCountAsync();
+        var (saltar, tirar) = Paginacao.Calcular(filtro.NumeroPagina, filtro.TamanhoPagina, total);
         var itens = await query
             .OrderBy(s => s.Lote.Validade)
             .ThenBy(s => s.LoteId)
             .ThenBy(s => s.Id)
-            .Skip((filtro.NumeroPagina - 1) * filtro.TamanhoPagina)
-            .Take(filtro.TamanhoPagina)
+            .Skip(saltar)
+            .Take(tirar)
             .Select(s => new ValidadeResultado(
                 s.LoteId,
                 s.Lote.ArtigoId,
@@ -194,9 +195,10 @@ public class ConsultaInventario : IConsultaInventario
         }
 
         var total = await query.LongCountAsync();
+        var (saltar, tirar) = Paginacao.Calcular(filtro.NumeroPagina, filtro.TamanhoPagina, total);
         var itens = await query.OrderBy(e => e.ArtigoId).ThenBy(e => e.LoteId)
             .ThenBy(e => e.LocalizacaoId).ThenBy(e => e.StockLocalizacaoId)
-            .Skip((filtro.NumeroPagina - 1) * filtro.TamanhoPagina).Take(filtro.TamanhoPagina)
+            .Skip(saltar).Take(tirar)
             .Select(e => new PesquisaExistenciaResultado(e.StockLocalizacaoId, e.ArmazemId, e.LocalizacaoId,
                 e.CodigoLocalizacao, e.LocalizacaoAtiva, e.ArtigoId, e.NomeArtigo, e.LoteId,
                 e.ReferenciaLote, e.Validade, e.Unidade, e.Quantidade, e.Versao)).ToArrayAsync();

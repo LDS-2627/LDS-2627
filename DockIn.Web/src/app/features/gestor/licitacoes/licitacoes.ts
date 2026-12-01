@@ -7,11 +7,12 @@ import { Pagina } from '../../../models/tipos-api';
 import { LicitacoesService } from '../../../services/licitacoes';
 import { StockService } from '../../../services/stockService';
 import { MensagemErro } from '../../../shared/mensagem-erro/mensagem-erro';
+import { LicitacoesAbertasGestor } from './licitacoes-abertas-gestor';
 import { idLicitacaoValido, validarCriacao } from './validacao-licitacao';
 
 @Component({
   selector: 'app-licitacoes',
-  imports: [FormsModule, MensagemErro],
+  imports: [FormsModule, MensagemErro, LicitacoesAbertasGestor],
   templateUrl: './licitacoes.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

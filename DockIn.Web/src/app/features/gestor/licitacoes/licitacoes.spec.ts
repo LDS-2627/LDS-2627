@@ -9,7 +9,7 @@ describe('TC-UT-WEB-LIC-004 — Formulário e consulta por ID', () => {
   let fixture: ComponentFixture<Licitacoes>;
   const ativo = { id: '2', nome: 'Artigo', unidade: 'Litro', ativo: true };
   let stock: { pesquisarArtigos: ReturnType<typeof vi.fn> };
-  let service: { criar: ReturnType<typeof vi.fn> };
+  let service: { criar: ReturnType<typeof vi.fn>; abertas: ReturnType<typeof vi.fn> };
   let navegar: ReturnType<typeof vi.spyOn>;
   function elemento<T extends HTMLElement = HTMLElement>(id: string): T {
     return (fixture.nativeElement as HTMLElement).querySelector<T>(`[data-testid="${id}"]`)!;
@@ -36,7 +36,10 @@ describe('TC-UT-WEB-LIC-004 — Formulário e consulta por ID', () => {
         .fn()
         .mockResolvedValue({ itens: [ativo], total: '1', numeroPagina: 1, tamanhoPagina: 10 }),
     };
-    service = { criar: vi.fn().mockResolvedValue({ id: '9007199254740993' }) };
+    service = {
+      criar: vi.fn().mockResolvedValue({ id: '9007199254740993' }),
+      abertas: vi.fn().mockResolvedValue({ itens: [], total: '0', numeroPagina: 1, tamanhoPagina: 10 }),
+    };
     await TestBed.configureTestingModule({
       imports: [Licitacoes],
       providers: [

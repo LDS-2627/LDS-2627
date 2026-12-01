@@ -1,6 +1,7 @@
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Domain.Entidades;
+using DockIn.Domain.Enums;
 using DockIn.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -61,6 +62,11 @@ public sealed class UtilizadorRepository : IUtilizadorRepository
     public Task<long> ContarAsync(string? pesquisa = null, bool? ativo = null)
     {
         return Filtrar(pesquisa, ativo).LongCountAsync();
+    }
+
+    public Task<long> ContarAdministradoresAtivosAsync()
+    {
+        return _context.Utilizadores.LongCountAsync(u => u.Perfil == Perfil.Administrador && u.Ativo);
     }
 
     public async Task GuardarAsync()

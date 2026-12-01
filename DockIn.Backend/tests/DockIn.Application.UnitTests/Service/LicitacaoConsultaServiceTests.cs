@@ -1,5 +1,6 @@
 using DockIn.Application.DTOs;
 using DockIn.Application.DTOs.Licitacoes;
+using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Service;
@@ -215,6 +216,85 @@ public sealed class LicitacaoConsultaServiceTests
         _repository.Verify(r => r.ConsultarAbertasAsync(1, 30), Times.Once);
         _repository.VerifyNoOtherCalls();
     }
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(1, 30)]
+    [InlineData(2, 30)]
+    [InlineData(1, 99)]
+    [InlineData(1, 100)]
+    [Trait("TestCase", "TC-UT-LIC-9501")]
+    [Trait("Issue", "I095")]
+    [Trait("Area", "LIC")]
+    public async Task ConsultarAbertasGestorAsync_ComGestorEPaginacaoValida_DeveDevolverPaginaCompleta(
+        int numeroPagina, int tamanhoPagina)
+    {
+        // Arrange
+        var esperado = new Pagina<LicitacaoDTO>([CriarResultadoGestor()], numeroPagina, tamanhoPagina, 1);
+        var autorizacao = new Mock<IAutorizacao>();
+        autorizacao.Setup(a => a.ExigirGestaoLicitacoes()).Returns(7);
+        _repository.Setup(r => r.ConsultarAbertasGestorAsync(numeroPagina, tamanhoPagina)).ReturnsAsync(esperado);
+        var service = new LicitacaoService(_repository.Object, autorizacao.Object);
+
+        // Act
+        var resultado = await service.ConsultarAbertasGestorAsync(numeroPagina, tamanhoPagina);
+
+        // Assert
+        resultado.Should().BeEquivalentTo(esperado);
+        autorizacao.Verify(a => a.ExigirGestaoLicitacoes(), Times.Once);
+        _repository.Verify(r => r.ConsultarAbertasGestorAsync(numeroPagina, tamanhoPagina), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData(0, 30)]
+    [InlineData(-1, 30)]
+    [InlineData(int.MinValue, 30)]
+    [InlineData(1, 0)]
+    [InlineData(1, -1)]
+    [InlineData(1, 101)]
+    [InlineData(1, int.MaxValue)]
+    [Trait("TestCase", "TC-UT-LIC-9502")]
+    [Trait("Issue", "I095")]
+    [Trait("Area", "LIC")]
+    public async Task ConsultarAbertasGestorAsync_ComPaginacaoForaDosLimites_DeveRecusarSemConsultarRepository(
+        int numeroPagina, int tamanhoPagina)
+    {
+        // Arrange
+        var service = new LicitacaoService(_repository.Object, new Mock<IAutorizacao>().Object);
+
+        // Act
+        Func<Task> executar = () => service.ConsultarAbertasGestorAsync(numeroPagina, tamanhoPagina);
+
+        // Assert
+        await executar.Should().ThrowAsync<PedidoInvalidoException>();
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-UT-LIC-9503")]
+    [Trait("Issue", "I095")]
+    [Trait("Area", "LIC")]
+    public async Task ConsultarAbertasGestorAsync_SemPerfilDeGestorNaWeb_DeveRecusarSemConsultarRepository()
+    {
+        // Arrange
+        var autorizacao = new Mock<IAutorizacao>();
+        autorizacao.Setup(a => a.ExigirGestaoLicitacoes())
+            .Throws(new AcessoNegadoException("A gestão de licitações exige GestorStock na Web."));
+        var service = new LicitacaoService(_repository.Object, autorizacao.Object);
+
+        // Act
+        Func<Task> executar = () => service.ConsultarAbertasGestorAsync();
+
+        // Assert
+        await executar.Should().ThrowAsync<AcessoNegadoException>();
+        _repository.VerifyNoOtherCalls();
+    }
+
+    private static LicitacaoDTO CriarResultadoGestor() => new(
+        42, 5, "Arroz", UnidadeMedida.Quilograma, 12.5m, 7,
+        new DateTimeOffset(2089, 12, 1, 12, 0, 0, TimeSpan.Zero),
+        new DateTimeOffset(2090, 1, 2, 12, 0, 0, TimeSpan.Zero), EstadoLicitacao.Aberto);
 
     private static LicitacaoPublica CriarResultado() => new(
         42, 5, "Arroz", UnidadeMedida.Quilograma, 12.5m,

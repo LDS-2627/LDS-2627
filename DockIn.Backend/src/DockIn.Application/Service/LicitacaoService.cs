@@ -52,6 +52,18 @@ public sealed class LicitacaoService : ILicitacaoService
         return _repository.ConsultarAbertasAsync(numeroPagina, tamanhoPagina);
     }
 
+    public async Task<Pagina<LicitacaoDTO>> ConsultarAbertasGestorAsync(int numeroPagina = 1, int tamanhoPagina = 30)
+    {
+        _autorizacao.ExigirGestaoLicitacoes();
+
+        if (numeroPagina < 1 || tamanhoPagina < 1 || tamanhoPagina > 100)
+        {
+            throw new PedidoInvalidoException("Rever parâmetros de paginação.");
+        }
+
+        return await _repository.ConsultarAbertasGestorAsync(numeroPagina, tamanhoPagina);
+    }
+
     public async Task<LicitacaoPublica> ObterAbertaAsync(long id)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(id);

@@ -150,6 +150,145 @@ public class UtilizadorServiceTests
         _repo.Verify(r => r.GuardarAsync(), Times.Once);
     }
 
+    // I095 — critério 6: perfis numéricos recusados. Só o nome (sem distinguir maiúsculas) é aceite.
+    [Theory]
+    [Trait("TestCase", "TC-UT-ACC-9501"), Trait("Issue", "I095"), Trait("Area", "ACC")]
+    [InlineData("0")]
+    [InlineData("1")]
+    [InlineData("3")]
+    [InlineData("-1")]
+    [InlineData("99")]
+    [InlineData(" 1 ")]
+    [InlineData("Gestor")]
+    public async Task AlterarPerfil_ComPerfilNumericoOuDesconhecido_RecusaSemGravar(string perfil)
+    {
+        // Arrange
+        _repo.Setup(r => r.ObterPorIdAsync(1)).ReturnsAsync(Conta());
+
+        // Act
+        Func<Task> act = () => Sut().AlterarPerfil(1, perfil);
+
+        // Assert
+        await act.Should().ThrowExactlyAsync<PedidoInvalidoException>();
+        _repo.Verify(r => r.GuardarAsync(), Times.Never);
+    }
+
+    [Theory]
+    [Trait("TestCase", "TC-UT-ACC-9502"), Trait("Issue", "I095"), Trait("Area", "ACC")]
+    [InlineData("Administrador", Perfil.Administrador)]
+    [InlineData("gestorstock", Perfil.GestorStock)]
+    [InlineData(" LICITADOR ", Perfil.Licitador)]
+    public async Task AlterarPerfil_ComNomeDoPerfil_AceitaSemDistinguirMaiusculas(string pedido, Perfil esperado)
+    {
+        // Arrange
+        _repo.Setup(r => r.ObterPorIdAsync(1)).ReturnsAsync(Conta());
+
+        // Act
+        var dto = await Sut().AlterarPerfil(1, pedido);
+
+        // Assert
+        dto.Perfil.Should().Be(esperado);
+        _repo.Verify(r => r.GuardarAsync(), Times.Once);
+    }
+
+    // I095 — critério 6: o último Administrador ativo não pode ser desativado nem perder o perfil.
+    // Limites do número de Administradores ativos: 1 (recusa) e 2 (aceita).
+    [Fact]
+    [Trait("TestCase", "TC-UT-ACC-9503"), Trait("Issue", "I095"), Trait("Area", "ACC")]
+    public async Task DesativarConta_DoUltimoAdministradorAtivo_RecusaComConflitoSemGravar()
+    {
+        // Arrange
+        var admin = ContaAdministrador();
+        _repo.Setup(r => r.ObterPorIdAsync(1)).ReturnsAsync(admin);
+        _repo.Setup(r => r.ContarAdministradoresAtivosAsync()).ReturnsAsync(1L);
+
+        // Act
+        Func<Task> act = () => Sut().DesativarConta(1);
+
+        // Assert
+        (await act.Should().ThrowExactlyAsync<ConflitoException>()).Which.Codigo.Should().Be("ULTIMO_ADMINISTRADOR");
+        admin.Ativo.Should().BeTrue();
+        _repo.Verify(r => r.GuardarAsync(), Times.Never);
+    }
+
+    [Theory]
+    [Trait("TestCase", "TC-UT-ACC-9504"), Trait("Issue", "I095"), Trait("Area", "ACC")]
+    [InlineData("GestorStock")]
+    [InlineData("Operador")]
+    [InlineData("Licitador")]
+    public async Task AlterarPerfil_DoUltimoAdministradorAtivo_RecusaComConflitoSemGravar(string perfil)
+    {
+        // Arrange
+        var admin = ContaAdministrador();
+        _repo.Setup(r => r.ObterPorIdAsync(1)).ReturnsAsync(admin);
+        _repo.Setup(r => r.ContarAdministradoresAtivosAsync()).ReturnsAsync(1L);
+
+        // Act
+        Func<Task> act = () => Sut().AlterarPerfil(1, perfil);
+
+        // Assert
+        (await act.Should().ThrowExactlyAsync<ConflitoException>()).Which.Codigo.Should().Be("ULTIMO_ADMINISTRADOR");
+        admin.Perfil.Should().Be(Perfil.Administrador);
+        _repo.Verify(r => r.GuardarAsync(), Times.Never);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-UT-ACC-9505"), Trait("Issue", "I095"), Trait("Area", "ACC")]
+    public async Task DesativarConta_DeAdministradorComOutroAtivo_Desativa()
+    {
+        // Arrange
+        var admin = ContaAdministrador();
+        _repo.Setup(r => r.ObterPorIdAsync(1)).ReturnsAsync(admin);
+        _repo.Setup(r => r.ContarAdministradoresAtivosAsync()).ReturnsAsync(2L);
+
+        // Act
+        var dto = await Sut().DesativarConta(1);
+
+        // Assert
+        dto.Ativo.Should().BeFalse();
+        _repo.Verify(r => r.GuardarAsync(), Times.Once);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-UT-ACC-9506"), Trait("Issue", "I095"), Trait("Area", "ACC")]
+    public async Task AlterarPerfil_DoUltimoAdministradorParaAdministrador_NaoContaNemRecusa()
+    {
+        // Arrange
+        var admin = ContaAdministrador();
+        _repo.Setup(r => r.ObterPorIdAsync(1)).ReturnsAsync(admin);
+
+        // Act
+        var dto = await Sut().AlterarPerfil(1, "Administrador");
+
+        // Assert
+        dto.Perfil.Should().Be(Perfil.Administrador);
+        _repo.Verify(r => r.ContarAdministradoresAtivosAsync(), Times.Never);
+    }
+
+    [Fact]
+    [Trait("TestCase", "TC-UT-ACC-9507"), Trait("Issue", "I095"), Trait("Area", "ACC")]
+    public async Task DesativarConta_DeAdministradorJaInativo_NaoContaNemRecusa()
+    {
+        // Arrange
+        var admin = ContaAdministrador();
+        admin.Desativar();
+        _repo.Setup(r => r.ObterPorIdAsync(1)).ReturnsAsync(admin);
+
+        // Act
+        var dto = await Sut().DesativarConta(1);
+
+        // Assert
+        dto.Ativo.Should().BeFalse();
+        _repo.Verify(r => r.ContarAdministradoresAtivosAsync(), Times.Never);
+    }
+
+    private static Utilizador ContaAdministrador()
+    {
+        var user = Utilizador.Criar("Admin", "admin@dockin.local", "hash", Perfil.Administrador);
+        typeof(Utilizador).GetProperty(nameof(Utilizador.Id))!.SetValue(user, 1L);
+        return user;
+    }
+
     [Trait("TestCase", "TC-UT-ACC-46024")]
     [Fact]
     public async Task AlterarEstado_ComDesativacaoRepetidaEReativacao_AplicaEstadoEPreservaHash()

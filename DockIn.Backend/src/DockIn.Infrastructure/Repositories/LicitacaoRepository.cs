@@ -62,6 +62,34 @@ public sealed class LicitacaoRepository : ILicitacaoRepository
             numeroPagina, tamanhoPagina, total);
     }
 
+    // F015–F018: licitações abertas com a vista completa do Gestor de Stock (LicitacaoDTO).
+    public async Task<Pagina<LicitacaoDTO>> ConsultarAbertasGestorAsync(int numeroPagina, int tamanhoPagina)
+    {
+        var abertas = _context.Licitacoes.AsNoTracking()
+            .Where(l => l.Estado == EstadoLicitacao.Aberto);
+
+        var total = await abertas.LongCountAsync();
+
+        long deslocamento = ((long)numeroPagina - 1) * tamanhoPagina;
+        if (deslocamento >= total)
+            return new Pagina<LicitacaoDTO>([], numeroPagina, tamanhoPagina, total);
+
+        var pagina = abertas.OrderBy(l => l.Id)
+            .Skip(checked((int)deslocamento))
+            .Take(tamanhoPagina);
+
+        var resultados = await (from licitacao in pagina
+                                join artigo in _context.Artigos.AsNoTracking()
+                                    on licitacao.ArtigoId equals artigo.Id
+                                orderby licitacao.Id
+                                select new { Licitacao = licitacao, Artigo = artigo })
+            .ToListAsync();
+
+        return new Pagina<LicitacaoDTO>(
+            resultados.Select(r => r.Licitacao.ParaDTO(r.Artigo)).ToArray(),
+            numeroPagina, tamanhoPagina, total);
+    }
+
     public async Task<LicitacaoPublica?> ObterAbertaAsync(long id)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(id);
@@ -84,11 +112,12 @@ public sealed class LicitacaoRepository : ILicitacaoRepository
             .Where(l => l.Estado == estadoLicitacao);
 
         var total = await queryEstado.LongCountAsync();
+        var (saltar, tirar) = Paginacao.Calcular(pagina, tamanho, total);
 
         var paginaQuery = queryEstado
             .OrderByDescending(l => l.Id)
-            .Skip((pagina - 1) * tamanho)
-            .Take(tamanho);
+            .Skip(saltar)
+            .Take(tirar);
 
         var itens = await paginaQuery.AsNoTracking()
             .Select(t => new
