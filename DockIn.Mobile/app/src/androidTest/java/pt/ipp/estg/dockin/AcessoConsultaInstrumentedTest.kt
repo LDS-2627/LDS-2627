@@ -314,6 +314,40 @@ class AcessoConsultaInstrumentedTest {
         regra.onNodeWithTag("artigos-total").assertTextContains("0 resultados")
     }
 
+    @Test
+    fun `TC-ST-MOB-ACC-009_operador_abre_saida_de_stock_pelo_menu`() {
+        // Arrange
+        preencher("operador.mobile@dockin.test")
+        regra.onNodeWithTag("entrar").performScrollTo().performClick()
+        aguardarInicioOperador()
+        // Act
+        regra.onNodeWithContentDescription("Abrir menu de navegação").performClick()
+        regra.onNodeWithTag("menu-StockExit").performClick()
+        // Assert
+        regra.waitUntil(15_000) {
+            regra.onAllNodesWithText("Saída de stock — escolher existência")
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
+        regra.onNodeWithText("Saída de stock — escolher existência").assertIsDisplayed()
+    }
+
+    @Test
+    fun `TC-ST-MOB-ACC-010_operador_abre_ajuste_de_inventario_pelo_menu`() {
+        // Arrange
+        preencher("operador.mobile@dockin.test")
+        regra.onNodeWithTag("entrar").performScrollTo().performClick()
+        aguardarInicioOperador()
+        // Act
+        regra.onNodeWithContentDescription("Abrir menu de navegação").performClick()
+        regra.onNodeWithTag("menu-StockAdjustment").performClick()
+        // Assert
+        regra.waitUntil(15_000) {
+            regra.onAllNodesWithText("Ajuste de inventário — escolher existência")
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
+        regra.onNodeWithText("Ajuste de inventário — escolher existência").assertIsDisplayed()
+    }
+
     private fun estadoSessaoNoServidor(token: String): Int {
         val ligacao = URL(BuildConfig.API_BASE_URL + "auth/me").openConnection() as HttpURLConnection
         return try {
