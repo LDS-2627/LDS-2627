@@ -2,33 +2,62 @@ package pt.ipp.estg.dockin.ui.features.operador.inicio
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
-import pt.ipp.estg.dockin.data.repository.DemoStockRepository
-import pt.ipp.estg.dockin.data.repository.StockItem
-import pt.ipp.estg.dockin.data.repository.StockRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import pt.ipp.estg.dockin.data.remote.dto.PesquisaExistenciaDto
+import pt.ipp.estg.dockin.data.repository.InventarioRepository
+import pt.ipp.estg.dockin.model.ErroApi
 
 /** Número de itens mostrados no ecrã inicial: só alguns, para dar contexto sem ocupar o ecrã todo. */
 const val MAXIMO_ITENS_INICIO = 3
-private const val ESPERA_SEM_SUBSCRITORES_MS = 5_000L
 
-/**
- * Lógica do ecrã inicial do Operador.
- *
- * Usa o mesmo [StockRepository] da Consulta de stock (I065), para os dois ecrãs mostrarem
- * os mesmos dados; quando a consulta passar a usar a API, o início acompanha sem alterações.
- *
- * @param repository fonte do stock; por omissão a mesma da Consulta de stock.
- */
-class OperadorViewModel(repository: StockRepository = DemoStockRepository) : ViewModel() {
-    /**
-     * Primeiros itens do stock, no máximo [MAXIMO_ITENS_INICIO].
-     * Deixa de observar 5 segundos depois de o ecrã sair de vista (por exemplo, ao rodar
-     * o ecrã não volta a começar do zero).
-     */
-    val itens: StateFlow<List<StockItem>> = repository.stock
-        .map { it.take(MAXIMO_ITENS_INICIO) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(ESPERA_SEM_SUBSCRITORES_MS), emptyList())
+data class OperadorEstado(
+    val itens: List<PesquisaExistenciaDto> = emptyList(),
+    val carregamentoConcluido: Boolean = false,
+    val erro: String? = null
+)
+
+class OperadorViewModel(
+    private val repository: InventarioRepository
+) : ViewModel() {
+
+    private val _estado = MutableStateFlow(OperadorEstado())
+    val estado = _estado.asStateFlow()
+    private var pedido: Job? = null
+
+    // Pedido pelo ecrã sempre que é apresentado: ao voltar de outra área, o ViewModel é o mesmo
+    // e o stock pode ter mudado entretanto (por exemplo, depois de uma saída).
+    fun atualizar() {
+        if (pedido?.isActive == true) {
+            return
+        }
+        _estado.value = _estado.value.copy(
+            itens = emptyList(),
+            carregamentoConcluido = false,
+            erro = null,
+        )
+        pedido = viewModelScope.launch {
+            try {
+                val resposta = repository.pesquisarExistencias("", 1)
+
+                _estado.value = _estado.value.copy(
+                    itens = resposta.itens.take(MAXIMO_ITENS_INICIO),
+                    carregamentoConcluido = true,
+                    erro = null
+                )
+
+            } catch (erro: CancellationException) {
+                throw erro
+
+            } catch (erro: ErroApi) {
+                _estado.value = _estado.value.copy(
+                    erro = erro.message
+                )
+            }
+        }
+    }
+
 }

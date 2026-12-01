@@ -97,7 +97,7 @@ fun PesquisaExistenciasScreen(
 }
 
 @Composable
-private fun CartaoExistencia(
+fun CartaoExistencia(
     existencia: PesquisaExistenciaDto,
     selecionar: ((PesquisaExistenciaDto) -> Unit)? = null,
 ) {
