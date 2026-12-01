@@ -1,7 +1,7 @@
 // F015/F017/F018 — API real; cenários independentes, com artigos/licitações próprios.
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { WebDriver } from 'selenium-webdriver';
+import { By, type WebDriver } from 'selenium-webdriver';
 import { BASE_API, credenciais, type PerfilTeste } from '../configuracao/ambiente.mts';
 import { prepararBrowser } from '../suporte/browser';
 import {
@@ -366,5 +366,73 @@ describe('TC-ST-WEB-LIC-004 — Acesso exclusivo do Gestor Web', () => {
     // Assert
     expect(await existe(browser.driver, 'menu-gestor-licitacoes')).toBe(false);
     expect(await existe(browser.driver, 'licitacao-criar')).toBe(false);
+  });
+});
+
+// F015–F018 (I095) — lista das licitações abertas no ecrã do Gestor de Stock.
+// A API ordena as abertas pelo ID, por isso uma licitação acabada de criar fica na última página.
+async function paginaDasAbertas(): Promise<string> {
+  try {
+    return await browser.driver
+      .findElement(By.css('[data-testid="gestor-abertas-paginacao"]'))
+      .getText();
+  } catch {
+    return '';
+  }
+}
+// Abre o ecrã das licitações e percorre as páginas da lista até encontrar a licitação.
+async function procurarNasAbertas(id: string): Promise<boolean> {
+  await entrar(browser.driver, 'gestor');
+  await clicar(browser.driver, 'menu-gestor-licitacoes');
+  await elemento(browser.driver, 'gestor-abertas-paginacao');
+  for (;;) {
+    if (await existe(browser.driver, `gestor-abertas-linha-${id}`)) return true;
+    const seguinte = await elemento(browser.driver, 'gestor-abertas-seguinte');
+    if (!(await seguinte.isEnabled())) return false;
+    const anterior = await paginaDasAbertas();
+    await clicar(browser.driver, 'gestor-abertas-seguinte');
+    await browser.driver.wait(
+      async () => {
+        const atual = await paginaDasAbertas();
+        return atual !== '' && atual !== anterior;
+      },
+      15000,
+      'A página seguinte das licitações abertas não chegou a ser mostrada.',
+    );
+  }
+}
+
+describe('TC-ST-WEB-LIC-005 — Licitações abertas do Gestor de Stock (F015–F018)', () => {
+  it('lista a licitação aberta com o artigo e a quantidade e abre o detalhe a partir da lista', async () => {
+    // Arrange
+    const novo = await artigo();
+    const criada = await pedido<Licitacao>('POST', 'licitacoes', gestor, {
+      artigoId: novo.id,
+      quantidadePretendida: '2.125',
+      prazoSubmissao: new Date(Date.now() + 86400000).toISOString(),
+    });
+    // Act
+    const encontrada = await procurarNasAbertas(criada.id);
+    // Assert
+    expect(encontrada).toBe(true);
+    const linha = await texto(browser.driver, `gestor-abertas-linha-${criada.id}`);
+    expect(linha).toContain(novo.nome);
+    expect(linha).toContain(`${criada.quantidadePretendida} Litro`);
+    await clicar(browser.driver, `gestor-abertas-abrir-${criada.id}`);
+    await esperarEndereco(browser.driver, `/gestor/licitacoes/${criada.id}`);
+    await esperarTexto(browser.driver, 'licitacao-numero', criada.id);
+    expect(await texto(browser.driver, 'licitacao-estado')).toContain('Aberto');
+  });
+  it('não lista uma licitação encerrada', async () => {
+    // Arrange
+    const criada = await novaLicitacao();
+    await pedido('POST', `licitacoes/${criada.id}/encerramento`, gestor, {
+      justificacao: 'Encerrada para o teste da lista de abertas',
+      propostaSelecionadaId: null,
+    });
+    // Act
+    const encontrada = await procurarNasAbertas(criada.id);
+    // Assert
+    expect(encontrada).toBe(false);
   });
 });
