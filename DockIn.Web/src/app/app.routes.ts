@@ -28,6 +28,14 @@ export const routes: Routes = [
         data: { perfis: ['Administrador'] },
         children: [
           {
+            path: '',
+            title: 'DockIn — Administrador',
+            loadComponent: () =>
+              import('./features/administrador/inicio-administrador/inicio-administrador').then(
+                (m) => m.InicioAdministrador,
+              ),
+          },
+          {
             path: 'armazens',
             title: 'Armazéns e localizações',
             loadComponent: () =>
