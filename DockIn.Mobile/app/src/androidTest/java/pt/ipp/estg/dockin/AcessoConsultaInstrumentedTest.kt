@@ -272,9 +272,12 @@ class AcessoConsultaInstrumentedTest {
         regra.onNodeWithTag("lista-pesquisa").performScrollToNode(hasTestTag("pesquisa-seguinte"))
         // Act
         regra.onNodeWithTag("pesquisa-seguinte").performClick()
-        // Assert
-        esperarPesquisaLivre()
-        aguardar("pesquisa-total")
+        // Assert — em ecrãs pequenos, o topo da lista pode já não estar composto
+        regra.waitUntil(15_000) {
+            runCatching {
+                regra.onNodeWithTag("lista-pesquisa").performScrollToNode(hasText("Página 2"))
+            }.isSuccess
+        }
         regra.onNodeWithTag("lista-pesquisa").performScrollToNode(hasTestTag("pesquisa-seguinte"))
         regra.onNodeWithText("Página 2").assertIsDisplayed()
         regra.onNodeWithTag("pesquisa-seguinte").assertIsNotEnabled()
