@@ -288,6 +288,7 @@ class AcessoConsultaInstrumentedTest {
         regra.onNodeWithContentDescription("Abrir menu de navegação").performClick()
         regra.onNodeWithTag("menu-Articles").performClick()
         aguardar("pesquisa-artigos")
+        aguardar("artigos-total")
         regra.onNodeWithTag("pesquisa-artigos").performTextReplacement("LUVAS MOBILE")
         // Act
         regra.onNodeWithTag("pesquisar-artigos").performClick()
@@ -306,6 +307,7 @@ class AcessoConsultaInstrumentedTest {
         regra.onNodeWithContentDescription("Abrir menu de navegação").performClick()
         regra.onNodeWithTag("menu-Articles").performClick()
         aguardar("pesquisa-artigos")
+        aguardar("artigos-total")
         regra.onNodeWithTag("pesquisa-artigos").performTextReplacement("ARTIGO-INEXISTENTE")
         // Act
         regra.onNodeWithTag("pesquisar-artigos").performClick()
