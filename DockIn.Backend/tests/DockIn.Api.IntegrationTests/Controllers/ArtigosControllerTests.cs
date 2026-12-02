@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using DockIn.Application.Dtos;
-using DockIn.Application.Dtos.Artigos;
+using DockIn.Application.DTOs;
+using DockIn.Application.DTOs.Artigos;
 using DockIn.Application.Interfaces;
 using FluentAssertions;
 using Moq;
@@ -30,10 +30,10 @@ public sealed class ArtigosControllerTests : IClassFixture<DockInApiFactory>
 
         _factory.ArtigoServiceMock
             .Setup(s => s.CriarAsync(
-                It.IsAny<CriarArtigoDto>()))
+                It.IsAny<CriarArtigoDTO>()))
             .ReturnsAsync(artigo);
 
-        var pedido = new CriarArtigoDto(
+        var pedido = new CriarArtigoDTO(
             "Parafuso",
             null,
             "Unidade",
@@ -51,7 +51,7 @@ public sealed class ArtigosControllerTests : IClassFixture<DockInApiFactory>
         response.Headers.Location.Should().NotBeNull();
 
         var resultado =
-            (await response.Content.ReadFromJsonAsync<ArtigoDto>())!;
+            (await response.Content.ReadFromJsonAsync<ArtigoDTO>())!;
 
         resultado.Should().NotBeNull();
         resultado.Nome.Should().Be("Parafuso");
@@ -77,7 +77,7 @@ public sealed class ArtigosControllerTests : IClassFixture<DockInApiFactory>
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var artigo =
-            (await response.Content.ReadFromJsonAsync<ArtigoDto>())!;
+            (await response.Content.ReadFromJsonAsync<ArtigoDTO>())!;
 
         artigo.Should().NotBeNull();
         artigo.Id.Should().Be("1");
@@ -90,7 +90,7 @@ public sealed class ArtigosControllerTests : IClassFixture<DockInApiFactory>
         // Arrange
         using var client = await CriarAdminAsync(_factory);
 
-        var artigoInativo = new ArtigoDto(
+        var artigoInativo = new ArtigoDTO(
             "1",
             "Parafuso",
             null,
@@ -102,7 +102,7 @@ public sealed class ArtigosControllerTests : IClassFixture<DockInApiFactory>
         _factory.ArtigoServiceMock
             .Setup(s => s.AlterarEstadoAsync(
                 1,
-                It.IsAny<AlterarEstadoArtigoDto>()))
+                It.IsAny<AlterarEstadoArtigoDTO>()))
             .ReturnsAsync(artigoInativo);
 
         // Act
@@ -114,7 +114,7 @@ public sealed class ArtigosControllerTests : IClassFixture<DockInApiFactory>
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var resultado =
-            (await response.Content.ReadFromJsonAsync<ArtigoDto>())!;
+            (await response.Content.ReadFromJsonAsync<ArtigoDTO>())!;
 
         resultado.Should().NotBeNull();
         resultado.Ativo.Should().BeFalse();
@@ -129,13 +129,13 @@ public sealed class ArtigosControllerTests : IClassFixture<DockInApiFactory>
 
         var unidades = new[]
         {
-            new UnidadeMedidaDto("Unidade", 0),
-            new UnidadeMedidaDto("Caixa", 0),
-            new UnidadeMedidaDto("Quilograma", 3),
-            new UnidadeMedidaDto("Litro", 3)
+            new UnidadeMedidaDTO("Unidade", 0),
+            new UnidadeMedidaDTO("Caixa", 0),
+            new UnidadeMedidaDTO("Quilograma", 3),
+            new UnidadeMedidaDTO("Litro", 3)
         };
 
-        var pagina = new Pagina<UnidadeMedidaDto>(
+        var pagina = new Pagina<UnidadeMedidaDTO>(
             unidades,
             1,
             30,
@@ -153,15 +153,15 @@ public sealed class ArtigosControllerTests : IClassFixture<DockInApiFactory>
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var resultado = (await response.Content
-            .ReadFromJsonAsync<Pagina<UnidadeMedidaDto>>())!;
+            .ReadFromJsonAsync<Pagina<UnidadeMedidaDTO>>())!;
 
         resultado.Should().NotBeNull();
         resultado.Itens.Count().Should().Be(4);
     }
 
-    private static ArtigoDto CriarArtigoResposta()
+    private static ArtigoDTO CriarArtigoResposta()
     {
-        return new ArtigoDto(
+        return new ArtigoDTO(
             "1",
             "Parafuso",
             null,

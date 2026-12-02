@@ -1,0 +1,315 @@
+<h2 class="mb-4">Gestão de utilizadores</h2>
+
+<app-mensagem-erro [erro]="erro()" />
+@if (sucesso()) {
+  <p class="alert alert-success" role="status" data-testid="utilizadores-sucesso">
+    {{ sucesso() }}
+  </p>
+}
+@if (ocupado()) {
+  <p class="text-muted" role="status">A processar…</p>
+}
+
+@if (modo() === 'lista') {
+  <div class="d-flex justify-content-end mb-3">
+    <button
+      type="button"
+      class="btn btn-primary"
+      data-testid="utilizadores-novo"
+      [disabled]="ocupado()"
+      (click)="novo()"
+    >
+      Criar utilizador
+    </button>
+  </div>
+  <form class="row g-3 mb-4" (ngSubmit)="consultar()">
+    <div class="col-md-6">
+      <label for="pesquisa" class="form-label">Pesquisar por nome ou email</label>
+      <input
+        id="pesquisa"
+        name="pesquisa"
+        type="search"
+        class="form-control"
+        data-testid="utilizadores-pesquisa"
+        [(ngModel)]="pesquisa"
+        [disabled]="ocupado()"
+      />
+    </div>
+    <div class="col-md-3">
+      <label for="estado" class="form-label">Estado</label>
+      <select
+        id="estado"
+        name="estado"
+        class="form-select"
+        data-testid="utilizadores-filtro-estado"
+        [(ngModel)]="estado"
+        [disabled]="ocupado()"
+      >
+        <option value="">Todos</option>
+        <option value="ativo">Ativos</option>
+        <option value="inativo">Inativos</option>
+      </select>
+    </div>
+    <div class="col-md-auto align-self-end">
+      <button
+        type="submit"
+        class="btn btn-outline-primary"
+        data-testid="utilizadores-consultar"
+        [disabled]="ocupado()"
+      >
+        Consultar
+      </button>
+    </div>
+  </form>
+
+  @if (resultado(); as pagina) {
+    @if (pagina.itens.length === 0) {
+      <p class="alert alert-secondary" role="status" data-testid="utilizadores-vazio">
+        Não foram encontrados utilizadores.
+      </p>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-striped align-middle" data-testid="utilizadores-tabela">
+          <caption class="visually-hidden">
+            Contas de utilizadores
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Nome</th>
+              <th scope="col">Email</th>
+              <th scope="col">Perfil</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (conta of pagina.itens; track conta.id) {
+              <tr>
+                <td>{{ conta.nome }}</td>
+                <td>{{ conta.email }}</td>
+                <td>{{ nomePerfil(conta.perfil) }}</td>
+                <td>
+                  <span
+                    class="badge"
+                    [class.text-bg-success]="conta.ativo"
+                    [class.text-bg-secondary]="!conta.ativo"
+                    >{{ conta.ativo ? 'Ativo' : 'Inativo' }}</span
+                  >
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary btn-sm"
+                    [attr.data-testid]="'utilizadores-abrir-' + conta.id"
+                    [attr.aria-label]="'Consultar e editar ' + conta.nome"
+                    [disabled]="ocupado()"
+                    (click)="abrir(conta)"
+                  >
+                    Consultar / editar
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <nav class="d-flex flex-wrap align-items-center gap-3" aria-label="Paginação de utilizadores">
+      <button
+        type="button"
+        class="btn btn-outline-secondary btn-sm"
+        data-testid="utilizadores-anterior"
+        [disabled]="ocupado() || pagina.numeroPagina <= 1"
+        (click)="irParaPagina(pagina.numeroPagina - 1)"
+      >
+        Anterior
+      </button>
+      <span data-testid="utilizadores-paginacao"
+        >Página {{ pagina.numeroPagina }} de {{ totalPaginas() }} ({{
+          pagina.total
+        }}
+        registos)</span
+      >
+      <button
+        type="button"
+        class="btn btn-outline-secondary btn-sm"
+        data-testid="utilizadores-seguinte"
+        [disabled]="ocupado() || pagina.numeroPagina >= totalPaginas()"
+        (click)="irParaPagina(pagina.numeroPagina + 1)"
+      >
+        Seguinte
+      </button>
+    </nav>
+  }
+} @else {
+  <button
+    type="button"
+    class="btn btn-outline-secondary mb-3"
+    data-testid="utilizadores-voltar"
+    [disabled]="ocupado()"
+    (click)="fechar()"
+  >
+    Voltar à lista
+  </button>
+  <section class="card mb-4" aria-labelledby="titulo-dados">
+    <div class="card-body">
+      <h3 id="titulo-dados" class="h5">
+        {{ modo() === 'criar' ? 'Criar utilizador' : 'Dados da conta' }}
+      </h3>
+      <form #form="ngForm" (ngSubmit)="guardar(form)" novalidate>
+        <fieldset [disabled]="ocupado()">
+          <div class="mb-3">
+            <label for="nome" class="form-label">Nome</label>
+            <input
+              id="nome"
+              name="nome"
+              data-testid="utilizadores-nome"
+              class="form-control"
+              autocomplete="name"
+              required
+              maxlength="100"
+              [(ngModel)]="nome"
+            />
+          </div>
+          <div class="mb-3">
+            <label for="email" class="form-label">Email</label>
+            <input
+              id="email"
+              name="email"
+              data-testid="utilizadores-email"
+              type="email"
+              class="form-control"
+              autocomplete="off"
+              required
+              email
+              maxlength="100"
+              [(ngModel)]="email"
+            />
+          </div>
+          @if (modo() === 'criar') {
+            <div class="mb-3">
+              <label for="palavra-passe" class="form-label">Palavra-passe inicial</label>
+              <input
+                id="palavra-passe"
+                name="palavraPasse"
+                data-testid="utilizadores-palavra-passe"
+                type="password"
+                class="form-control"
+                autocomplete="new-password"
+                required
+                maxlength="100"
+                [(ngModel)]="palavraPasse"
+              />
+            </div>
+            <div class="mb-3">
+              <label for="perfil-criacao" class="form-label">Perfil</label>
+              <select
+                id="perfil-criacao"
+                name="perfil"
+                data-testid="utilizadores-perfil-criacao"
+                class="form-select"
+                required
+                [(ngModel)]="perfil"
+              >
+                @for (opcao of perfis; track opcao.valor) {
+                  <option [value]="opcao.valor">{{ opcao.nome }}</option>
+                }
+              </select>
+            </div>
+          }
+          <button type="submit" class="btn btn-primary" data-testid="utilizadores-guardar">
+            {{ modo() === 'criar' ? 'Criar conta' : 'Guardar dados' }}
+          </button>
+        </fieldset>
+      </form>
+    </div>
+  </section>
+
+  @if (selecionado(); as conta) {
+    <section class="card mb-4" aria-labelledby="titulo-perfil">
+      <div class="card-body">
+        <h3 id="titulo-perfil" class="h5">Perfil de acesso</h3>
+        <p>
+          Perfil atual:
+          <strong data-testid="utilizadores-perfil-atual">{{ nomePerfil(conta.perfil) }}</strong
+          >. Cada conta tem um único perfil.
+        </p>
+        <form (ngSubmit)="guardarPerfil()">
+          <label for="perfil" class="form-label">Atribuir perfil</label>
+          <select
+            id="perfil"
+            name="perfil"
+            data-testid="utilizadores-perfil"
+            class="form-select mb-3"
+            [(ngModel)]="perfil"
+            [disabled]="ocupado()"
+          >
+            @for (opcao of perfis; track opcao.valor) {
+              <option [value]="opcao.valor">{{ opcao.nome }}</option>
+            }
+          </select>
+          <button
+            type="submit"
+            class="btn btn-outline-primary"
+            data-testid="utilizadores-guardar-perfil"
+            [disabled]="ocupado() || perfil === conta.perfil"
+          >
+            Guardar perfil
+          </button>
+        </form>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="titulo-estado">
+      <div class="card-body">
+        <h3 id="titulo-estado" class="h5">Estado da conta</h3>
+        <p>
+          Estado atual:
+          <strong data-testid="utilizadores-estado-atual">{{
+            conta.ativo ? 'Ativo' : 'Inativo'
+          }}</strong
+          >.
+        </p>
+        @if (confirmarEstado()) {
+          <p role="alert">
+            {{
+              conta.ativo
+                ? 'Desativar esta conta impede o acesso ao sistema e conserva os seus registos.'
+                : 'Ativar esta conta permite voltar a aceder ao sistema.'
+            }}
+            Se alterar o seu próprio acesso, terá de iniciar sessão novamente.
+          </p>
+          <div class="d-flex gap-2">
+            <button
+              type="button"
+              class="btn btn-warning"
+              data-testid="utilizadores-confirmar-estado"
+              [disabled]="ocupado()"
+              (click)="alterarEstado()"
+            >
+              Confirmar {{ conta.ativo ? 'desativação' : 'ativação' }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              data-testid="utilizadores-cancelar-estado"
+              [disabled]="ocupado()"
+              (click)="confirmarEstado.set(false)"
+            >
+              Cancelar
+            </button>
+          </div>
+        } @else {
+          <button
+            type="button"
+            class="btn btn-outline-warning"
+            data-testid="utilizadores-alterar-estado"
+            [disabled]="ocupado()"
+            (click)="confirmarEstado.set(true)"
+          >
+            {{ conta.ativo ? 'Desativar conta' : 'Ativar conta' }}
+          </button>
+        }
+      </div>
+    </section>
+  }
+}

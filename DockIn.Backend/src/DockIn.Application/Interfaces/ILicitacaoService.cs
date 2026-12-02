@@ -1,5 +1,5 @@
-using DockIn.Application.Dtos;
-using DockIn.Application.Dtos.Licitacoes;
+using DockIn.Application.DTOs;
+using DockIn.Application.DTOs.Licitacoes;
 using DockIn.Domain.Enums;
 
 namespace DockIn.Application.Interfaces;
@@ -9,13 +9,15 @@ public interface ILicitacaoService
     Task<Pagina<LicitacaoPublica>> ConsultarAbertasAsync(int numeroPagina = 1, int tamanhoPagina = 30);
     Task<LicitacaoPublica> ObterAbertaAsync(long id);
 
-    Task<LicitacaoDto> CriarAsync(CriarLicitacaoDto pedido);
+    Task<Pagina<LicitacaoDTO>> ConsultarAbertasGestorAsync(int numeroPagina = 1, int tamanhoPagina = 30);
 
-    Task<LicitacaoDto> EncerrarAsync(
+    Task<LicitacaoDTO> CriarAsync(CriarLicitacaoDTO pedido);
+
+    Task<LicitacaoDTO> EncerrarAsync(
         long licitacaoId,
-        EncerrarLicitacaoDto pedido);
+        EncerrarLicitacaoDTO pedido);
 
-    Task<LicitacaoDto> ObterAsync(long licitacaoId);
+    Task<LicitacaoDTO> ObterAsync(long licitacaoId);
 
-    Task<Pagina<LicitacaoPublica>> HistoricoConsultas(FiltrarHistoricoConsultas filtro);
+    Task<Pagina<LicitacaoPublica>> ConsultarHistoricoAsync(FiltrarHistoricoConsultas filtro);
 }

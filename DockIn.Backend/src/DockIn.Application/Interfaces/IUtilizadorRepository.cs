@@ -4,14 +4,17 @@ namespace DockIn.Application.Interfaces;
 
 public interface IUtilizadorRepository
 {
-    Task<Utilizador?> ObterUserId(long id);
-    Task<Utilizador?> ObterUserEmail(string email);
-    Task CriarUser(Utilizador user);
-    Task RemoverUser(Utilizador user);
-    Task GuardarAlteracoes();
+    Task<Utilizador?> ObterPorIdAsync(long id);
+    Task<Utilizador?> ObterPorEmailAsync(string email);
+    Task AdicionarAsync(Utilizador utilizador);
+    Task RemoverAsync(Utilizador utilizador);
+    Task GuardarAsync();
 
-    Task<IEnumerable<Utilizador>> ObterUsersPaginados(int pagina = 1, int tamanho = 30,
+    Task<IEnumerable<Utilizador>> ListarPaginadosAsync(int pagina = 1, int tamanho = 30,
         string? pesquisa = null, bool? ativo = null);
 
-    Task<long> ContarUsers(string? pesquisa = null, bool? ativo = null);
+    Task<long> ContarAsync(string? pesquisa = null, bool? ativo = null);
+
+    // F001: protege o último Administrador ativo contra desativação ou mudança de perfil.
+    Task<long> ContarAdministradoresAtivosAsync();
 }

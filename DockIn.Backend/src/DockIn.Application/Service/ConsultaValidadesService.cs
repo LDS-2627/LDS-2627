@@ -1,4 +1,4 @@
-using DockIn.Application.Dtos.Alertas;
+using DockIn.Application.DTOs.Alertas;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Models;
@@ -20,7 +20,7 @@ public sealed class ConsultaValidadesService
         _relogio = relogio;
     }
 
-    public async Task<PaginaValidades> ConsultarAsync(FiltroValidadesDto filtro)
+    public async Task<PaginaValidades> ConsultarAsync(FiltroValidadesDTO filtro)
     {
         _autorizacao.ExigirConsultaExistencias();
         if (filtro == null)
@@ -56,7 +56,7 @@ public sealed class ConsultaValidadesService
         return await _repository.ConsultarValidadesAsync(politica, filtroInventario);
     }
 
-    private static void ValidarPaginacao(FiltroValidadesDto filtro)
+    private static void ValidarPaginacao(FiltroValidadesDTO filtro)
     {
         if (filtro.NumeroPagina < 1 || filtro.TamanhoPagina is < 1 or > 100)
         {
@@ -71,7 +71,7 @@ public sealed class ConsultaValidadesService
         }
     }
 
-    private static void ValidarIdentificadores(FiltroValidadesDto filtro)
+    private static void ValidarIdentificadores(FiltroValidadesDTO filtro)
     {
         if (filtro.ArmazemId is <= 0 ||
             filtro.LocalizacaoId is <= 0 ||

@@ -1,4 +1,4 @@
-using DockIn.Application.Dtos.Licitacoes;
+using DockIn.Application.DTOs.Licitacoes;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Models;
@@ -187,7 +187,7 @@ public sealed class EncerramentoLicitacaoTests(PostgreSqlFixture fixture) : ICla
 
         await service.EncerrarAsync(
             licitacaoId,
-            new EncerrarLicitacaoDto(justificacao, propostaId));
+            new EncerrarLicitacaoDTO(justificacao, propostaId));
     }
 
     private async Task<Licitacao> LerAsync(long licitacaoId)

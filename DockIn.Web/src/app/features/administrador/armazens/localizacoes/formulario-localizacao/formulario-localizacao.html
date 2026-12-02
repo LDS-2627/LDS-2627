@@ -1,0 +1,72 @@
+<!-- Ecrã W-ADM-04 — Criar/editar localização (protótipo de baixa fidelidade m2 v01). -->
+<section data-testid="formulario-localizacao" class="border rounded p-3 mb-4">
+  <h4 class="h6 mb-3" data-testid="formulario-localizacao-titulo">{{ titulo() }}</h4>
+
+  <app-mensagem-erro [erro]="erro()" />
+
+  <form class="row g-3" (ngSubmit)="guardar()" novalidate>
+    <div class="col-md-4">
+      <label class="visually-hidden" for="localizacao-codigo">Identificação</label>
+      <input
+        id="localizacao-codigo"
+        data-testid="formulario-localizacao-codigo"
+        name="codigo"
+        type="text"
+        class="form-control"
+        placeholder="Identificação"
+        autocomplete="off"
+        required
+        [(ngModel)]="codigo"
+      />
+    </div>
+
+    <div class="col-md-4">
+      <label class="visually-hidden" for="localizacao-tipo">Tipo</label>
+      <select
+        id="localizacao-tipo"
+        data-testid="formulario-localizacao-tipo"
+        name="tipo"
+        class="form-select"
+        required
+        [(ngModel)]="tipo"
+      >
+        <option value="" disabled>Tipo</option>
+        @for (t of tipos(); track t) {
+          <option [value]="t">{{ t }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="col-md-4">
+      <label class="visually-hidden" for="localizacao-armazem">Armazém</label>
+      <input
+        id="localizacao-armazem"
+        data-testid="formulario-localizacao-armazem"
+        type="text"
+        class="form-control"
+        [value]="armazem().nome"
+        disabled
+      />
+    </div>
+
+    <div class="col-12 d-flex gap-2">
+      <button
+        data-testid="formulario-localizacao-guardar"
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="!codigo.trim() || !tipo || aSubmeter()"
+      >
+        {{ aSubmeter() ? 'A guardar…' : 'Guardar localização' }}
+      </button>
+      <button
+        data-testid="formulario-localizacao-cancelar"
+        type="button"
+        class="btn btn-outline-secondary"
+        [disabled]="aSubmeter()"
+        (click)="cancelado.emit()"
+      >
+        Cancelar
+      </button>
+    </div>
+  </form>
+</section>

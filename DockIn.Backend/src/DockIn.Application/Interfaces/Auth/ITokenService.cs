@@ -1,3 +1,4 @@
+using DockIn.Application.Models;
 using DockIn.Domain.Entidades;
 
 namespace DockIn.Application.Interfaces.Auth;

@@ -4,6 +4,6 @@ namespace DockIn.Application.Interfaces.Stocks;
 
 public interface IEntradaStockService
 {
-    Task<MovimentoStockDto> RegistarAsync(RegistarEntradaStockDto pedido);
-    Task<MovimentoStockDto> ObterAsync(long id);
+    Task<MovimentoStockDTO> RegistarAsync(RegistarEntradaStockDTO pedido);
+    Task<MovimentoStockDTO> ObterAsync(long id);
 }

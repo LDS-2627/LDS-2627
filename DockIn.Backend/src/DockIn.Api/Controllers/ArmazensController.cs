@@ -1,5 +1,6 @@
-using DockIn.Application.Dtos;
-using DockIn.Application.Dtos.Armazem;
+using DockIn.Api.Contratos.Armazens;
+using DockIn.Application.DTOs;
+using DockIn.Application.DTOs.Armazem;
 using DockIn.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,24 +22,24 @@ public sealed class ArmazensController : ControllerBase
 
     [HttpGet]
     [ProducesResponseType(
-        typeof(Pagina<ArmazemDto>),
+        typeof(Pagina<ArmazemDTO>),
         StatusCodes.Status200OK)]
-    public async Task<ActionResult<Pagina<ArmazemDto>>> Listar(
-        [FromQuery] FiltroArmazensDto filtro)
+    public async Task<ActionResult<Pagina<ArmazemDTO>>> Listar(
+        [FromQuery] ListarArmazensRequest pedido)
     {
-        var resultado = await _armazemService.ListarAsync(filtro);
+        var resultado = await _armazemService.ListarAsync(pedido.ParaFiltro());
 
         return Ok(resultado);
     }
 
     [HttpPost]
     [ProducesResponseType(
-        typeof(ArmazemDto),
+        typeof(ArmazemDTO),
         StatusCodes.Status201Created)]
-    public async Task<ActionResult<ArmazemDto>> Criar(
-        [FromBody] CriarArmazemDto dto)
+    public async Task<ActionResult<ArmazemDTO>> Criar(
+        [FromBody] CriarArmazemRequest pedido)
     {
-        var armazem = await _armazemService.CriarAsync(dto);
+        var armazem = await _armazemService.CriarAsync(pedido.ParaEntrada());
 
         return CreatedAtAction(
             nameof(ObterPorId),
@@ -51,9 +52,9 @@ public sealed class ArmazensController : ControllerBase
 
     [HttpGet("{id}")]
     [ProducesResponseType(
-        typeof(ArmazemDto),
+        typeof(ArmazemDTO),
         StatusCodes.Status200OK)]
-    public async Task<ActionResult<ArmazemDto>> ObterPorId(
+    public async Task<ActionResult<ArmazemDTO>> ObterPorId(
         [FromRoute] long id)
     {
         var armazem = await _armazemService.ObterPorIdAsync(id);
@@ -63,26 +64,26 @@ public sealed class ArmazensController : ControllerBase
 
     [HttpPut("{id}")]
     [ProducesResponseType(
-        typeof(ArmazemDto),
+        typeof(ArmazemDTO),
         StatusCodes.Status200OK)]
-    public async Task<ActionResult<ArmazemDto>> Atualizar(
+    public async Task<ActionResult<ArmazemDTO>> Atualizar(
         [FromRoute] long id,
-        [FromBody] AtualizarArmazemDto dto)
+        [FromBody] AtualizarArmazemRequest pedido)
     {
-        var armazem = await _armazemService.AtualizarAsync(id, dto);
+        var armazem = await _armazemService.AtualizarAsync(id, pedido.ParaEntrada());
 
         return Ok(armazem);
     }
 
     [HttpPut("{id}/estado")]
     [ProducesResponseType(
-        typeof(ArmazemDto),
+        typeof(ArmazemDTO),
         StatusCodes.Status200OK)]
-    public async Task<ActionResult<ArmazemDto>> AlterarEstado(
+    public async Task<ActionResult<ArmazemDTO>> AlterarEstado(
         [FromRoute] long id,
-        [FromBody] AlterarEstadoArmazemDto dto)
+        [FromBody] AlterarEstadoArmazemRequest pedido)
     {
-        var armazem = await _armazemService.AlterarEstadoAsync(id, dto);
+        var armazem = await _armazemService.AlterarEstadoAsync(id, pedido.ParaEntrada());
 
         return Ok(armazem);
     }

@@ -1,0 +1,24 @@
+<table [attr.data-testid]="testId()" class="table table-striped align-middle">
+  <thead>
+    <tr>
+      <th scope="col">Artigo</th>
+      <th scope="col">Lote</th>
+      <th scope="col">Validade</th>
+      <th scope="col">Localização</th>
+      <th scope="col" class="text-end">Quantidade</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (a of alertas(); track a.loteId + '-' + a.localizacaoId) {
+      <tr>
+        <td>{{ a.nomeArtigo }}</td>
+        <td>{{ a.referenciaLote }}</td>
+        <td>{{ a.validade }}</td>
+        <td>{{ a.codigoLocalizacao }}</td>
+        <td class="text-end">
+          {{ a.quantidade | quantidadeFormatada: a.unidade }} {{ a.unidade }}
+        </td>
+      </tr>
+    }
+  </tbody>
+</table>

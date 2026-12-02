@@ -1,0 +1,145 @@
+<h1>Licitações</h1>
+<app-licitacoes-abertas-gestor />
+<section class="card p-3 mb-4" aria-labelledby="consulta-titulo">
+  <h2 id="consulta-titulo" class="h4">Consultar uma licitação</h2>
+  <form (ngSubmit)="consultar()" class="d-flex flex-wrap gap-2 align-items-end" novalidate>
+    <div>
+      <label for="licitacao-id" class="form-label">ID da licitação</label>
+      <input
+        id="licitacao-id"
+        name="id"
+        class="form-control"
+        [(ngModel)]="id"
+        inputmode="numeric"
+        data-testid="licitacao-id"
+      />
+    </div>
+    <button class="btn btn-primary" data-testid="licitacao-consultar">Consultar</button>
+  </form>
+  @if (avisoId()) {
+    <p class="text-danger mt-2" role="alert">{{ avisoId() }}</p>
+  }
+</section>
+<section class="card p-3" aria-labelledby="criar-titulo">
+  <h2 id="criar-titulo" class="h4">Criar licitação</h2>
+  <p>A licitação abrange um único artigo, sem associação a um armazém.</p>
+  <form (ngSubmit)="pesquisar()" class="d-flex flex-wrap gap-2 align-items-end mb-3">
+    <div>
+      <label for="pesquisa-artigo" class="form-label">Pesquisar artigo</label>
+      <input
+        id="pesquisa-artigo"
+        name="pesquisa"
+        class="form-control"
+        [(ngModel)]="pesquisa"
+        data-testid="licitacao-pesquisa"
+      />
+    </div>
+    <button
+      class="btn btn-outline-primary"
+      [disabled]="aPesquisar() || aCriar()"
+      data-testid="licitacao-pesquisar"
+    >
+      {{ aPesquisar() ? 'A pesquisar…' : 'Pesquisar' }}
+    </button>
+  </form>
+  <app-mensagem-erro [erro]="erroPesquisa()" />
+  @if (pagina(); as resultado) {
+    <div class="table-responsive">
+      <table class="table" data-testid="licitacao-artigos">
+        <caption>
+          Artigos encontrados — apenas os ativos podem ser selecionados.
+        </caption>
+        <thead>
+          <tr>
+            <th>Artigo</th>
+            <th>Unidade</th>
+            <th>Estado</th>
+            <th>Seleção</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of resultado.itens; track item.id) {
+            <tr>
+              <td>{{ item.nome }}</td>
+              <td>{{ item.unidade }}</td>
+              <td>{{ item.ativo ? 'Ativo' : 'Inativo' }}</td>
+              <td>
+                <button
+                  type="button"
+                  class="btn btn-outline-primary btn-sm"
+                  [disabled]="!item.ativo || aCriar()"
+                  [attr.aria-pressed]="artigo()?.id === item.id"
+                  (click)="artigo.set(item)"
+                  data-testid="licitacao-selecionar-artigo"
+                >
+                  {{ artigo()?.id === item.id ? 'Selecionado' : 'Selecionar' }}
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4">Não foram encontrados artigos.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <nav aria-label="Páginas de artigos" class="d-flex gap-2 align-items-center mb-3">
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        [disabled]="resultado.numeroPagina <= 1 || aCriar()"
+        (click)="pesquisarPagina(+resultado.numeroPagina - 1)"
+      >
+        Anterior
+      </button>
+      <span>Página {{ resultado.numeroPagina }} ({{ resultado.total }} artigos)</span>
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        [disabled]="!temSeguinte() || aCriar()"
+        (click)="pesquisarPagina(+resultado.numeroPagina + 1)"
+      >
+        Seguinte
+      </button>
+    </nav>
+  }
+  <form (ngSubmit)="criar()" novalidate>
+    <fieldset [disabled]="aCriar()">
+      <legend class="h6" data-testid="licitacao-artigo-escolhido">
+        Artigo: {{ artigo()?.nome ?? 'Selecione um artigo na pesquisa' }}
+      </legend>
+      <div class="mb-3">
+        <label for="quantidade" class="form-label"
+          >Quantidade pretendida {{ artigo() ? '(' + artigo()!.unidade + ')' : '' }}</label
+        >
+        <input
+          id="quantidade"
+          name="quantidade"
+          class="form-control"
+          [(ngModel)]="quantidade"
+          inputmode="decimal"
+          data-testid="licitacao-quantidade"
+        />
+      </div>
+      <div class="mb-3">
+        <label for="prazo" class="form-label">Prazo de submissão (data e hora locais)</label>
+        <input
+          id="prazo"
+          name="prazo"
+          class="form-control"
+          type="datetime-local"
+          [(ngModel)]="prazo"
+          data-testid="licitacao-prazo"
+        />
+      </div>
+      @if (aviso()) {
+        <p role="alert" class="text-danger" data-testid="licitacao-validacao">{{ aviso() }}</p>
+      }
+      <app-mensagem-erro [erro]="erro()" />
+      <button class="btn btn-primary" data-testid="licitacao-criar">
+        {{ aCriar() ? 'A criar…' : 'Criar licitação' }}
+      </button>
+    </fieldset>
+  </form>
+</section>

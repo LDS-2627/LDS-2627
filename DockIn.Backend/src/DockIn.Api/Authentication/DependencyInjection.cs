@@ -39,6 +39,9 @@ public static class DependencyInjection
             options.AddPolicy("OperadorMobile", policy => policy.RequireAuthenticatedUser()
                 .RequireRole("Operador")
                 .RequireClaim("plataforma", "Mobile"));
+            options.AddPolicy("ConsultarLocalizacoes", policy => policy.RequireAuthenticatedUser()
+                .RequireRole("GestorStock", "Administrador")
+                .RequireClaim("plataforma", "Web"));
         });
         services.AddScoped<ValidarSessaoEvents>();
 

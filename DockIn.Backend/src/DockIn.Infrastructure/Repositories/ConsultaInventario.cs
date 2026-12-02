@@ -1,4 +1,4 @@
-using DockIn.Application.Dtos.Existencias;
+using DockIn.Application.DTOs.Existencias;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Models;
 using DockIn.Application.Models.Consultas;
@@ -17,7 +17,7 @@ public class ConsultaInventario : IConsultaInventario
         _context = context;
     }
 
-    public async Task<IdentificacaoConsultaDto?> ObterLocalizacaoAsync(long id)
+    public async Task<IdentificacaoConsultaDTO?> ObterLocalizacaoAsync(long id)
     {
         var localizacao = await _context.Localizacoes
             .AsNoTracking()
@@ -28,7 +28,7 @@ public class ConsultaInventario : IConsultaInventario
             return null;
         }
 
-        return new IdentificacaoConsultaDto(localizacao.Id,
+        return new IdentificacaoConsultaDTO(localizacao.Id,
             localizacao.ArmazemId,
             localizacao.Codigo,
             localizacao.Tipo,
@@ -124,12 +124,13 @@ public class ConsultaInventario : IConsultaInventario
         }
 
         long total = await query.LongCountAsync();
+        var (saltar, tirar) = Paginacao.Calcular(filtro.NumeroPagina, filtro.TamanhoPagina, total);
         var itens = await query
             .OrderBy(s => s.Lote.Validade)
             .ThenBy(s => s.LoteId)
             .ThenBy(s => s.Id)
-            .Skip((filtro.NumeroPagina - 1) * filtro.TamanhoPagina)
-            .Take(filtro.TamanhoPagina)
+            .Skip(saltar)
+            .Take(tirar)
             .Select(s => new ValidadeResultado(
                 s.LoteId,
                 s.Lote.ArtigoId,
@@ -194,9 +195,10 @@ public class ConsultaInventario : IConsultaInventario
         }
 
         var total = await query.LongCountAsync();
+        var (saltar, tirar) = Paginacao.Calcular(filtro.NumeroPagina, filtro.TamanhoPagina, total);
         var itens = await query.OrderBy(e => e.ArtigoId).ThenBy(e => e.LoteId)
             .ThenBy(e => e.LocalizacaoId).ThenBy(e => e.StockLocalizacaoId)
-            .Skip((filtro.NumeroPagina - 1) * filtro.TamanhoPagina).Take(filtro.TamanhoPagina)
+            .Skip(saltar).Take(tirar)
             .Select(e => new PesquisaExistenciaResultado(e.StockLocalizacaoId, e.ArmazemId, e.LocalizacaoId,
                 e.CodigoLocalizacao, e.LocalizacaoAtiva, e.ArtigoId, e.NomeArtigo, e.LoteId,
                 e.ReferenciaLote, e.Validade, e.Unidade, e.Quantidade, e.Versao)).ToArrayAsync();

@@ -26,13 +26,51 @@ public sealed class LocalizacoesLigacoesHttpTests : IClassFixture<DockInApiFacto
     [Theory]
     [InlineData(null, HttpStatusCode.Unauthorized)]
     [InlineData("operador-mobile", HttpStatusCode.Forbidden)]
-    [InlineData("gestor-web", HttpStatusCode.Forbidden)]
+    [InlineData("gestor-mobile", HttpStatusCode.Forbidden)]
+    [InlineData("licitador-web", HttpStatusCode.Forbidden)]
     public async Task ListarLocalizacoes_ComPerfisEPlataformas_AplicaPermissoes(string? token, HttpStatusCode esperado)
     {
         using var client = await Cliente(token);
 
         (await client.GetAsync("/localizacoes")).StatusCode.Should().Be(esperado);
         (await client.GetAsync("/ligacoes")).StatusCode.Should().Be(esperado);
+    }
+
+    // F006: o Gestor de Stock escolhe o destino da alocação, por isso lê as localizações na Web.
+    [Trait("TestCase", "TC-IT-API-47048")]
+    [Fact]
+    public async Task ListarLocalizacoes_ComGestorNaWeb_Devolve200()
+    {
+        // Arrange
+        _factory.LocalizacaoRepositoryMock.Setup(r => r.ListarAsync(1, 30, 1, true)).ReturnsAsync(([_a], 1L));
+        using var client = await Cliente("gestor-web");
+
+        // Act
+        using var response = await client.GetAsync("/localizacoes?armazemId=1&ativa=true");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    // A gestão de localizações e as ligações continuam reservadas ao Administrador.
+    [Trait("TestCase", "TC-IT-API-47049")]
+    [Theory]
+    [InlineData("GET", "/ligacoes")]
+    [InlineData("POST", "/localizacoes")]
+    public async Task Localizacoes_ComGestorNaWebForaDaLeitura_Devolve403(string metodo, string caminho)
+    {
+        // Arrange
+        using var client = await Cliente("gestor-web");
+        using var pedido = new HttpRequestMessage(new HttpMethod(metodo), caminho)
+        {
+            Content = JsonContent.Create(new { armazemId = "1", codigo = "C", tipo = "Rack" }),
+        };
+
+        // Act
+        using var response = await client.SendAsync(pedido);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Trait("TestCase", "TC-IT-API-47026")]

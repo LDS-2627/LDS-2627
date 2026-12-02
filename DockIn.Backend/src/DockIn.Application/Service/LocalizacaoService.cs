@@ -1,4 +1,4 @@
-using DockIn.Application.Dtos.Localizacao;
+using DockIn.Application.DTOs.Localizacao;
 using DockIn.Application.Exceptions;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Mappers;
@@ -9,28 +9,44 @@ namespace DockIn.Application.Service;
 
 public class LocalizacaoService(ILocalizacaoRepository localizacoes, IArmazemRepository armazens)
 {
-    public async Task<LocalizacaoDto> ObterPorIdAsync(long id)
+    public async Task<LocalizacaoDTO> ObterPorIdAsync(long id)
     {
-        return (await ExigirLocalizacao(id)).ToDto();
+        return (await ExigirLocalizacao(id)).ParaDTO();
     }
 
-    public async Task<(IReadOnlyList<LocalizacaoDto> Itens, long Total)> ListarAsync(
-        int numeroPagina,
-        int tamanhoPagina,
-        long? armazemId,
-        bool? ativa)
+    public async Task<(IReadOnlyList<LocalizacaoDTO> Itens, long Total)> ListarAsync(FiltroLocalizacoesDTO filtro)
+    {
+        ArgumentNullException.ThrowIfNull(filtro);
+        ValidarPaginacao(filtro.NumeroPagina, filtro.TamanhoPagina);
+
+        var (itens, total) = await localizacoes.ListarAsync(
+            filtro.NumeroPagina, filtro.TamanhoPagina, filtro.ArmazemId, filtro.Ativa);
+
+        return (itens.Select(l => l.ParaDTO()).ToArray(), total);
+    }
+
+    // Localizações de um armazém concreto. Um armazém inativo continua consultável (mantém o histórico);
+    // um armazém inexistente dá 404, em vez da página vazia que o filtro genérico devolveria.
+    public async Task<(IReadOnlyList<LocalizacaoDTO> Itens, long Total)> ListarPorArmazemAsync(
+        long armazemId, int numeroPagina, int tamanhoPagina, bool? ativa)
+    {
+        ValidarPaginacao(numeroPagina, tamanhoPagina);
+
+        _ = await armazens.ObterPorIdAsync(armazemId)
+            ?? throw new NotFoundException("Armazém não encontrado.");
+
+        return await ListarAsync(new FiltroLocalizacoesDTO(numeroPagina, tamanhoPagina, armazemId, ativa));
+    }
+
+    private static void ValidarPaginacao(int numeroPagina, int tamanhoPagina)
     {
         if (numeroPagina < 1 || tamanhoPagina is < 1 or > 100)
         {
             throw new ArgumentException("Paginação inválida.");
         }
-
-        var (itens, total) = await localizacoes.ListarAsync(numeroPagina, tamanhoPagina, armazemId, ativa);
-
-        return (itens.Select(l => l.ToDto()).ToArray(), total);
     }
 
-    public async Task<LocalizacaoDto> CriarAsync(CriarLocalizacaoDto dto)
+    public async Task<LocalizacaoDTO> CriarAsync(CriarLocalizacaoDTO dto)
     {
         await ExigirArmazemAtivo(dto.ArmazemId);
         Localizacao localizacao;
@@ -46,10 +62,10 @@ public class LocalizacaoService(ILocalizacaoRepository localizacoes, IArmazemRep
 
         await localizacoes.AdicionarAsync(localizacao);
 
-        return localizacao.ToDto();
+        return localizacao.ParaDTO();
     }
 
-    public async Task<LocalizacaoDto> AlterarAsync(long id, AlterarLocalizacaoDto dto)
+    public async Task<LocalizacaoDTO> AlterarAsync(long id, AlterarLocalizacaoDTO dto)
     {
         var localizacao = await ExigirLocalizacao(id);
         await ExigirArmazemAtivo(localizacao.ArmazemId);
@@ -65,10 +81,10 @@ public class LocalizacaoService(ILocalizacaoRepository localizacoes, IArmazemRep
 
         await localizacoes.AtualizarAsync(localizacao);
 
-        return localizacao.ToDto();
+        return localizacao.ParaDTO();
     }
 
-    public async Task<LocalizacaoDto> AlterarEstadoAsync(long id, bool ativa)
+    public async Task<LocalizacaoDTO> AlterarEstadoAsync(long id, bool ativa)
     {
         var localizacao = await ExigirLocalizacao(id);
         await ExigirArmazemAtivo(localizacao.ArmazemId);
@@ -84,7 +100,7 @@ public class LocalizacaoService(ILocalizacaoRepository localizacoes, IArmazemRep
 
         await localizacoes.AtualizarAsync(localizacao);
 
-        return localizacao.ToDto();
+        return localizacao.ParaDTO();
     }
 
     private async Task<Localizacao> ExigirLocalizacao(long id)

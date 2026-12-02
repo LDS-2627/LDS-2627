@@ -1,8 +1,8 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Net.Http.Json;
 using System.Text;
-using DockIn.Application.Dtos.Existencias;
 using DockIn.Application.DTOs;
+using DockIn.Application.DTOs.Existencias;
 using DockIn.Application.Interfaces;
 using DockIn.Application.Interfaces.Auth;
 using DockIn.Application.Interfaces.Stocks;
@@ -94,9 +94,9 @@ public sealed class DockInApiFactory : WebApplicationFactory<Program>
             }
 
             var repository = new Mock<IUtilizadorRepository>(MockBehavior.Strict);
-            repository.Setup(repo => repo.ObterUserEmail(It.IsAny<string>()))
+            repository.Setup(repo => repo.ObterPorEmailAsync(It.IsAny<string>()))
                 .ReturnsAsync((string email) => users.GetValueOrDefault(email));
-            repository.Setup(repo => repo.ObterUserId(It.IsAny<long>()))
+            repository.Setup(repo => repo.ObterPorIdAsync(It.IsAny<long>()))
                 .ReturnsAsync((long id) => users.Values.SingleOrDefault(user => user.Id == id));
             services.RemoveAll<IUtilizadorRepository>();
             services.AddSingleton(repository.Object);
@@ -105,7 +105,7 @@ public sealed class DockInApiFactory : WebApplicationFactory<Program>
 
     private static Mock<IConsultaInventario> CriarConsultaExistenciasMock()
     {
-        IdentificacaoConsultaDto[] localizacoes =
+        IdentificacaoConsultaDTO[] localizacoes =
         [
             new(101, 10, "A", "Zona", true),
             new(102, 10, "B", "Rack", false),
