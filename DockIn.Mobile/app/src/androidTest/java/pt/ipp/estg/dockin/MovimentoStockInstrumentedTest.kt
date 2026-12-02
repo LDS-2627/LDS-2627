@@ -125,4 +125,23 @@ class MovimentoStockInstrumentedTest {
         ui.onNodeWithTag("movimento-erro").assertTextContains("Volte a consultar", substring = true)
         assertEquals(0, saida.quantidadeResultante.toBigDecimal().compareTo(existencia(lote).quantidade.toBigDecimal()))
     }
+
+    @Test
+    fun TC_ST_MOB_STK_014_ajuste_com_contagem_igual_ao_saldo_recusa_e_mantem_estado() {
+        // Arrange
+        val lote = "MOB-AJUSTE-2L"
+        val anterior = existencia(lote)
+        assertEquals(0, "2.000".toBigDecimal().compareTo(anterior.quantidade.toBigDecimal()))
+        abrir(TipoRegisto.Ajuste, lote)
+        // Act
+        ui.onNodeWithTag("movimento-quantidade").performTextInput("2.000")
+        ui.onNodeWithTag("movimento-justificacao").performScrollTo().performTextInput("Contagem igual ao saldo")
+        registar()
+        // Assert
+        ui.onNodeWithTag("movimento-erro").performScrollTo().assertTextContains("diferente", substring = true)
+        ui.onNodeWithTag("quantidade-resultante").assertDoesNotExist()
+        val depois = existencia(lote)
+        assertEquals(0, anterior.quantidade.toBigDecimal().compareTo(depois.quantidade.toBigDecimal()))
+        assertEquals(anterior.versao, depois.versao)
+    }
 }

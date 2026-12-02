@@ -34,3 +34,7 @@ INSERT INTO public.lote (id, artigo_id, armazem_id, referencia, validade)
 INSERT INTO public.stock_localizacao (id, localizacao_id, lote_id, quantidade, versao) VALUES
     (40,104,310,9.999,0),(41,104,311,10,0),(42,104,312,10.001,0),
     (43,104,320,5,0),(44,104,321,5,0),(45,104,322,5,0),(46,104,323,5,0),(47,104,324,0,0);
+
+-- Ajuste com contagem igual ao saldo em Litro (F014 / TC-ST-MOB-STK-014).
+INSERT INTO public.lote (id, artigo_id, armazem_id, referencia, validade) VALUES (330,101,10,'MOB-AJUSTE-2L',NULL);
+INSERT INTO public.stock_localizacao (id, localizacao_id, lote_id, quantidade, versao) VALUES (48,104,330,2.000,0);

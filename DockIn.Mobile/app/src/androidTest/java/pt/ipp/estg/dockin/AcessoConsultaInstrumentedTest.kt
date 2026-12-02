@@ -272,9 +272,12 @@ class AcessoConsultaInstrumentedTest {
         regra.onNodeWithTag("lista-pesquisa").performScrollToNode(hasTestTag("pesquisa-seguinte"))
         // Act
         regra.onNodeWithTag("pesquisa-seguinte").performClick()
-        // Assert
-        esperarPesquisaLivre()
-        aguardar("pesquisa-total")
+        // Assert — em ecrãs pequenos, o topo da lista pode já não estar composto
+        regra.waitUntil(15_000) {
+            runCatching {
+                regra.onNodeWithTag("lista-pesquisa").performScrollToNode(hasText("Página 2"))
+            }.isSuccess
+        }
         regra.onNodeWithTag("lista-pesquisa").performScrollToNode(hasTestTag("pesquisa-seguinte"))
         regra.onNodeWithText("Página 2").assertIsDisplayed()
         regra.onNodeWithTag("pesquisa-seguinte").assertIsNotEnabled()
@@ -288,6 +291,7 @@ class AcessoConsultaInstrumentedTest {
         regra.onNodeWithContentDescription("Abrir menu de navegação").performClick()
         regra.onNodeWithTag("menu-Articles").performClick()
         aguardar("pesquisa-artigos")
+        aguardar("artigos-total")
         regra.onNodeWithTag("pesquisa-artigos").performTextReplacement("LUVAS MOBILE")
         // Act
         regra.onNodeWithTag("pesquisar-artigos").performClick()
@@ -306,12 +310,47 @@ class AcessoConsultaInstrumentedTest {
         regra.onNodeWithContentDescription("Abrir menu de navegação").performClick()
         regra.onNodeWithTag("menu-Articles").performClick()
         aguardar("pesquisa-artigos")
+        aguardar("artigos-total")
         regra.onNodeWithTag("pesquisa-artigos").performTextReplacement("ARTIGO-INEXISTENTE")
         // Act
         regra.onNodeWithTag("pesquisar-artigos").performClick()
         // Assert
         aguardar("artigos-sem-resultados")
         regra.onNodeWithTag("artigos-total").assertTextContains("0 resultados")
+    }
+
+    @Test
+    fun `TC-ST-MOB-ACC-009_operador_abre_saida_de_stock_pelo_menu`() {
+        // Arrange
+        preencher("operador.mobile@dockin.test")
+        regra.onNodeWithTag("entrar").performScrollTo().performClick()
+        aguardarInicioOperador()
+        // Act
+        regra.onNodeWithContentDescription("Abrir menu de navegação").performClick()
+        regra.onNodeWithTag("menu-StockExit").performClick()
+        // Assert
+        regra.waitUntil(15_000) {
+            regra.onAllNodesWithText("Saída de stock — escolher existência")
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
+        regra.onNodeWithText("Saída de stock — escolher existência").assertIsDisplayed()
+    }
+
+    @Test
+    fun `TC-ST-MOB-ACC-010_operador_abre_ajuste_de_inventario_pelo_menu`() {
+        // Arrange
+        preencher("operador.mobile@dockin.test")
+        regra.onNodeWithTag("entrar").performScrollTo().performClick()
+        aguardarInicioOperador()
+        // Act
+        regra.onNodeWithContentDescription("Abrir menu de navegação").performClick()
+        regra.onNodeWithTag("menu-StockAdjustment").performClick()
+        // Assert
+        regra.waitUntil(15_000) {
+            regra.onAllNodesWithText("Ajuste de inventário — escolher existência")
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
+        regra.onNodeWithText("Ajuste de inventário — escolher existência").assertIsDisplayed()
     }
 
     private fun estadoSessaoNoServidor(token: String): Int {
