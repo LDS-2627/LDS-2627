@@ -48,6 +48,17 @@ async function guardarAtivo(driver: WebDriver): Promise<boolean> {
   return (await elemento(driver, 'formulario-artigo-guardar')).isEnabled();
 }
 
+// O ngModel e o estado do botão só se atualizam depois do clique: espera explícita pela
+// ativação, em vez de a ler logo a seguir (plano de testes Web, secção 4.2).
+async function esperarGuardarAtivo(driver: WebDriver): Promise<boolean> {
+  return driver
+    .wait(() => guardarAtivo(driver), 15_000, 'O botão Guardar não chegou a ficar ativo.')
+    .then(
+      () => true,
+      () => false,
+    );
+}
+
 interface NovoArtigo {
   nome: string;
   unidade: string;
@@ -152,7 +163,7 @@ describe('TC-ST-WEB-ART-002 — Exigência de validade escolhida explicitamente'
 
     // Assert
     expect(guardarAntes).toBe(false);
-    expect(await guardarAtivo(browser.driver)).toBe(true);
+    expect(await esperarGuardarAtivo(browser.driver)).toBe(true);
   });
 });
 

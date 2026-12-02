@@ -56,7 +56,7 @@ async function escrever(driver: WebDriver, testId: string, valor: string): Promi
   await caixa.sendKeys(valor);
 }
 
-describe('TC-ST-WEB-ACC-006 — Ecrã de alocação reservado ao Gestor de Stock', () => {
+describe('TC-ST-WEB-ACC-008 — Ecrã de alocação reservado ao Gestor de Stock', () => {
   it.each<{ perfil: PerfilTeste; inicio: string }>([
     { perfil: 'administrador', inicio: '/administrador' },
     { perfil: 'licitador', inicio: '/licitador' },
@@ -87,7 +87,7 @@ describe('TC-ST-WEB-ACC-006 — Ecrã de alocação reservado ao Gestor de Stock
   });
 });
 
-describe('TC-ST-WEB-STK-008 — Destinos possíveis de uma alocação', () => {
+describe('TC-ST-WEB-STK-013 — Destinos possíveis de uma alocação', () => {
   beforeEach(async () => {
     await abrirAlocacao(browser.driver);
   });
@@ -113,7 +113,7 @@ describe('TC-ST-WEB-STK-008 — Destinos possíveis de uma alocação', () => {
   });
 });
 
-describe('TC-ST-WEB-STK-009 — Recusa de quantidades fora dos limites', () => {
+describe('TC-ST-WEB-STK-014 — Recusa de quantidades fora dos limites', () => {
   beforeEach(async () => {
     await abrirAlocacao(browser.driver);
   });
@@ -141,7 +141,7 @@ describe('TC-ST-WEB-STK-009 — Recusa de quantidades fora dos limites', () => {
   );
 });
 
-describe('TC-ST-WEB-STK-010 — Alocação com sucesso', () => {
+describe('TC-ST-WEB-STK-015 — Alocação com sucesso', () => {
   beforeEach(async () => {
     await abrirAlocacao(browser.driver);
   });

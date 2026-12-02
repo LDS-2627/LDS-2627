@@ -11,7 +11,7 @@ import {
 
 const browser = prepararBrowser();
 
-describe('TC-ST-WEB-ACC-006 — Ecrãs de licitações e propostas reservados ao Licitador', () => {
+describe('TC-ST-WEB-ACC-009 — Ecrãs de licitações e propostas reservados ao Licitador', () => {
   it.each<{ perfil: PerfilTeste; rota: string; inicio: string }>([
     { perfil: 'administrador', rota: '/licitador/licitacoes', inicio: '/administrador' },
     { perfil: 'administrador', rota: '/licitador/propostas', inicio: '/administrador' },
